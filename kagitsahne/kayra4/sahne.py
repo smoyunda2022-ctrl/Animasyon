@@ -310,7 +310,7 @@ def s_tuzak(t, n):
     kayra_su(F, t, P, ifade, agiz, x=kx)
     su_ust(F, t)
     if HIT1 <= t < HIT1 + 0.25:   # bıçak kalın postta kayar: kıvılcım, kan yok
-        ekle(F, isik_spr(90, (255, 230, 180), 1.4, 1.4), x - 170, 960, 1 - ramp(t, HIT1, HIT1 + 0.25))
+        ekle(F, isik_spr(50, (255, 230, 180), 1.2, 1.4), x - 40, 1010, 0.7 * (1 - ramp(t, HIT1, HIT1 + 0.25)))
     dizi.kul(F, t, 11, 30)
     im = post(F, n)
     dx, dy = sarsinti(t, HIT1, 0.25, 10)
@@ -638,7 +638,7 @@ def s_siluet(t, n):
     F = dere(t, 0.14)
     sh, ck = M["shadow"], M["clock"]
     a = ramp(t, sh + 0.2, sh + 1.6) * (1 - ramp(t, M["end"] - 0.8, M["end"] - 0.2))
-    hata_avcisi(F, t, 850, 1075, 0.5, a * 0.95, tohum=3)     # karşı kıyıda, ağaçların arasında
+    hata_avcisi(F, t, 850, 1100, 0.38, a * 0.95, tohum=3)     # karşı kıyıda, ağaçların arasında
     sis(F, t)
     i = aktif(t, ["K12"])
     P = nefes_P(t, "korku")
@@ -652,10 +652,10 @@ def s_siluet(t, n):
     if int(t * 8) % 7 == 0 and a > 0.3:
         im = glitch(im, int(t * 8), 0.5)
     im = flas(im, ramp(t, M["end"] - 0.5, M["end"]), (0, 0, 0))
-    pl = panel("S13", t, 1080, "⚠  KIZIL AY  ⚠", (("Kızıl Ay'ın bitmesine:", 42, (255, 226, 220)),
+    pl = panel("S13", t, 600, "⚠  KIZIL AY  ⚠", (("Kızıl Ay'ın bitmesine:", 40, (255, 226, 220)),
                                                 ([("iki", 4, 4), ("saat", 5, 5), ("on", 6, 6), ("iki", 7, 7),
-                                                  ("dakika.", 8, 8)], 50, (255, 120, 110))),
-               KIRMIZI, 240, M["end"] - 0.5)
+                                                  ("dakika.", 8, 8)], 48, (255, 120, 110))),
+               KIRMIZI, 230, M["end"] - 0.5)
     return ui(im, t, 1 - ramp(t, M["end"] - 0.6, M["end"]), panel=pl)
 
 
