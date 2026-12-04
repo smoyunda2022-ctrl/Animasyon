@@ -20,7 +20,10 @@ başka araç veya hazır görsel yok. Seslendirmeyi kullanıcı ElevenLabs'te ya
 - Altyazı ifade ifade, söylendiği anda; arada 0,3 sn+ duraklama varsa birleştirme.
 - Uzun sistem mesajını tek satıra yığma (kayınca panel boş kalır); iki ayrı satır ver.
 - Konuşma her an müzik+efektten en az 12 dB yüksek. Miks -15 LUFS.
-- Hiçbir sahnede 10 sn'den uzun "yazı okuma" yok. "Önceki bölümde" normal hızda, ~9 sn.
+- Hiçbir sahnede 10 sn'den uzun "yazı okuma" yok. "Önceki bölümde" yalnız önceki bölümün EN önemli 1-2 anı, 6-9 sn.
+- Soğuk açılış (her bölüm): ilk 1,5 sn bölümün en şok anı `dizi.soguk_acilis` (ağır çekim + büyük RPG yazısı +
+  can çubuğu + tek sistem sesi, `ses_bolum.sistem_parca`), ardından `dizi.once_karti` ("2 DAKİKA ÖNCE" vb.), sonra kanca.
+- Rozet: başta sağ üstte küçük kırmızı "BÖLÜM n" (`AYAR["rozet"]=(t0,t1)`, x 660-960, y 280-340). Filigran satırındaki tek istisna.
 - Fragman: ilk kare aydınlık ve aksiyonlu + üstte büyük kanca yazısı, 20-40 sn, kesim cümle ortasına denk gelmez.
 - Kapak: "KAYRA" başlığı + kırmızı "BÖLÜM n" etiketi; önemli her şey y 240-1680 içinde.
 - Bir yeri düzeltince videonun TAMAMINI yeniden tara; düzeltme başka yeri bozabilir.

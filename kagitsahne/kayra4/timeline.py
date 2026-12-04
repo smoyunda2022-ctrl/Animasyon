@@ -39,13 +39,12 @@ LINES = {
     "S13": ("S", "Kızıl Ay'ın bitmesine: iki saat on iki dakika."),
     # önceki bölümde (Bölüm 3 kayıtları)
     "R_S08": ("R", "Sürü lideri: Kızıl Diş. Seviye dokuz."),
-    "R_K12": ("R", "Kıpırdama Kayra... nefes bile alma."),
     "R_K15": ("R", "Hayır... Bana bakıyor."),
 }
 # Aynı kaydın ikinci kez kullanımı: {"S01b": "S01"}
 ALIAS = {}
 # Önceki bölümde: ../kayra3/voices/B3_*.mp3
-RECAP = {"R_S08": "B3_S08", "R_K12": "B3_K12", "R_K15": "B3_K15"}
+RECAP = {"R_S08": "B3_S08", "R_K15": "B3_K15"}
 
 
 def voice_path(i):
@@ -87,10 +86,12 @@ def build():
     def mark(n):
         marks[n] = t
 
+    # 0) soğuk açılış: bölümün en sert anı (kalkan kırılır, KALAN CAN: 1) + "2 dakika önce" kartı
+    mark("cold"); wait(1.5); mark("once"); wait(0.7)
     # 1) kanca: Kızıl Diş kayadan suya iner, boss çubuğu
     mark("hook"); wait(0.3); say("S01", 0.0); wait(0.2); say("S02", 0.0); wait(0.5)
-    # 2) önceki bölümde (Bölüm 3 görüntüsü + kayıtları)
-    mark("recap"); say("R_S08", 0.3); say("R_K12", 0.3); say("R_K15", 0.3); wait(0.5)
+    # 2) önceki bölümde (yalnız en vurucu iki an, ~7 sn)
+    mark("recap"); say("R_S08", 0.3); say("R_K15", 0.3); wait(0.5)
     # 3) kapana kısıldı -> ilk saldırı
     mark("trap"); wait(0.4); say("K01", 0.0); say("K02", 0.3)
     mark("hit1"); wait(0.45); say("S03", 0.0); say("K03", 0.3)

@@ -52,10 +52,32 @@ def nefes_bolge(t0, t1, aralik, g, sert=1.0):
     for x, y in sessiz_araliklar(t0, t1): nefesler(x, y, aralik, g, 0.0, sert)
 
 
+H = M["hook"]
+
+# ---- soğuk açılış: kalkan kırılır, "Kalan can: bir" (S06'nın son kısmı), kalp atışı, cam
+put(sfx, impact(1.4, 50), 0.0, 0.5); put(sfx, noise_burst(0.6, 2500), 0.0, 0.35); put(sfx, glitch_snd(0.6), 0.05, 0.22)
+heartbeat(0.25, 0.9); heartbeat(1.0, 1.0)
+put(sfx, alarm(0.8), 0.1, 0.05)
+def sistem_parca(i, a, b, t0):
+    """Bir sistem kaydının bir parçasını (a..b sn) sistem sesi işlemiyle t0'a koyar (soğuk açılış için)."""
+    x = load(voice_path(i))[int(a * ses.SR):int(b * ses.SR)]
+    fr = np.lib.stride_tricks.sliding_window_view(x, 1024)[::512]; er = np.sqrt((fr ** 2).mean(1))
+    act = er[er > er.max() * 0.1]
+    x = np.tanh(x * (0.13 / (np.sqrt((act ** 2).mean()) + 1e-9)) * 1.2) / 1.2 * fade(len(x), 0.01, 0.1)
+    x = hp(x, 140); dl = int(0.011 * ses.SR); y = x.copy(); y[dl:] += 0.35 * x[:-dl]
+    x = reverb(y, 1.2, 0.22, 5000)
+    put(vox, x, t0, 1.0)
+    ses.voice_mask[int(t0 * ses.SR):int((t0 + len(x) / ses.SR) * ses.SR)] = 1
+
+
+sistem_parca("S06", 2.90, 4.40, 0.3)                  # "Kalan can: bir."
+put(sfx, tape_stop(0.6), M["once"] - 0.2, 0.3)
+put(sfx, whoosh(0.6), H - 0.45, 0.25)
+
 # ---- müzik
 # kanca: boss teması (koro + taiko)
-taiko(0.0, 0.5, 44); koro(0.3, M["recap"], [110, 130.8, 164.8], 0.05)
-for k in range(6): taiko(1.2 + k * 0.8, 0.22, 52)
+taiko(H, 0.5, 44); koro(H + 0.3, M["recap"], [110, 130.8, 164.8], 0.05)
+for k in range(6): taiko(H + 1.2 + k * 0.8, 0.22, 52)
 # önceki bölümde: alçak drone
 drone(M["recap"], M["trap"], 36.7, 0.08, 260)
 put(sfx, tape_stop(0.6), M["recap"] - 0.05, 0.25); put(sfx, whoosh(0.6), M["trap"] - 0.4, 0.2)
@@ -93,8 +115,8 @@ put(sfx, glitch_snd(0.4), M["shadow"] + 0.3, 0.12)
 tick(M["clock"] + 0.05, M["clock"] + 1.4, 12)                                              # sayaç atlar
 
 # ---- efektler: dövüş
-put(sfx, splash(1.4), 1.1, 0.9); put(sfx, impact(1.2, 60), 1.1, 0.35)                         # kurt suya iner
-put(sfx, growl(1.6, 55), 2.2, 0.5, 0.3); put(sfx, growl(1.4, 60), M["trap"] + 0.3, 0.4, 0.3)
+put(sfx, splash(1.4), H + 1.1, 0.9); put(sfx, impact(1.2, 60), H + 1.1, 0.35)                         # kurt suya iner
+put(sfx, growl(1.6, 55), H + 2.2, 0.5, 0.3); put(sfx, growl(1.4, 60), M["trap"] + 0.3, 0.4, 0.3)
 put(sfx, kesik_suzulme(0.35), HIT1 - 0.15, 0.45)
 put(sfx, metal_cinlama(1500, 1.2), HIT1, 0.18); put(sfx, thump(60, 0.3), HIT1, 0.4)           # bıçak postta kayar
 put(sfx, snarl(0.6), HIT1 + 0.2, 0.35, 0.3)
@@ -120,7 +142,7 @@ put(sfx, whoosh(0.8), M["flee"] + 0.5, 0.15)
 put(sfx, growl(0.9, 66), M["flee"] + 0.3, 0.3, 0.3)
 
 # ---- Kayra: nefes, efor
-nefes_bolge(0.3, M["recap"], 1.4, 0.12, 1.2)
+nefes_bolge(H + 0.3, M["recap"], 1.4, 0.12, 1.2)
 nefes_bolge(M["trap"], M["think"], 1.3, 0.13, 1.2)
 efor(HIT1 - 0.2, 0.45); efor(SWIPE_HIT + 0.05, 0.55); efor(BITE - 0.1, 0.45)
 nefes_kes(BREAK + 0.15, 0.5)
@@ -131,9 +153,9 @@ nefes_bolge(M["reward"], M["shadow"], 2.4, 0.10)
 nefes_kes(M["shadow"] + 0.5, 0.45)
 
 # ---- ortam
-akarsu(0.0, M["recap"], 0.05); akarsu(M["trap"], M["end"] + 0.5, 0.05)
+akarsu(H, M["recap"], 0.05); akarsu(M["trap"], M["end"] + 0.5, 0.05)
 water_lap(M["trap"], M["end"], 0.08)
-ruzgar(0.0, M["end"], 0.06)
+ruzgar(H, M["end"], 0.06)
 
 # ---- miks (orman yankısı her yerde)
 ses.miksle(os.path.join("render", "audio.wav"))

@@ -97,7 +97,8 @@ def boss_t(t):
 
 dizi.AYAR.update(bolum=BOLUM, seviye=2, can=(50, 50), sayac_ad="KIZIL AY", can_t=can_t, eld_t=eld_t,
                  durum_t=durum_t, saat_t=saat_t, boss_t=boss_t,
-                 sinema=[(0.0, M["recap"]), (M["trap"], M["end"])],
+                 sinema=[(M["hook"], M["recap"]), (M["trap"], M["end"])],
+                 rozet=(0.0, M["trap"] + 3.0),
                  tanitim=dict(kapak_t=BITE + 1.6, alt_baslik="ZAYIF NOKTA",
                               kanca=("Seviye 2'ye karşı Seviye 9.", "Tek bir can kaldı."),
                               fragman=[(0.0, M["recap"]),                                   # kurt suya iner + boss
@@ -248,7 +249,8 @@ def nefes_P(t, ad, **ek):
 
 # ---------------------------------------------------------------- 1) kanca: Kızıl Diş suya iner
 def s_kanca(t, n):
-    F = dere(t)
+    tg, t = t, t - M["hook"]      # animasyon yerel zamanla, arayüz genel zamanla
+    F = dere(tg)
     iniş = 1.1
     if t < iniş:          # kıyıdan suya sıçrar
         e = ease(ramp(t, 0.0, iniş))
@@ -266,17 +268,27 @@ def s_kanca(t, n):
     dizi.kul(F, t, 11, 30)
     im = post(F, n)
     dx, dy = sarsinti(t, iniş, 0.5, 26)
-    im = kamera(im, 1.0 + 0.05 * ease(ramp(t, 1.2, M["recap"])), 560, 900, dx, dy)
+    im = kamera(im, 1.0 + 0.05 * ease(ramp(tg, M["hook"] + 1.2, M["recap"])), 560, 900, dx, dy)
     im = sicrama(im, t, iniş, 800, guc=1.3)
-    pl = panel("S01", t, 600, "⚠  BOSS SAVAŞI  ⚠", (("Uyarı. Boss savaşı başladı.", 46, (255, 236, 236)),),
+    pl = panel("S01", tg, 600, "⚠  BOSS SAVAŞI  ⚠", (("Uyarı. Boss savaşı başladı.", 46, (255, 236, 236)),),
                KIRMIZI, 180, C["S01"][0] + C["S01"][1] + 0.1) or \
-        panel("S02", t, 620, "⚠  BOSS  ⚠", (("Kızıl Diş", 58, (255, 210, 200)), ("Seviye 9", 40, (255, 150, 140))),
+        panel("S02", tg, 620, "⚠  BOSS  ⚠", (("Kızıl Diş", 58, (255, 210, 200)), ("Seviye 9", 40, (255, 150, 140))),
               KIRMIZI, 240)
-    return ui(im, t, panel=pl)
+    return ui(im, tg, panel=pl)
+
+
+# ---------------------------------------------------------------- 0) soğuk açılış: kalkan kırılır, KALAN CAN: 1
+def s_soguk(t, n):
+    return dizi.soguk_acilis(t, n, s_isirik, BREAK - 0.35, BREAK + 0.25, M["once"], "KALAN CAN: 1",
+                             "ÖLÜM KALICIDIR.", can=(12, 1, 50))
+
+
+def s_once(t, n):
+    return dizi.once_karti(t, M["once"], M["hook"])
 
 
 # ---------------------------------------------------------------- 2) önceki bölümde (B3 görüntüsü)
-RECAP_KAYNAK = [("R_S08", "S08"), ("R_K12", "K12"), ("R_K15", "K15")]
+RECAP_KAYNAK = [("R_S08", "S08"), ("R_K15", "K15")]
 
 
 def s_onceki(t, n):
@@ -298,6 +310,7 @@ def s_onceki(t, n):
     a = int(255 * fade_in_out(t, M["recap"], M["trap"], 0.25))
     d.rounded_rectangle([65, 372, 520, 440], 14, fill=(10, 8, 14, int(a * 0.8)), outline=(226, 190, 110, a), width=2)
     d.text((292, 406), "ÖNCEKİ BÖLÜMDE", font=fnt(FB, 34), fill=(245, 240, 230, a), anchor="mm")
+    dizi.rozet(im, t)
     im = im.convert("RGB")
     im = flas(im, 1 - ramp(t, M["recap"], M["recap"] + 0.2))
     im = flas(im, ramp(t, M["trap"] - 0.25, M["trap"]), (0, 0, 0))
@@ -696,7 +709,9 @@ def s_bitis(t, n):
 
 
 dizi.SAHNE[:] = [
-    (0.0, M["recap"], s_kanca),
+    (0.0, M["once"], s_soguk),
+    (M["once"], M["hook"], s_once),
+    (M["hook"], M["recap"], s_kanca),
     (M["recap"], M["trap"], s_onceki),
     (M["trap"], M["swipe"], s_tuzak),
     (M["swipe"], M["bite"], s_pence),

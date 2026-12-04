@@ -58,6 +58,7 @@ AYAR = dict(
     # HUD v2 (hepsi isteğe bağlı, t -> değer fonksiyonları): can zamanla değişir, Eld, durum çipleri,
     # sağ üst sayacın adı ("KALAN SÜRE" / "KIZIL AY") ve zaman atlamalı sayaç (saniye cinsinden kalan)
     can_t=None, eld_t=None, durum_t=None, sayac_ad="KALAN SÜRE", saat_t=None,
+    rozet=None,                           # (t0, t1): sağ üstte küçük "BÖLÜM n" rozeti (filigran hizası)
     boss_t=None,                          # t -> None | (ad, seviye, can, can_max, son_vurus_ani, son_hasar, alfa)
     # tanıtım: kapak karesi + yazıları, fragman parçaları (cümle ortasında kesilmez) + üst kanca yazısı
     tanitim=dict(kapak_t=None, alt_baslik="", kanca=("", ""), fragman=[], fragman_yazi=("", "")),
@@ -144,7 +145,30 @@ def ui(im, t, hud=True, hud_t=None, panel=None, sinematik=None):
         comp(im, lay, a)
     altyazi(im, t)
     im.alpha_composite(_wm(), (65, 282))
+    rozet(im, t)
     return im.convert("RGB")
+
+
+@functools.lru_cache(None)
+def _rozet_lay():
+    """Sağ üst köşede küçük "BÖLÜM n" etiketi (filigranla aynı satır, y 286-334)."""
+    lay = Image.new("RGBA", (300, 60), (0, 0, 0, 0))
+    d = ImageDraw.Draw(lay)
+    txt = f"BÖLÜM {AYAR['bolum']}"
+    f = fnt(FB, 26)
+    w = f.getlength(txt) + 36
+    d.rounded_rectangle([300 - w, 6, 299, 54], 12, fill=(150, 20, 28, 215), outline=(255, 120, 110, 235), width=2)
+    d.text((300 - w / 2, 30), txt, font=f, fill=(255, 245, 240, 255), anchor="mm")
+    return lay
+
+
+def rozet(im, t):
+    r = AYAR.get("rozet")
+    if not r:
+        return
+    a = fade_in_out(t, r[0], r[1], 0.3)
+    if a > 0.01:
+        comp(im, _rozet_lay(), a, (960 - 300, 280))
 
 
 CAPS = [(txt, a, b) for i in C if i.startswith(("K", "G")) and i in WORDS for txt, a, b in phrase_chunks(i)]
@@ -1101,3 +1125,69 @@ def onceki_klip(yol, t_kaynak):
         return np.zeros((H, W, 3), np.float32)
     fr = cv2.cvtColor(cv2.resize(fr, (W, H)), cv2.COLOR_BGR2RGB)
     return fr.astype(np.float32) / 255.0
+
+
+# ================================================================ soğuk açılış (kanca)
+def soguk_acilis(t, n, kare_fn, k0, k1, sure, buyuk, alt, can=None, renk=(255, 60, 60)):
+    """Bölümün en sert anı videonun ilk saniyelerinde: kaynak sahne k0..k1 arası sure'ye yayılır (ağır çekim),
+    üstte dev RPG yazısı (buyuk, alt) ve isteğe bağlı boşalan dev can çubuğu (can=(baş, son, max)).
+    kare_fn(tk, n) arayüzsüz kare döndürmeli (TEMIZ ile çağrılır)."""
+    global TEMIZ
+    e = cl(t / sure)
+    tk = k0 + (k1 - k0) * e
+    eski, TEMIZ = TEMIZ, True
+    try:
+        im = kare_fn(tk, n).convert("RGB")
+    finally:
+        TEMIZ = eski
+    im = kamera(im, 1.0 + 0.06 * e, 540, 900, *sarsinti(t, 0.0, 0.5, 22))
+    im = flas(im, 0.45 * (1 - ramp(t, 0.0, 0.18)), renk)
+    im = im.convert("RGBA")
+    lay = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    d = ImageDraw.Draw(lay)
+    # kırmızı kenar karartma (tehlike)
+    vg = Image.new("L", (W, H), 0)
+    ImageDraw.Draw(vg).rectangle([0, 0, W, H], fill=150)
+    ImageDraw.Draw(vg).ellipse([-160, 260, W + 160, H - 200], fill=0)
+    vg = vg.filter(ImageFilter.GaussianBlur(120))
+    kir = Image.new("RGBA", (W, H), (90, 0, 6, 255))
+    kir.putalpha(vg)
+    lay.alpha_composite(kir)
+    # dev yazı: hızla büyüyerek oturur
+    p = ease(ramp(t, 0.05, 0.3))
+    s0 = 128
+    while fnt(FB, s0).getlength(buyuk) > 860 and s0 > 60:     # güvenli alan (x 65-960) içinde kalsın
+        s0 -= 4
+    sb = int(s0 * (1.35 - 0.35 * p))
+    a = int(255 * p)
+    d.text((W / 2, 600), buyuk, font=fnt(FB, sb), fill=renk + (a,), anchor="mm", stroke_width=8,
+           stroke_fill=(30, 0, 0, a))
+    a2 = int(255 * ramp(t, 0.35, 0.6))
+    d.text((W / 2, 720), alt, font=fnt(FB, 62), fill=(255, 245, 235, a2), anchor="mm", stroke_width=5,
+           stroke_fill=(30, 0, 0, a2))
+    if can:
+        c0, c1, cm = can
+        f = lerp(c0, c1, ease(ramp(t, 0.1, 0.8))) / cm
+        x0, x1, y0 = 140, 940, 790
+        d.rounded_rectangle([x0, y0, x1, y0 + 34], 10, fill=(20, 4, 6, 230), outline=(255, 90, 80, 255), width=3)
+        d.rounded_rectangle([x0 + 4, y0 + 4, x0 + 4 + (x1 - x0 - 8) * max(f, 0.012), y0 + 30], 8, fill=(230, 40, 40, 255))
+        d.text((W / 2, y0 + 17), f"{max(1, round(f * cm))} / {cm}", font=fnt(FM, 22), fill=(255, 255, 255, 255),
+               anchor="mm", stroke_width=2, stroke_fill=(0, 0, 0, 255))
+    im.alpha_composite(lay)
+    im.alpha_composite(_wm(), (65, 282))
+    rozet(im, t)
+    im = im.convert("RGB")
+    if int(t * 20) % 6 == 0 and t < sure * 0.6:
+        im = glitch(im, int(t * 20), 0.6)
+    return flas(im, ramp(t, sure - 0.12, sure), (0, 0, 0))
+
+
+def once_karti(t, t0, t1, metin="2 DAKİKA ÖNCE"):
+    """Soğuk açılıştan sonra kısa siyah kart: zaman geri sarılır."""
+    im = Image.new("RGB", (W, H), (0, 0, 0)).convert("RGBA")
+    a = int(255 * fade_in_out(t, t0, t1, 0.15))
+    d = ImageDraw.Draw(im)
+    d.text((W / 2, 800), metin, font=fnt(FB, 64), fill=(235, 230, 225, a), anchor="mm")
+    im.alpha_composite(_wm(), (65, 282))
+    rozet(im, t)
+    return im.convert("RGB")
