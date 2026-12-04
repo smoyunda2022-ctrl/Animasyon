@@ -275,8 +275,9 @@ def s_kilic(t, n):
     sl, lg = M["slash"], M["lunge"]
     # kurt: soldan dörtnala gelir, atılır, kılıçla savrulur
     if t < sl + 0.1:
-        e = ramp(t, lg, sl)
-        x = lerp(-700, 110, e)
+        e1 = ramp(t, lg, sl - 0.55)
+        e1 = 1 - (1 - e1) ** 2          # hızla görünür olur, sonra atılmaya hazırlanır
+        x = lerp(-640, 40, e1) + lerp(0, 90, ramp(t, sl - 0.55, sl))
         y = 1420 - 160 * math.sin(math.pi * ramp(t, sl - 0.55, sl + 0.25)) * (t > sl - 0.55)
         P = W3.dortnala(t / 0.42) if t < sl - 0.55 else W3.poz("atil")
         a = 1.0

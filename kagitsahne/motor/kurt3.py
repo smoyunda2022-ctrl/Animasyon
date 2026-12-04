@@ -32,8 +32,8 @@ POZ = {
                   aku=46, aka=-70, akp=20, aku2=40, aka2=-64, akp2=16, kuyruk=10, kuyruk2=10),
     "koklama": dict(cene=0.0, boyun=40, bas=58, govde=6, dy=20, ofu=10, ofa=2, kuyruk=-4),
     "uluma": dict(cene=0.75, boyun=-62, bas=-58, govde=-8, dy=-6, aku=30, aka=-44, kuyruk=10, kuyruk2=20),
-    "atil": dict(cene=1.0, boyun=-6, bas=2, govde=-10, dy=-40, ofu=80, ofa=70, ofp=40, ofu2=66, ofa2=60, ofp2=36,
-                 aku=-54, aka=-90, akp=-70, aku2=-44, aka2=-86, akp2=-64, kuyruk=-62, kuyruk2=-30),
+    "atil": dict(cene=1.0, boyun=-6, bas=2, govde=-10, dy=-40, ofu=60, ofa=40, ofp=10, ofu2=50, ofa2=36, ofp2=8,
+                 aku=-40, aka=-30, akp=-20, aku2=-34, aka2=-28, akp2=-18, kuyruk=-62, kuyruk2=-30),
 }
 
 
