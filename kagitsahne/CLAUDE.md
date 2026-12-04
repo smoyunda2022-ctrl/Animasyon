@@ -49,4 +49,9 @@ başka araç veya hazır görsel yok. Seslendirmeyi kullanıcı ElevenLabs'te ya
   Kapak arayüzsüz temiz kareden, fragman cümle ortasında kesmez.
 - Canlılık: `kayra_ciz(..., nefes=ritim)` buhar, kılıç parıltısı, `yapraklar`, `kurt_silueti`, `yagmur`,
   yara izleri `AYAR["kayra_yaralar"]`; ses: `nefesler`, `nefes_kes`, `efor`, `hisirti`, `akarsu`.
+- Dövüş: kılıç iki elle (`iki_el=1`, arka kol IK ile kabzaya uzanır). Koreografi pozları `kilic_hazir` ->
+  `kilic_kaldir` -> `kilic` (kesiş sonu) -> `kilic_bak`; kesişte `kan_sicrat` + `P["kilic_kan"]` + vuruş
+  duraklaması (hit-stop, ses gerçek zamanda) + `et_kesik` sesi. Örnek: `kayra3/sahne3.py` `kayra_kilic`, `s_kilic`.
+  Kılıç "yumruk" gibi itilmez: bıçak açısı hareket boyunca yay çizmeli.
+- Kadraj: altyazı y 1150; konuşan yüz altyazı bandının (y ~1100-1200) üstünde kalır. Karakter ekran kenarına yapışmaz.
 - Kurulum: `pip install opencv-python-headless` (hareket bulanıklığı için); gerisi numpy/scipy/pycairo/PIL + ffmpeg.

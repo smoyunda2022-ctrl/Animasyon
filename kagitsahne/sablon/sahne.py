@@ -13,6 +13,8 @@ Karakter API'si:
     hiz=-1300: yerinde koşu (arka plan kayarken saç/etek savrulsun)   zemin=False: yer gölgesi yok
   kurt_ciz(F, x, y, ölçek, W3.poz("dur"|"hirla"|"sinsi"|"koklama"|"uluma"|"atil") | W3.yuru(faz) |
            W3.dortnala(faz), ters=..., tt=t)
+  Kılıç: K3.poz("kilic_hazir"|"kilic_kaldir"|"kilic"|"kilic_bak") iki elle; karis ile kaldır -> kes.
+  Efekt: kan_sicrat(F, t, t0, x, y, yon, adet), P["kilic_kan"]=0..1 bıçakta kan.
 Kurallar (CLAUDE.md): güvenli alan x 65-960, y 270-1248; panel açıkken karakter küçük ve yüz panelin
 altında; altyazı merkezi y 1150 (otomatik).
 """
@@ -25,7 +27,7 @@ sys.path.insert(0, os.path.join(HERE, "..", "motor"))
 sys.path.insert(0, HERE)
 import dizi
 from dizi import (W, H, FPS, M, C, ramp, ease, lerp, fade_in_out, sw, aktif, goz_kirp, konus, paste, ekle,
-                  gozler_spr, kul, post, kamera, sarsinti, flas, panel_lay, yaz, tk, ui, kayra_ciz, kurt_ciz,
+                  gozler_spr, kul, post, kan_sicrat, kamera, sarsinti, flas, panel_lay, yaz, tk, ui, kayra_ciz, kurt_ciz,
                   kurt_goz, ortam, on_ortam, orman_pus, odak, bitis_karti, KIRMIZI, MAVI, K3, W3)
 from timeline import BOLUM, TOTAL
 
