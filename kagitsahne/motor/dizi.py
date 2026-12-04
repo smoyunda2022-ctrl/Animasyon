@@ -798,9 +798,12 @@ def bitis_karti(t, n, t0, soru, sonraki_saat="21:00"):
     lay = Image.new("RGBA", (W, H), (0, 0, 0, 0))
     d = ImageDraw.Draw(lay)
     satirlar = [(f"BÖLÜM {AYAR['bolum']}", fnt(FB, 110), (255, 80, 80), 680, 0.1),
-                (soru, fnt(FI, 54), (255, 240, 230), 840, 0.5),
-                (f"Bölüm {AYAR['bolum'] + 1} yarın {sonraki_saat}'de", fnt(FB, 44), ALTIN, 980, 1.0),
-                ("Takip et, kaçırma.", fnt(FB, 40), (180, 210, 255), 1060, 1.3)]
+                (soru, fnt(FI, 54), (255, 240, 230), 840, 0.5)]
+    if sonraki_saat:      # None: "yarın" satırı yok (yayın saati belli değilse)
+        satirlar += [(f"Bölüm {AYAR['bolum'] + 1} yarın {sonraki_saat}'de", fnt(FB, 44), ALTIN, 980, 1.0),
+                     ("Takip et, kaçırma.", fnt(FB, 40), (180, 210, 255), 1060, 1.3)]
+    else:
+        satirlar += [("Takip et, kaçırma.", fnt(FB, 40), (180, 210, 255), 980, 1.0)]
     for txt, f, col, y, gec in satirlar:
         a = ramp(t, t0 + gec, t0 + gec + 0.4)
         if a > 0:
@@ -976,7 +979,7 @@ def kalkan(F, t, t0, t_kir, x, y, r=260, renk=(120, 220, 255)):
                     c.set_source_rgba(1, 1, 1, 0.8 * titre); c.stroke()
         k = K.ciz(ciz)
         F[..., :3] += k[..., :3] * 1.0
-        ekle(F, isik_spr(int(r * 0.9), renk, 0.35), x, y, acil * nab)
+        ekle(F, isik_spr(int(r * 0.9), renk, 0.2), x, y, acil * nab)
         return
     tau = t - t_kir     # kırılma: cam parçaları dışa uçar, ışık söner
     def ciz(c):
