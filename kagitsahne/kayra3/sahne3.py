@@ -423,7 +423,7 @@ def kayra_suda(F, t, y, ifade, agiz, kap, bak=(0.7, -0.2)):
     P = K3.poz(None, govde=6 + nef, bas=-4, f_omuz=70 + nef * 4, f_dirsek=50, b_omuz=50, b_dirsek=60,
                el_f="gevsek", f_kalca=20, f_diz=40, b_kalca=-10, b_diz=30)
     kayra_ciz(F, SU_X, y - SU_YUKARI + math.sin(t * 1.6) * 4, 1.0, P, ifade, agiz, bak, kap, ter=True, tt=t, ay=AY_DERE, zemin=False,
-              nokta_isik=(AY_DERE[0], AY_DERE[1], (255, 196, 184), 0.55, 700),     # ay yüzünü yalar
+              karanlik=0.14,     # suda, gölgede: orman sahnelerinden biraz karanlık (yüz patlamasın)
               nefes=None if M["hide"] <= t < M["pendant"] else 2.4,  # "nefes bile alma": buhar durur
               isik=(206, 120, 110))
 
