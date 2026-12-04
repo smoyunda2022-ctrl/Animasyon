@@ -241,9 +241,9 @@ def _govde(c, j, P, tt):
     for i, x in enumerate(xs):
         y = 140 + (10 if i % 2 else 0) + (i % 3) * 3
         sk = -0.35 * (fk if x < 0 else bk) * (abs(x) / 100)   # bacakla birlikte savrulma
-        hem.append(T(x + sk + dal * (i % 2), y))
+        hem.append(T(x + sk + dal * (i % 2) + P.get("etek_dx", 0.0) * (0.7 + 0.3 * (i % 2)), y))
     sekil = [T(-44, -GOVDE + 2), T(-72, -GOVDE + 18), T(-86, -GOVDE + 52), T(-88, -200), T(-76, -120),
-             T(-66, -40), T(-86, 40), T(-104, 110)] + hem + [T(104, 110), T(88, 40), T(76, -40), T(82, -150),
+             T(-66, -40), T(-86, 40), T(-104 + P.get("etek_dx", 0.0) * 0.4, 110)] + hem + [T(104 + P.get("etek_dx", 0.0) * 0.4, 110), T(88, 40), T(76, -40), T(82, -150),
                                                              T(84, -GOVDE + 56), T(66, -GOVDE + 18), T(40, -GOVDE + 2)]
     kavisli(c, sekil, 0.03)
     doldur(c, TUNIC, OUT, 2.2)
@@ -384,11 +384,45 @@ def _yuz3(c, ifade="sakin", bak=(-0.5, 0.1), agiz="duz", kapali=False, ter=False
         kavisli(c, [(mx - 14, my - 3), (mx + 14, my - 2), (mx + 13, my + 6), (mx - 13, my + 5)], 0.04)
         doldur(c, (236, 232, 224), OUT, 1.8)
         cizgi(c, [(mx - 13, my + 1.5), (mx + 13, my + 2)], OUT, 1.0, 0.6, False)
+    elif agiz == "a":       # orta açık, yuvarlak-oval
+        egri(c, [(mx - 13, my - 2), (mx, my - 5), (mx + 13, my - 1), (mx + 8, my + 12), (mx - 1, my + 15), (mx - 9, my + 10)])
+        doldur(c, (90, 32, 36), OUT, 1.9)
+        kavisli(c, [(mx - 11, my - 2), (mx + 11, my - 1), (mx + 9, my + 2), (mx - 9, my + 1)], 0)
+        doldur(c, (236, 232, 224), None)
+        elips(c, mx, my + 10, 5, 2.4)
+        c.set_source_rgba(*K.rgb((176, 84, 86)))
+        c.fill()
+    elif agiz == "e":       # geniş, yarı açık, üst dişler
+        egri(c, [(mx - 16, my - 1), (mx, my - 3), (mx + 16, my), (mx + 10, my + 9), (mx, my + 10), (mx - 11, my + 7)])
+        doldur(c, (90, 32, 36), OUT, 1.9)
+        kavisli(c, [(mx - 13, my - 1), (mx + 13, my), (mx + 11, my + 3), (mx - 11, my + 2)], 0)
+        doldur(c, (236, 232, 224), None)
+    elif agiz == "i":       # yayvan, dar, dişler görünür
+        kavisli(c, [(mx - 16, my), (mx + 16, my + 1), (mx + 13, my + 6), (mx - 13, my + 5)], 0.06)
+        doldur(c, (236, 232, 224), OUT, 1.7)
+        cizgi(c, [(mx - 14, my + 3), (mx + 14, my + 3.5)], OUT, 0.9, 0.5, False)
+    elif agiz == "u":       # öne büzük, küçük yuvarlak
+        elips(c, mx + 2, my + 3, 5, 6)
+        doldur(c, (90, 32, 36), OUT, 1.8)
+        elips(c, mx + 2, my + 3, 8, 9)
+        c.set_source_rgba(*K.rgb(LIP, 0.35)); c.set_line_width(3); c.stroke()
+    elif agiz == "m":       # dudaklar bastırılmış
+        cizgi(c, [(mx - 13, my + 1), (mx, my + 2), (mx + 12, my + 0.5)], OUT, 2.6)
+        kavisli(c, [(mx - 10, my + 3), (mx + 10, my + 3), (mx + 6, my + 8), (mx - 6, my + 8)], 0.2)
+        c.set_source_rgba(*K.rgb(LIP, 0.7)); c.fill()
+    elif agiz == "f":       # alt dudak üst dişlerin altında
+        kavisli(c, [(mx - 12, my - 1), (mx + 12, my), (mx + 11, my + 4), (mx - 11, my + 3)], 0.03)
+        doldur(c, (236, 232, 224), OUT, 1.6)
+        kavisli(c, [(mx - 12, my + 4), (mx + 12, my + 5), (mx + 8, my + 10), (mx - 8, my + 10)], 0.2)
+        c.set_source_rgba(*K.rgb(LIP, 0.8)); c.fill()
+    elif agiz == "k":       # hafif aralık
+        egri(c, [(mx - 11, my), (mx, my - 2), (mx + 11, my + 0.5), (mx, my + 6)])
+        doldur(c, (96, 36, 40), OUT, 1.7)
     elif agiz == "titrek":
         cizgi(c, [(mx - 14, my + 1), (mx - 7, my - 1), (mx, my + 2), (mx + 7, my - 1), (mx + 13, my + 1)], OUT, 2.0, 1.0, False)
     else:
         cizgi(c, [(mx - 14, my), (mx, my + 1.5), (mx + 13, my - 0.5)], OUT, 2.2)
-    if agiz in ("duz", "titrek", "fisilti", "dis"):
+    if agiz in ("duz", "titrek", "fisilti", "dis", "e", "i", "k"):
         kavisli(c, [(mx - 10, my + 5), (mx + 10, my + 5), (mx + 6, my + 10), (mx - 6, my + 10)], 0.2)  # alt dudak
         c.set_source_rgba(*K.rgb(LIP, 0.55))
         c.fill()
@@ -403,9 +437,17 @@ SAC3 = [(-70, -36), (-82, -62), (-66, -100), (-34, -124), (4, -134), (44, -122),
         (4, -58), (-14, -30), (-24, -60), (-42, -36), (-50, -66)]
 
 
+SAC_KAY = (0.0, 0.0)
+
+
 def _sac3(c, tt=0.0, ruzgar=0.0):
     sall = math.sin(tt * 5) * 3 * ruzgar
-    pts = [(x + (sall * (1 + y / 120) if y < -60 else 0), y) for x, y in SAC3]
+    sx, sy = SAC_KAY
+
+    def kay(x, y):   # ikincil hareket: tepe ve arka uçlar en çok, alın kökü en az kayar
+        w = min(1.2, max(0.0, (-y + x * 0.3) / 130.0))
+        return x + sx * w, y + sy * w * 0.6
+    pts = [kay(x + (sall * (1 + y / 120) if y < -60 else 0), y) for x, y in SAC3]
     # dış kenar yumuşak (taraklı kenar kask gibi duruyordu); perçem uçları sivri kalır
     bombe = [0.05, 0.04, 0.04, 0.03, 0.03, 0.03, 0.04, 0.04, 0.05, 0.04, -0.1, 0.08, 0.02, -0.1, 0.1, -0.1, 0.1,
              -0.1, 0.1, -0.1, 0.1, -0.08]
@@ -416,15 +458,24 @@ def _sac3(c, tt=0.0, ruzgar=0.0):
                 [(40, -118), (72, -126), (96, -104), (74, -102)],
                 [(90, -40), (112, -24), (106, 4), (94, -8)],
                 [(46, -36), (60, -34), (56, -8), (48, -16)]):   # son: kulağın üstüne düşen favori
-        tut = [(x + sall * 0.6, y) for x, y in tut]
+        tut = [kay(x + sall * 0.6, y) for x, y in tut]
         kavisli(c, tut, 0.2)
         doldur(c, HAIR, None)
     # kısa, tepeden dışa akan tel parıltıları
-    for p in [[(-40, -96), (-56, -76)], [(-16, -112), (-30, -96)], [(14, -116), (6, -98)], [(42, -108), (54, -88)],
-              [(70, -84), (82, -60)], [(84, -36), (88, -8)], [(78, 10), (80, 40)]]:
+    for p in [[kay(*q) for q in p] for p in [[(-40, -96), (-56, -76)], [(-16, -112), (-30, -96)], [(14, -116), (6, -98)], [(42, -108), (54, -88)],
+              [(70, -84), (82, -60)], [(84, -36), (88, -8)], [(78, 10), (80, 40)]]]:
         cizgi(c, p, HAIR_L, 2.2, 0.4)
     for p in [[(0, -70), (10, -44)], [(-30, -76), (-20, -50)], [(40, -70), (46, -36)], [(64, -60), (70, -20)]]:
         cizgi(c, p, (10, 6, 6), 1.8, 0.6)
+
+
+def _sac3_p(c, tt, P):
+    global SAC_KAY
+    SAC_KAY = (P.get("sac_dx", 0.0), P.get("sac_dy", 0.0))
+    try:
+        _sac3(c, tt, P.get("ruzgar", 0.0))
+    finally:
+        SAC_KAY = (0.0, 0.0)
 
 
 # ------------------------------------------------------------ dışa açık
@@ -457,6 +508,6 @@ def kayra3_parcalar(ox, oy, s=1.0, P=None, ifade="sakin", agiz="duz", bak=(-0.5,
         ("govde", L(lambda c: _govde(c, j, P, tt)), 1, R(40)),
         ("boyun", L(lambda c: _boyun(c, j)), 1, R(18)),
         ("bas", L(bas(lambda c: (_bas3(c), _yuz3(c, ifade, bak, agiz, kapali, ter)))), 1, R(44)),
-        ("sac", L(bas(lambda c: _sac3(c, tt, P.get("ruzgar", 0.0)))), 1, R(20)),
+        ("sac", L(bas(lambda c: _sac3_p(c, tt, P))), 1, R(20)),
         ("on_kol", L(lambda c: _kol(c, j, P, "f", False, bandaj=True)), 1, R(16)),
     ]

@@ -25,3 +25,24 @@ başka araç veya hazır görsel yok. Seslendirmeyi kullanıcı ElevenLabs'te ya
 - Kapak: "KAYRA" başlığı + kırmızı "BÖLÜM n" etiketi; önemli her şey y 240-1680 içinde.
 - Bir yeri düzeltince videonun TAMAMINI yeniden tara; düzeltme başka yeri bozabilir.
 - Kontrolün işaretlediği her şüpheyi incele, geçiştirme.
+
+## Çatı (Bölüm 4'ten itibaren böyle üretilir)
+- Yeni bölüm: `python3 yeni_bolum.py N` -> `kayraN/` (sablon/ kopyası). Elle kopyalama yok.
+- Ortak motor `motor/` altında; bölüm klasörü yalnız kendine özgü olanı tutar:
+  - `motor/dizi.py`: kare/render hattı, arayüz (HUD, panel, altyazı, filigran), post, kamera,
+    v3 karakter çizimi (`kayra_ciz`, `kurt_ciz`), atmosfer, dudak senkronu (`konus`), bitiş kartı.
+  - `motor/ses.py`: sentez kütüphanesi (müzik, kurt, adım, kılıç, ortam) + konuşma öncelikli miks.
+  - `motor/kayra3.py`, `motor/kurt3.py`: iskeletli karakterler (poz sözlükleri, yürüme/koşu döngüleri).
+  - `motor/hacim.py` (hacimli ışık), `motor/atmos.py` (sis, huzme), `motor/sinema.py` (hareket
+    bulanıklığı, el kamerası, lens), `motor/dudak.py` (harf -> ağız şekli).
+- Bölüm klasörü: `timeline.py` (LINES + akış), `align.py` (MANUAL elle doğrulama), `sahne.py`
+  (sahneler + `dizi.SAHNE`), `ses_bolum.py` (ipuçları), `qa.py`, `SENARYO.md`, `voices/`.
+- Komutlar (bölüm klasöründe): `python3 timeline.py` -> `python3 align.py` -> `python3 sahne.py still <t>..`
+  -> `python3 ses_bolum.py` -> `python3 sahne.py render` -> `python3 sahne.py son` -> `python3 qa.py render/KAYRA_BN.mp4`.
+- Motoru değiştirirsen eski bölümleri bozmamaya dikkat: Bölüm 3 (`kayra3/`) kendi `ep3.py`/`sahne3.py`
+  dosyalarıyla durur; ses tarafı `motor/ses.py`'yi kullanır.
+- Görsel dil (v3): gerçek oranlı iskeletli kuklalar, hacimli ışık + ay karşı ışığı, yaylı saç/kumaş/kuyruk,
+  yer gölgesi, alan derinliği (`odak`), hareket bulanıklığı, el kamerası. Yakın planda arka plan bulanık.
+- Ses dili: adım/pati sesleri animasyon döngüsüyle senkron (Kayra koşu 0.31 sn, kurt dörtnala 0.42-0.46 sn),
+  yaylılar/koro/taiko, orman yankısı. Konuşma >= 12 dB üstte kuralı `ses.miksle` içinde kilitli.
+- Kurulum: `pip install opencv-python-headless` (hareket bulanıklığı için); gerisi numpy/scipy/pycairo/PIL + ffmpeg.

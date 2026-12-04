@@ -1,0 +1,672 @@
+"""Kağıt Sahne dizi motoru: bir KAYRA bölümünü kareye, videoya ve sese dönüştüren ortak çatı.
+
+Bölüm klasörü (kayra{n}/) şunları sağlar: timeline.py (LINES, CUES, MARKS, TOTAL, voice_path, HERE),
+words.py, lips.py, align.py, sahne.py (sahne fonksiyonları + dizi.SAHNE), ses_b{n}.py (ses ipuçları), qa.py.
+Bu modül onları bölüm klasöründen (sys.path) içe aktarır.
+
+İçerik:
+- zaman yardımcıları (ramp, ease, lerp, sw, aktif, goz_kirp)
+- katman/sprite (paste, ekle, isik_spr, gozler_spr, kul, govde_spr, on_cimen)
+- v3 karakter çizimi: kayra_ciz / kurt_ciz (iskelet + hacimli ışık + yaylı saç/kumaş/kuyruk + yer gölgesi)
+- atmosfer: ortam, on_ortam, orman_pus (zemin dokusu + pus), odak (alan derinliği), ay_yansimasi
+- post: bloom, renk, vinyet, gren; kamera, sarsinti, flas, glitch
+- sinematik kamera (hareket bulanıklığı, el kamerası, lens) -> arayüzden önce, AYAR["sinema"] aralıklarında
+- arayüz: HUD (seviye, can, kalan süre), panel_lay, yaz/tk (söylendikçe yazılan metin), altyazı, filigran
+- dudak senkronu: konus() harf tabanlı vizem
+- render hattı: kare, parcalar, render (4 süreç), son (loudnorm -15 LUFS + mux)
+"""
+import functools
+import math
+import os
+import random
+import subprocess
+import sys
+
+import numpy as np
+from PIL import Image, ImageDraw, ImageFilter
+from scipy import ndimage
+
+MOTOR = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, MOTOR)
+import kagit as K
+import b3
+from b3 import MAVI, KIRMIZI, ALTIN, FB, FI, FM, fnt
+import hacim
+import atmos
+import sinema
+import dudak
+import kayra3 as K3
+import kurt3 as W3
+
+import timeline
+import lips
+from timeline import CUES as C, MARKS as M, TOTAL
+from words import WORDS, phrase_chunks, reveal
+
+W, H, FPS = 1080, 1920, 30
+HERE = timeline.HERE
+REND = os.path.join(HERE, "render")
+AY = b3.AY
+
+# Bölüme göre ayarlar (sahne.py en başta günceller)
+AYAR = dict(
+    bolum=0,
+    seviye=2, can=(50, 50),
+    saat=(23, 11, 20), saat_basi=0.0,     # kalan süre saat_basi anından geri sayar
+    sinema=[(0.0, 1e9)],                  # sinematik kameranın açık olduğu zaman aralıkları
+)
+SAHNE = []    # [(t0, t1, fn(t, n) -> PIL.Image)]
+
+
+def sure_str(t):
+    h, m_, s_ = AYAR["saat"]
+    s = h * 3600 + m_ * 60 + s_ - int(max(0.0, t - AYAR["saat_basi"]))
+    return f"{s // 3600:02d}:{s // 60 % 60:02d}:{s % 60:02d}"
+
+
+@functools.lru_cache(maxsize=16)
+def hud_lay(sure):
+    im = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    b3.hud(im, AYAR["can"][0], AYAR["can"][1], AYAR["seviye"], sure)
+    return im
+
+
+def ui(im, t, hud=True, hud_t=None, panel=None, sinematik=None):
+    """Sinematik kamera (v3 dünyasında) + HUD + panel + altyazı + filigran."""
+    if sinematik is None:
+        sinematik = any(a <= t < b for a, b in AYAR["sinema"])
+    if sinematik:
+        im = sinema.isle(im, int(round(t * FPS)), t)
+    im = im.convert("RGBA")
+    if hud:
+        comp(im, hud_lay(sure_str(t if hud_t is None else hud_t)), 1.0 if hud is True else hud)
+    if panel:
+        lay, a = panel
+        comp(im, lay, a)
+    altyazi(im, t)
+    im.alpha_composite(_wm(), (65, 282))
+    return im.convert("RGB")
+
+
+CAPS = [(txt, a, b) for i in C if i.startswith(("K", "G")) and i in WORDS for txt, a, b in phrase_chunks(i)]
+_YAY = {}
+_AY_YAN = None
+
+
+def cl(x, a=0.0, b=1.0):
+    return max(a, min(b, x))
+
+
+def ramp(t, a, b):
+    return cl((t - a) / (b - a)) if b > a else float(t >= a)
+
+
+def ease(x):
+    x = cl(x)
+    return x * x * (3 - 2 * x)
+
+
+def lerp(a, b, x):
+    return a + (b - a) * x
+
+
+def fade_in_out(t, a, b, f=0.15):
+    return min(ramp(t, a - f, a), 1 - ramp(t, b, b + f))
+
+
+def sw(t, keys):
+    """Basamak fonksiyonu: keys=[(t0, değer), ...] -> t'deki değer."""
+    v = keys[0][1]
+    for a, x in keys:
+        if t >= a:
+            v = x
+    return v
+
+
+def _kirp(k, ax, ay, rgb=False):
+    a = k[..., :3].max(2) if rgb else k[..., 3]
+    ys = np.nonzero(a.max(1) > 0.003)[0]
+    xs = np.nonzero(a.max(0) > 0.003)[0]
+    if len(ys) == 0:
+        return (np.zeros((1, 1, 4), np.float32), 0, 0)
+    y0, y1, x0, x1 = ys[0], ys[-1] + 1, xs[0], xs[-1] + 1
+    return (np.ascontiguousarray(k[y0:y1, x0:x1]), int(x0 - ax), int(y0 - ay))
+
+
+def paste(F, spr, x, y, a=1.0):
+    k, dx, dy = spr
+    x0, y0 = int(round(x + dx)), int(round(y + dy))
+    h, w = k.shape[:2]
+    X0, Y0, X1, Y1 = max(x0, 0), max(y0, 0), min(x0 + w, W), min(y0 + h, H)
+    if X1 <= X0 or Y1 <= Y0 or a <= 0:
+        return
+    s = k[Y0 - y0:Y1 - y0, X0 - x0:X1 - x0]
+    if a < 1:
+        s = s * a
+    r = F[Y0:Y1, X0:X1]
+    r *= 1 - s[..., 3:4]
+    r += s
+
+
+def ekle(F, spr, x, y, a=1.0):
+    """Eklemeli ışık sprite'ı."""
+    k, dx, dy = spr
+    x0, y0 = int(round(x + dx)), int(round(y + dy))
+    h, w = k.shape[:2]
+    X0, Y0, X1, Y1 = max(x0, 0), max(y0, 0), min(x0 + w, W), min(y0 + h, H)
+    if X1 <= X0 or Y1 <= Y0 or a <= 0:
+        return
+    F[Y0:Y1, X0:X1, :3] += k[Y0 - y0:Y1 - y0, X0 - x0:X1 - x0, :3] * a
+
+
+@functools.lru_cache(None)
+def isik_spr(r, renk, guc=1.0, us=2.0):
+    k = K.isilti(r, r, r, renk, guc, 2 * r + 1, 2 * r + 1, us)
+    return (k, -r, -r)
+
+
+@functools.lru_cache(None)
+def gozler_spr(noktalar, r=7, renk=(255, 50, 40), guc=1.0):
+    return _kirp(b3.goz_isiltisi(list(noktalar), r, renk, guc), 0, 0, rgb=True)
+
+
+@functools.lru_cache(None)
+def kul_spr(tohum=3, n=40, renk=(255, 120, 80)):
+    return _kirp(b3.kul_parcacik(tohum, n, renk), 0, 0, rgb=True)
+
+
+def kul(F, t, tohum=3, n=40, renk=(255, 120, 80), hiz=22):
+    s = kul_spr(tohum, n, renk)
+    dy = -(t * hiz) % 1200
+    ekle(F, s, math.sin(t * 0.7) * 12, dy)
+    ekle(F, s, math.sin(t * 0.7) * 12, dy - 1200)
+
+
+@functools.lru_cache(None)
+def on_cimen():
+    return _kirp(b3.on_cimen(), 0, 0)
+
+
+@functools.lru_cache(None)
+def govde_spr(gen, tohum):
+    w = gen + 80
+
+    def f(c):
+        rnd = random.Random(tohum)
+        pts = [(w / 2 + rnd.uniform(-10, 10), y) for y in (-40, 600, 1300, 1980)]
+        K.egri(c, K.boru(pts, [gen * 0.8, gen * 0.9, gen, gen * 1.2]))
+        c.set_source_rgba(*K.rgb((12, 4, 8)))
+        c.fill()
+    k = K.ciz(f, w, H)
+    K.kenar_isigi(k, (-0.3, -1), 3, (200, 60, 50), 0.5)
+    K.kenar_isigi(k, (1, 0), 3, (200, 60, 50), 0.6)
+    k = ndimage.uniform_filter1d(k, 34, axis=1)
+    return (k, -w // 2, 0)
+
+
+@functools.lru_cache(None)
+def _vin():
+    yy, xx = np.mgrid[0:H, 0:W].astype(np.float32)
+    d = np.sqrt(((xx - W / 2) / (W / 2)) ** 2 * 0.8 + ((yy - H / 2) / (H / 2)) ** 2)
+    return (1 - K._sstep(d, 0.55, 1.35) * 0.55)[..., None].astype(np.float32)
+
+
+@functools.lru_cache(None)
+def _gren(i):
+    return (np.random.default_rng(100 + i).normal(size=(H, W)).astype(np.float32) * 0.014)[..., None]
+
+
+def post(F, n, bloom=0.55):
+    sm = F[..., :3].reshape(H // 4, 4, W // 4, 4, 3).mean((1, 3))
+    m = K._sstep(sm.max(2), 0.66, 1.0)[..., None] * sm
+    b = ndimage.gaussian_filter(m, (4, 4, 0)) + ndimage.gaussian_filter(m, (12, 12, 0)) * 0.6
+    up = np.stack([np.asarray(Image.fromarray(np.ascontiguousarray(b[..., c]), "F").resize((W, H), Image.BILINEAR))
+                   for c in range(3)], -1)
+    F[..., :3] += up * bloom
+    K.renk_tonu(F, (0.92, 0.98, 1.1), (1.08, 0.98, 0.92), 1.06)
+    F[..., :3] *= _vin()
+    F[..., :3] += _gren(n % 6)
+    return Image.fromarray(K.bitir(F))
+
+
+def kamera(im, z=1.0, cx=W / 2, cy=H / 2, dx=0.0, dy=0.0):
+    if abs(z - 1) < 1e-3 and abs(dx) < 0.5 and abs(dy) < 0.5:
+        return im
+    z = max(z, 1.0 + (abs(dx) + abs(dy)) * 2.4 / W)
+    w, h = W / z, H / z
+    x0 = cl(cx - w / 2, 0, W - w) - dx / z
+    y0 = cl(cy - h / 2, 0, H - h) - dy / z
+    x0, y0 = cl(x0, 0, W - w), cl(y0, 0, H - h)
+    return im.transform((W, H), Image.EXTENT, (x0, y0, x0 + w, y0 + h), Image.BILINEAR)
+
+
+def sarsinti(t, t0, sure=0.5, amp=24):
+    if not (t0 <= t < t0 + sure):
+        return 0.0, 0.0
+    k = 1 - (t - t0) / sure
+    r = random.Random(int(t * 1000))
+    return r.uniform(-1, 1) * amp * k, r.uniform(-1, 1) * amp * k
+
+
+def flas(im, a, renk=(255, 255, 255)):
+    if a <= 0:
+        return im
+    return Image.blend(im, Image.new("RGB", im.size, renk), cl(a))
+
+
+def glitch(im, tohum, guc=1.0):
+    r = random.Random(tohum)
+    a = np.array(im)
+    for _ in range(int(10 * guc)):
+        y0 = r.randrange(0, H - 40)
+        y1 = y0 + r.randrange(8, 120)
+        a[y0:y1] = np.roll(a[y0:y1], r.randrange(-80, 80), axis=1)
+    a[..., 0] = np.roll(a[..., 0], int(10 * guc), axis=1)
+    a[..., 2] = np.roll(a[..., 2], -int(8 * guc), axis=1)
+    return Image.fromarray(a)
+
+
+@functools.lru_cache(None)
+def _wm():
+    wm = Image.open(os.path.join(b3.KOK, "kayra", "assets", "watermark.png")).convert("RGBA")
+    wm.putalpha(wm.getchannel("A").point(lambda v: int(v * 0.8)))
+    return wm
+
+
+def comp(im, lay, a=1.0, dest=(0, 0)):
+    if a <= 0.01:
+        return
+    if a < 0.99:
+        arr = np.array(lay)
+        arr[..., 3] = (arr[..., 3] * a).astype(np.uint8)
+        lay = Image.fromarray(arr)
+    im.alpha_composite(lay, dest)
+
+
+@functools.lru_cache(maxsize=64)
+def panel_lay(y, baslik, satirlar, renk, h=None, butonlar=None, secili=None):
+    im = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    b3.panel(im, y, baslik, list(satirlar), renk, h, list(butonlar) if butonlar else None, secili)
+    return im
+
+
+def yaz(i, t, tokens):
+    """tokens: [(metin, k0, k1)] -> söylenirken yazılan metin."""
+    return reveal(i, t, tokens) if i in WORDS else " ".join(x for x, _, _ in tokens)
+
+
+def tk(metin, k0):
+    return [(w, k0 + j, k0 + j) for j, w in enumerate(metin.split())]
+
+
+@functools.lru_cache(maxsize=64)
+def cap_lay(metin):
+    lay = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    s = 50
+    while s > 34 and fnt(FI, s).getlength(metin) > 870:
+        s -= 2
+    f = fnt(FI, s)
+    d = ImageDraw.Draw(lay)
+    d.text((W / 2 + 3, 1154), metin, font=f, fill=(0, 0, 0, 160), anchor="mm")
+    lay = lay.filter(ImageFilter.GaussianBlur(4))
+    d = ImageDraw.Draw(lay)
+    d.text((W / 2, 1150), metin, font=f, fill=(255, 255, 255, 255), anchor="mm", stroke_width=4,
+           stroke_fill=(20, 14, 18, 255))
+    return lay
+
+
+def altyazi(im, t):
+    for txt, a, b in CAPS:
+        if a <= t < b:
+            comp(im, cap_lay(txt), min(1.0, (t - a) / 0.08))
+
+
+def aktif(t, ids):
+    for i in ids:
+        s, d = C[i]
+        if s - 0.05 <= t < s + d + 0.05:
+            return i
+    return None
+
+
+def goz_kirp(t, seed=0):
+    return lips.blink(t, seed) > 0.5
+
+
+def parcalar():
+    sinir = sorted({round(a * FPS) for a, _, _ in SAHNE} | {ntot()})
+    sinir = [x for x in sinir if x <= ntot()]
+    return [(i, sinir[i], sinir[i + 1]) for i in range(len(sinir) - 1)]
+
+
+def render_parca(arg):
+    i, n0, n1 = arg
+    out = os.path.join(REND, f"parca_{i:02d}.mp4")
+    if os.path.exists(out):
+        return i
+    tmp = out + ".tmp.mp4"
+    p = subprocess.Popen(["ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{W}x{H}",
+                          "-r", str(FPS), "-i", "-", "-c:v", "libx264", "-preset", "veryfast", "-crf", "18",
+                          "-pix_fmt", "yuv420p", tmp], stdin=subprocess.PIPE)
+    for n in range(n0, n1):
+        p.stdin.write(np.asarray(kare(n).convert("RGB")).tobytes())
+    p.stdin.close()
+    if p.wait() == 0:
+        os.replace(tmp, out)
+    print("parça", i, n1 - n0, "kare", flush=True)
+    return i
+
+
+def render():
+    from multiprocessing import Pool
+    ps = parcalar()
+    ps_sirali = sorted(ps, key=lambda x: -(x[2] - x[1]))
+    with Pool(4, maxtasksperchild=1) as pool:
+        for _ in pool.imap_unordered(render_parca, ps_sirali):
+            pass
+    lst = os.path.join(REND, "parcalar.txt")
+    with open(lst, "w") as f:
+        for i, _, _ in ps:
+            f.write(f"file 'parca_{i:02d}.mp4'\n")
+    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-f", "concat", "-safe", "0", "-i", lst, "-c", "copy",
+                    os.path.join(REND, "video.mp4")], check=True)
+    print("video.mp4 hazır")
+
+
+def boya3(parcalar, L3, isik=(196, 128, 116), ortam=(74, 56, 78), karsi=(0.7, -0.7), karsi_renk=(255, 110, 90),
+          karsi_guc=0.55):
+    out = np.zeros_like(parcalar[0][1])
+    for ad, k, g, R in parcalar:
+        hacim.isikla(k, L3, R, isik, ortam, 0.3 if ad == "sac" else 0.12, 40 if ad == "sac" else 20,
+                     karsi, karsi_renk, karsi_guc)
+        K.doku(k, abs(hash(ad)) % 997, 0.35 if ad in ("bas", "boyun") else 0.8)
+        if g > 0:
+            hacim.ao(k, out, 0.45, 8)
+        K.yapistir(out, k, (6, 5, 6, 0.4) if g > 0 else None)
+    return out
+
+
+def isik3(x, y, ay=AY):
+    v = K.norm((ay[0] - x, ay[1] - y))
+    L = (v[0] * 0.6, v[1] * 0.6, 0.75)
+    n = math.sqrt(sum(c * c for c in L))
+    return tuple(c / n for c in L), (v[0], v[1])
+
+
+def _kutu(x, y, s, lx0, lx1, ly0, ly1, ters):
+    if ters:
+        lx0, lx1 = -lx1, -lx0
+    X0, X1 = max(0, int(x + lx0 * s)), min(W, int(x + lx1 * s))
+    Y0, Y1 = max(0, int(y + ly0 * s)), min(H, int(y + ly1 * s))
+    return X0, X1, Y0, Y1
+
+
+def yay(anahtar, t, x, y, hiz=None, k=90.0, c=9.0, surukle=0.011, sinir=24.0):
+    """Kök hızına göre gecikmeli savrulma ofseti (yerel px). Kareler sırayla üretildiği için durum
+    süreç içinde tutulur; ardışık olmayan karede (parça başı, kesme) dinlenmeden başlar."""
+    dt = 1.0 / FPS
+    st = _YAY.get(anahtar)
+    if st is None or abs(t - st["t"] - dt) > 1e-3:
+        st = dict(t=t, x=x, y=y, ox=0.0, oy=0.0, vx=0.0, vy=0.0)
+        vx = vy = 0.0
+    else:
+        vx, vy = (x - st["x"]) / dt, (y - st["y"]) / dt
+    if hiz is not None:
+        vx += hiz
+    hx, hy = -vx * surukle, -vy * surukle * 0.6
+    ox, oy, ux, uy = st["ox"], st["oy"], st["vx"], st["vy"]
+    h = dt / 4
+    for _ in range(4):
+        ax = k * (hx - ox) - c * ux
+        ay = k * (hy - oy) - c * uy
+        ux += ax * h; uy += ay * h
+        ox += ux * h; oy += uy * h
+    ox, oy = max(-sinir, min(sinir, ox)), max(-sinir, min(sinir, oy))
+    _YAY[anahtar] = dict(t=t, x=x, y=y, ox=ox, oy=oy, vx=ux, vy=uy)
+    return ox, oy
+
+
+def yer_golgesi(F, k, X0, Y0, s, zemin=None, guc=0.55):
+    """Karakterin ayak hizasında zemine düşen yumuşak temas gölgesi (ayın tersine hafif uzar)."""
+    al = k[..., 3]
+    satir = np.where(al.max(1) > 0.5)[0]
+    if len(satir) == 0:
+        return
+    yb = satir[-1]
+    alt = al[max(0, yb - int(40 * s)):yb + 1]
+    sut = np.where(alt.max(0) > 0.5)[0]
+    if len(sut) == 0:
+        return
+    cx = X0 + (sut[0] + sut[-1]) / 2
+    gw = (sut[-1] - sut[0]) / 2 + 40 * s
+    gy = Y0 + yb if zemin is None else zemin
+    yuk = max(0.0, gy - (Y0 + yb))
+    g = guc * math.exp(-yuk / (300 * s))
+    gh = 16 * s + yuk * 0.05
+    x0, x1 = int(max(0, cx - gw * 1.6)), int(min(W, cx + gw * 1.6))
+    y0, y1 = int(max(0, gy - gh * 3)), int(min(H, gy + gh * 3))
+    if x1 <= x0 or y1 <= y0:
+        return
+    yy, xx = np.mgrid[y0:y1, x0:x1].astype(np.float32)
+    m = np.exp(-(((xx - cx) / gw) ** 2 + ((yy - gy) / gh) ** 2) * 1.6) * g
+    F[y0:y1, x0:x1, :3] *= (1 - m)[..., None]
+
+
+def kayra_ciz(F, x, y, s, P, ifade="sakin", agiz="duz", bak=(-0.5, 0.1), kapali=False, ter=False, ters=False,
+              tt=0.0, ay=AY, a=1.0, golge=(16, 10, 14, 0.5), karanlik=0.0, isik=(196, 128, 116), hiz=None,
+              zemin=None):
+    # saç ve tunik: kök hızına bağlı yaylı savrulma + hafif esinti
+    ox, oy = yay(("kayra", round(s, 2), ters), tt, x, y, hiz)
+    yon = -1 if ters else 1
+    P = dict(P)
+    P["sac_dx"] = P.get("sac_dx", 0.0) + ox * yon / max(s, 0.3) * 1.2 + 2.0 * math.sin(tt * 1.7)
+    P["sac_dy"] = P.get("sac_dy", 0.0) + oy / max(s, 0.3)
+    P["etek_dx"] = P.get("etek_dx", 0.0) + ox * yon / max(s, 0.3) * 0.9 + 1.5 * math.sin(tt * 1.3 + 1)
+    lx0 = -860 if P.get("kilic") is not None else -500
+    X0, X1, Y0, Y1 = _kutu(x, y, s, lx0, 460, -700, 720, ters)
+    if X1 - X0 < 8 or Y1 - Y0 < 8:
+        return
+    p = K3.kayra3_parcalar(x - X0, y - Y0, s, P, ifade=ifade, agiz=agiz, bak=bak, kapali=kapali, ter=ter,
+                           ters=ters, w=X1 - X0, h=Y1 - Y0, tt=tt)
+    L3, karsi = isik3(x, y - 400 * s, ay)
+    k = boya3(p, L3, isik, karsi=(-karsi[0], karsi[1]))
+    if karanlik:
+        k[..., :3] *= 1 - karanlik
+    if zemin is not False:
+        yer_golgesi(F, k, X0, Y0, s, zemin, 0.55 * a)
+    if golge:
+        k = K.ustune(K.dusen_golge(k, *golge), k)
+    paste(F, (k, 0, 0), X0, Y0, a)
+
+
+def kurt_ciz(F, x, y, s, P, goz="kirmizi", ters=False, yara=False, ay=AY, a=1.0, karanlik=0.0,
+             golge=(10, 8, 10, 0.45), zemin=None, tt=None, hiz_yok=False):
+    # kuyruk: hızla geriye savrulur, dururken ağır ağır sallanır
+    if tt is not None:
+        ox, _ = yay(("kurt", round(s, 2), ters), tt, x, y, None, 60.0, 7.0, 0.02, 30.0)
+        P = dict(P)
+        if hiz_yok:
+            ox = 18.0
+        P["kuyruk"] = P.get("kuyruk", -20) - abs(ox) * 0.8
+        P["kuyruk2"] = P.get("kuyruk2", -10) + 7 * math.sin(tt * 2.2 + s * 5) + ox * 0.3
+    X0, X1, Y0, Y1 = _kutu(x, y, s, -620, 700, -460, 460, ters)
+    if X1 - X0 < 8 or Y1 - Y0 < 8:
+        return
+    p = W3.kurt3_parcalar(x - X0, y - Y0, s, P, goz, ters, yara, w=X1 - X0, h=Y1 - Y0)
+    L3, karsi = isik3(x, y - 100 * s, ay)
+    k = boya3(p, L3, (176, 120, 122), (64, 52, 70), karsi=(-karsi[0], karsi[1]), karsi_guc=0.7)
+    if karanlik:
+        k[..., :3] *= 1 - karanlik
+    if zemin is not False:
+        yer_golgesi(F, k, X0, Y0, s, zemin, 0.5 * a)
+    if golge:
+        k = K.ustune(K.dusen_golge(k, *golge), k)
+    paste(F, (k, 0, 0), X0, Y0, a)
+
+
+def kurt_goz(F, x, y, s, P, ters=False, guc=0.8, r=22):
+    gx, gy = W3.goz_konumu(x, y, s, P, ters)
+    ekle(F, isik_spr(int(r), (255, 60, 40), 1.0, 1.5), gx, gy, guc)
+
+
+def ortam(F, t, ay=AY, sis_alt=True):
+    atmos.huzme(F, t, ay[0], ay[1], guc=0.2)
+    atmos.sis(F, t, 980, 1500, (120, 30, 40), 0.3, 14, 1, 110)
+
+
+def on_ortam(F, t):
+    atmos.sis(F, t + 40, 1450, 2100, (90, 22, 30), 0.45, 30, 2, 70)
+
+
+@functools.lru_cache(None)
+def zemin_dokusu(tohum=11):
+    """Orman zemini: perspektifle küçülen kuru yapraklar, ot öbekleri, dal parçaları."""
+    import random as _r
+    rnd = _r.Random(tohum)
+
+    def f(c):
+        for _ in range(1400):
+            y = 1270 + (rnd.random() ** 0.7) * 650
+            d = (y - 1240) / 680            # 0 uzak .. 1 yakın
+            x = rnd.uniform(-20, W + 20)
+            r = 2.5 + 11 * d * rnd.uniform(0.6, 1.2)
+            renk = rnd.choice([(70, 24, 24), (96, 36, 30), (54, 18, 22), (120, 50, 36), (40, 14, 18)])
+            c.save(); c.translate(x, y); c.rotate(rnd.uniform(0, 3.14)); c.scale(1, rnd.uniform(0.35, 0.55))
+            c.arc(0, 0, r, 0, 6.2832); c.restore()
+            c.set_source_rgba(*K.rgb(renk, rnd.uniform(0.45, 0.85))); c.fill()
+        for _ in range(260):                # ot öbekleri
+            y = 1280 + (rnd.random() ** 0.8) * 640
+            d = (y - 1240) / 680
+            x = rnd.uniform(0, W)
+            for _k in range(rnd.randint(3, 7)):
+                h = (10 + 38 * d) * rnd.uniform(0.6, 1.3)
+                eg = rnd.uniform(-0.5, 0.5) * h
+                c.move_to(x, y); c.curve_to(x, y - h * 0.5, x + eg * 0.5, y - h * 0.8, x + eg, y - h)
+                c.set_line_width(1 + 1.6 * d)
+                c.set_source_rgba(*K.rgb((18, 8, 10), 0.75)); c.stroke()
+                x += rnd.uniform(-4, 4) * (0.5 + d)
+        for _ in range(40):                 # dal parçaları
+            y = 1300 + rnd.random() * 600
+            d = (y - 1240) / 680
+            x = rnd.uniform(0, W); L = (20 + 60 * d) * rnd.uniform(0.5, 1.2); a = rnd.uniform(-0.4, 0.4)
+            c.move_to(x, y); c.line_to(x + L, y + L * a)
+            c.set_line_width(1.5 + 3 * d); c.set_source_rgba(*K.rgb((30, 12, 12), 0.8)); c.stroke()
+    return K.ciz(f, W, H)
+
+
+@functools.lru_cache(None)
+def orman_pus():
+    t = b3.orman_kizil().copy()
+    K.ustune(t, zemin_dokusu())
+    return atmos.pus(t, 1150, (110, 26, 32), 0.22)
+
+
+@functools.lru_cache(None)
+def odak(sigma):
+    """Alan derinliği: karakter önde netken arka plan lens bulanıklığı (yakın plan = daha çok)."""
+    from scipy import ndimage
+    t = orman_pus().copy()
+    return ndimage.gaussian_filter(t, (sigma, sigma, 0)).astype(np.float32)
+
+
+def ay_yansimasi(F, t, x=800, y0=1100, y1=1900, guc=0.55):
+    """Suda ayın kırık kırık parlayan yansıma yolu (dalgayla titrer)."""
+    global _AY_YAN
+    if _AY_YAN is None:
+        r = np.random.default_rng(5)
+        _AY_YAN = r.uniform(0, 1, (220, 4))
+    for k, (u, v, w, ph) in enumerate(_AY_YAN):
+        y = y0 + (u ** 1.3) * (y1 - y0)
+        d = (y - y0) / (y1 - y0)
+        yay = 40 + 160 * d
+        xx = x + (v - 0.5) * 2 * yay + math.sin(t * 1.7 + ph * 6) * 10 * (0.3 + d)
+        par = max(0.0, math.sin(t * (2 + 3 * w) + ph * 20)) ** 2
+        if par < 0.05:
+            continue
+        L = (8 + 40 * d) * (0.5 + w)
+        hh = 1.5 + 2.5 * d
+        X0, X1 = int(max(0, xx - L)), int(min(W, xx + L))
+        Y0, Y1 = int(max(0, y - hh * 2)), int(min(H, y + hh * 2))
+        if X1 <= X0 or Y1 <= Y0:
+            continue
+        yy, xs = np.mgrid[Y0:Y1, X0:X1].astype(np.float32)
+        m = np.exp(-((xs - xx) / L) ** 2 * 2 - ((yy - y) / hh) ** 2) * par * guc * (1 - 0.5 * d)
+        F[Y0:Y1, X0:X1, :3] += m[..., None] * np.array((1.0, 0.45, 0.36), np.float32)
+
+
+def konus(i, t, acik="o", kapali="duz", orta="fisilti"):
+    """Harf tabanlı dudak senkronu; acik='bagir' bağırış, 'fisilti' fısıltı üslubu verir."""
+    v = lips.level(i, t)
+    if v < 0.08:
+        return kapali
+    stil = "bagir" if acik == "bagir" else ("fisilti" if acik == "fisilti" else "normal")
+    kel = WORDS.get(i)
+    if not kel:
+        return acik if v >= 0.45 else (orta if v >= 0.12 else kapali)
+    return dudak.vizem(kel, t, v, stil)   # WORDS zamanları mutlak
+
+
+@functools.lru_cache(None)
+def _bitis_bg():
+    F = K.bos()
+    F[..., 3] = 1
+    ekle(F, isik_spr(700, (120, 14, 18), 0.9, 1.6), 540, 760)
+    return F
+
+
+def bitis_karti(t, n, t0, soru, sonraki_saat="21:00"):
+    """Bölüm sonu kartı: BÖLÜM n + merak sorusu + yarınki bölüm + takip çağrısı."""
+    im = post(_bitis_bg().copy(), n).convert("RGBA")
+    lay = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    d = ImageDraw.Draw(lay)
+    satirlar = [(f"BÖLÜM {AYAR['bolum']}", fnt(FB, 110), (255, 80, 80), 680, 0.1),
+                (soru, fnt(FI, 54), (255, 240, 230), 840, 0.5),
+                (f"Bölüm {AYAR['bolum'] + 1} yarın {sonraki_saat}'de", fnt(FB, 44), ALTIN, 980, 1.0),
+                ("Takip et, kaçırma.", fnt(FB, 40), (180, 210, 255), 1060, 1.3)]
+    for txt, f, col, y, gec in satirlar:
+        a = ramp(t, t0 + gec, t0 + gec + 0.4)
+        if a > 0:
+            d.text((W / 2, y + 20 * (1 - a)), txt, font=f, fill=col + (int(255 * a),), anchor="mm", stroke_width=3,
+                   stroke_fill=(20, 0, 0, int(255 * a)))
+    im.alpha_composite(lay)
+    im.alpha_composite(_wm(), (65, 282))
+    return im.convert("RGB")
+
+
+# ------------------------------------------------------------ akış
+def ntot():
+    return int(round(TOTAL * FPS))
+
+
+def kare(n):
+    t = n / FPS
+    for a, b, fn in SAHNE:
+        if a <= t < b:
+            return fn(t, n)
+    return SAHNE[-1][2](t, n)
+
+
+def son():
+    a, an, v = (os.path.join(REND, x) for x in ("audio.wav", "audio_n.wav", "video.mp4"))
+    cikti = os.path.join(REND, f"KAYRA_B{AYAR['bolum']}.mp4")
+    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", a, "-af", "loudnorm=I=-15:TP=-1.5:LRA=11",
+                    "-ar", "48000", an], check=True)
+    subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", v, "-i", an, "-map", "0:v", "-map", "1:a",
+                    "-c:v", "copy", "-c:a", "aac", "-b:a", "192k", "-shortest", "-movflags", "+faststart",
+                    cikti], check=True)
+    print(os.path.basename(cikti), "hazır")
+
+
+def cli(argv=None):
+    """python3 sahne.py still <t> ... | render | son"""
+    argv = argv or sys.argv
+    if argv[1] == "still":
+        os.makedirs(os.path.join(HERE, "kontrol"), exist_ok=True)
+        for s in argv[2:]:
+            kare(int(round(float(s) * FPS))).save(os.path.join(HERE, "kontrol", f"b{AYAR['bolum']}_{float(s):06.2f}.png"))
+            print("ok", s, flush=True)
+    elif argv[1] == "render":
+        os.makedirs(REND, exist_ok=True)
+        render()
+    elif argv[1] == "son":
+        son()

@@ -22,6 +22,35 @@ import hacim
 import atmos
 import kayra3 as K3
 import kurt3 as W3
+import sinema
+
+_ep3_ui = ep3.ui
+
+
+def ui(im, t, *a, **kw):
+    """Sinematik kamera (hareket bulanıklığı, el kamerası, lens) arayüzden önce; yalnız v3 dünyasında."""
+    if t < M["recap"] or M["forest"] <= t < M["end"]:
+        im = sinema.isle(im, int(round(t * FPS)), t)
+    return _ep3_ui(im, t, *a, **kw)
+
+
+ep3.ui = ui
+
+import dudak
+import lips
+from words import WORDS
+
+
+def konus(i, t, acik="o", kapali="duz", orta="fisilti"):
+    """Harf tabanlı dudak senkronu; acik='bagir' bağırış, 'fisilti' fısıltı üslubu verir."""
+    v = lips.level(i, t)
+    if v < 0.08:
+        return kapali
+    stil = "bagir" if acik == "bagir" else ("fisilti" if acik == "fisilti" else "normal")
+    kel = WORDS.get(i)
+    if not kel:
+        return ep3.konus(i, t, acik, kapali, orta)
+    return dudak.vizem(kel, t, v, stil)   # WORDS zamanları mutlak
 
 AY = b3.AY
 AY_DERE = (800, 640)
@@ -56,8 +85,71 @@ def _kutu(x, y, s, lx0, lx1, ly0, ly1, ters):
     return X0, X1, Y0, Y1
 
 
+# ------------------------------------------------------------ ikincil hareket (yay fiziği)
+_YAY = {}
+
+
+def yay(anahtar, t, x, y, hiz=None, k=90.0, c=9.0, surukle=0.011, sinir=24.0):
+    """Kök hızına göre gecikmeli savrulma ofseti (yerel px). Kareler sırayla üretildiği için durum
+    süreç içinde tutulur; ardışık olmayan karede (parça başı, kesme) dinlenmeden başlar."""
+    dt = 1.0 / FPS
+    st = _YAY.get(anahtar)
+    if st is None or abs(t - st["t"] - dt) > 1e-3:
+        st = dict(t=t, x=x, y=y, ox=0.0, oy=0.0, vx=0.0, vy=0.0)
+        vx = vy = 0.0
+    else:
+        vx, vy = (x - st["x"]) / dt, (y - st["y"]) / dt
+    if hiz is not None:
+        vx += hiz
+    hx, hy = -vx * surukle, -vy * surukle * 0.6
+    ox, oy, ux, uy = st["ox"], st["oy"], st["vx"], st["vy"]
+    h = dt / 4
+    for _ in range(4):
+        ax = k * (hx - ox) - c * ux
+        ay = k * (hy - oy) - c * uy
+        ux += ax * h; uy += ay * h
+        ox += ux * h; oy += uy * h
+    ox, oy = max(-sinir, min(sinir, ox)), max(-sinir, min(sinir, oy))
+    _YAY[anahtar] = dict(t=t, x=x, y=y, ox=ox, oy=oy, vx=ux, vy=uy)
+    return ox, oy
+
+
+def yer_golgesi(F, k, X0, Y0, s, zemin=None, guc=0.55):
+    """Karakterin ayak hizasında zemine düşen yumuşak temas gölgesi (ayın tersine hafif uzar)."""
+    al = k[..., 3]
+    satir = np.where(al.max(1) > 0.5)[0]
+    if len(satir) == 0:
+        return
+    yb = satir[-1]
+    alt = al[max(0, yb - int(40 * s)):yb + 1]
+    sut = np.where(alt.max(0) > 0.5)[0]
+    if len(sut) == 0:
+        return
+    cx = X0 + (sut[0] + sut[-1]) / 2
+    gw = (sut[-1] - sut[0]) / 2 + 40 * s
+    gy = Y0 + yb if zemin is None else zemin
+    yuk = max(0.0, gy - (Y0 + yb))
+    g = guc * math.exp(-yuk / (300 * s))
+    gh = 16 * s + yuk * 0.05
+    x0, x1 = int(max(0, cx - gw * 1.6)), int(min(W, cx + gw * 1.6))
+    y0, y1 = int(max(0, gy - gh * 3)), int(min(H, gy + gh * 3))
+    if x1 <= x0 or y1 <= y0:
+        return
+    yy, xx = np.mgrid[y0:y1, x0:x1].astype(np.float32)
+    m = np.exp(-(((xx - cx) / gw) ** 2 + ((yy - gy) / gh) ** 2) * 1.6) * g
+    F[y0:y1, x0:x1, :3] *= (1 - m)[..., None]
+
+
 def kayra_ciz(F, x, y, s, P, ifade="sakin", agiz="duz", bak=(-0.5, 0.1), kapali=False, ter=False, ters=False,
-              tt=0.0, ay=AY, a=1.0, golge=(16, 10, 14, 0.5), karanlik=0.0, isik=(196, 128, 116)):
+              tt=0.0, ay=AY, a=1.0, golge=(16, 10, 14, 0.5), karanlik=0.0, isik=(196, 128, 116), hiz=None,
+              zemin=None):
+    # saç ve tunik: kök hızına bağlı yaylı savrulma + hafif esinti
+    ox, oy = yay(("kayra", round(s, 2), ters), tt, x, y, hiz)
+    yon = -1 if ters else 1
+    P = dict(P)
+    P["sac_dx"] = P.get("sac_dx", 0.0) + ox * yon / max(s, 0.3) * 1.2 + 2.0 * math.sin(tt * 1.7)
+    P["sac_dy"] = P.get("sac_dy", 0.0) + oy / max(s, 0.3)
+    P["etek_dx"] = P.get("etek_dx", 0.0) + ox * yon / max(s, 0.3) * 0.9 + 1.5 * math.sin(tt * 1.3 + 1)
     lx0 = -860 if P.get("kilic") is not None else -500
     X0, X1, Y0, Y1 = _kutu(x, y, s, lx0, 460, -700, 720, ters)
     if X1 - X0 < 8 or Y1 - Y0 < 8:
@@ -68,13 +160,23 @@ def kayra_ciz(F, x, y, s, P, ifade="sakin", agiz="duz", bak=(-0.5, 0.1), kapali=
     k = boya3(p, L3, isik, karsi=(-karsi[0], karsi[1]))
     if karanlik:
         k[..., :3] *= 1 - karanlik
+    if zemin is not False:
+        yer_golgesi(F, k, X0, Y0, s, zemin, 0.55 * a)
     if golge:
         k = K.ustune(K.dusen_golge(k, *golge), k)
     paste(F, (k, 0, 0), X0, Y0, a)
 
 
 def kurt_ciz(F, x, y, s, P, goz="kirmizi", ters=False, yara=False, ay=AY, a=1.0, karanlik=0.0,
-             golge=(10, 8, 10, 0.45)):
+             golge=(10, 8, 10, 0.45), zemin=None, tt=None, hiz_yok=False):
+    # kuyruk: hızla geriye savrulur, dururken ağır ağır sallanır
+    if tt is not None:
+        ox, _ = yay(("kurt", round(s, 2), ters), tt, x, y, None, 60.0, 7.0, 0.02, 30.0)
+        P = dict(P)
+        if hiz_yok:
+            ox = 18.0
+        P["kuyruk"] = P.get("kuyruk", -20) - abs(ox) * 0.8
+        P["kuyruk2"] = P.get("kuyruk2", -10) + 7 * math.sin(tt * 2.2 + s * 5) + ox * 0.3
     X0, X1, Y0, Y1 = _kutu(x, y, s, -620, 700, -460, 460, ters)
     if X1 - X0 < 8 or Y1 - Y0 < 8:
         return
@@ -83,6 +185,8 @@ def kurt_ciz(F, x, y, s, P, goz="kirmizi", ters=False, yara=False, ay=AY, a=1.0,
     k = boya3(p, L3, (176, 120, 122), (64, 52, 70), karsi=(-karsi[0], karsi[1]), karsi_guc=0.7)
     if karanlik:
         k[..., :3] *= 1 - karanlik
+    if zemin is not False:
+        yer_golgesi(F, k, X0, Y0, s, zemin, 0.5 * a)
     if golge:
         k = K.ustune(K.dusen_golge(k, *golge), k)
     paste(F, (k, 0, 0), X0, Y0, a)
@@ -103,9 +207,82 @@ def on_ortam(F, t):
 
 
 @functools.lru_cache(None)
+def zemin_dokusu(tohum=11):
+    """Orman zemini: perspektifle küçülen kuru yapraklar, ot öbekleri, dal parçaları."""
+    import random as _r
+    rnd = _r.Random(tohum)
+
+    def f(c):
+        for _ in range(1400):
+            y = 1270 + (rnd.random() ** 0.7) * 650
+            d = (y - 1240) / 680            # 0 uzak .. 1 yakın
+            x = rnd.uniform(-20, W + 20)
+            r = 2.5 + 11 * d * rnd.uniform(0.6, 1.2)
+            renk = rnd.choice([(70, 24, 24), (96, 36, 30), (54, 18, 22), (120, 50, 36), (40, 14, 18)])
+            c.save(); c.translate(x, y); c.rotate(rnd.uniform(0, 3.14)); c.scale(1, rnd.uniform(0.35, 0.55))
+            c.arc(0, 0, r, 0, 6.2832); c.restore()
+            c.set_source_rgba(*K.rgb(renk, rnd.uniform(0.45, 0.85))); c.fill()
+        for _ in range(260):                # ot öbekleri
+            y = 1280 + (rnd.random() ** 0.8) * 640
+            d = (y - 1240) / 680
+            x = rnd.uniform(0, W)
+            for _k in range(rnd.randint(3, 7)):
+                h = (10 + 38 * d) * rnd.uniform(0.6, 1.3)
+                eg = rnd.uniform(-0.5, 0.5) * h
+                c.move_to(x, y); c.curve_to(x, y - h * 0.5, x + eg * 0.5, y - h * 0.8, x + eg, y - h)
+                c.set_line_width(1 + 1.6 * d)
+                c.set_source_rgba(*K.rgb((18, 8, 10), 0.75)); c.stroke()
+                x += rnd.uniform(-4, 4) * (0.5 + d)
+        for _ in range(40):                 # dal parçaları
+            y = 1300 + rnd.random() * 600
+            d = (y - 1240) / 680
+            x = rnd.uniform(0, W); L = (20 + 60 * d) * rnd.uniform(0.5, 1.2); a = rnd.uniform(-0.4, 0.4)
+            c.move_to(x, y); c.line_to(x + L, y + L * a)
+            c.set_line_width(1.5 + 3 * d); c.set_source_rgba(*K.rgb((30, 12, 12), 0.8)); c.stroke()
+    return K.ciz(f, W, H)
+
+
+@functools.lru_cache(None)
 def orman_pus():
     t = b3.orman_kizil().copy()
+    K.ustune(t, zemin_dokusu())
     return atmos.pus(t, 1150, (110, 26, 32), 0.22)
+
+
+_AY_YAN = None
+
+
+def ay_yansimasi(F, t, x=800, y0=1100, y1=1900, guc=0.55):
+    """Suda ayın kırık kırık parlayan yansıma yolu (dalgayla titrer)."""
+    global _AY_YAN
+    if _AY_YAN is None:
+        r = np.random.default_rng(5)
+        _AY_YAN = r.uniform(0, 1, (220, 4))
+    for k, (u, v, w, ph) in enumerate(_AY_YAN):
+        y = y0 + (u ** 1.3) * (y1 - y0)
+        d = (y - y0) / (y1 - y0)
+        yay = 40 + 160 * d
+        xx = x + (v - 0.5) * 2 * yay + math.sin(t * 1.7 + ph * 6) * 10 * (0.3 + d)
+        par = max(0.0, math.sin(t * (2 + 3 * w) + ph * 20)) ** 2
+        if par < 0.05:
+            continue
+        L = (8 + 40 * d) * (0.5 + w)
+        hh = 1.5 + 2.5 * d
+        X0, X1 = int(max(0, xx - L)), int(min(W, xx + L))
+        Y0, Y1 = int(max(0, y - hh * 2)), int(min(H, y + hh * 2))
+        if X1 <= X0 or Y1 <= Y0:
+            continue
+        yy, xs = np.mgrid[Y0:Y1, X0:X1].astype(np.float32)
+        m = np.exp(-((xs - xx) / L) ** 2 * 2 - ((yy - y) / hh) ** 2) * par * guc * (1 - 0.5 * d)
+        F[Y0:Y1, X0:X1, :3] += m[..., None] * np.array((1.0, 0.45, 0.36), np.float32)
+
+
+@functools.lru_cache(None)
+def odak(sigma):
+    """Alan derinliği: karakter önde netken arka plan lens bulanıklığı (yakın plan = daha çok)."""
+    from scipy import ndimage
+    t = orman_pus().copy()
+    return ndimage.gaussian_filter(t, (sigma, sigma, 0)).astype(np.float32)
 
 
 # ---------------------------------------------------------------- 1) kanca
@@ -114,7 +291,7 @@ def s_kanca(t, n):
     ortam(F, t)
     ekle(F, gozler_spr(HOOK_GOZ), 0, 0, ramp(t, 0.0, 0.6) * (0.85 + 0.15 * math.sin(t * 9)))
     # arkada sinsi yürüyen kurt
-    kurt_ciz(F, 900 - t * 40, 1330, 0.72, W3.yuru(t / 1.4, sinsi=True), karanlik=0.35)
+    kurt_ciz(F, 900 - t * 40, 1330, 0.72, W3.yuru(t / 1.4, sinsi=True), karanlik=0.35, tt=t)
     # atılan kurt: soldan, sinsi -> atılış
     p = ease(ramp(t, 1.5, M["hook_lunge"]))
     p2 = ramp(t, M["hook_lunge"], M["recap"])
@@ -123,7 +300,7 @@ def s_kanca(t, n):
     s = lerp(1.0, 1.5, p)
     P = W3.karis(W3.dortnala(t / 0.42), W3.poz("atil"), ease(ramp(t, 2.4, 2.9)))
     if p > 0:
-        kurt_ciz(F, x, y, s, P, ters=True, golge=(20, 14, 16, 0.5))
+        kurt_ciz(F, x, y, s, P, ters=True, golge=(20, 14, 16, 0.5), tt=t)
         kurt_goz(F, x, y, s, P, True, 0.9, 20 * s)
     paste(F, on_cimen(), 0, 0)
     on_ortam(F, t)
@@ -143,7 +320,7 @@ def s_kanca(t, n):
 # ---------------------------------------------------------------- yakın çekim (yükseltme sonrası + düşünme)
 @functools.lru_cache(None)
 def bg_yakin3():
-    t = orman_pus().copy()
+    t = odak(6.0).copy()
     ekle(t, gozler_spr(((150, 1260, 0.7, 1), (930, 1280, 0.8, 0)), guc=0.7), 0, 0)
     return t
 
@@ -173,7 +350,8 @@ def yakin_F(t, n):
         bas = -12 if t >= su - 0.1 else sw(t, [(0, 2), (50.3, 8)])
         P = K3.poz("dinlen", bas=bas, govde=2 + nef, f_omuz=12, f_dirsek=40, el_f="yumruk")
     kap = goz_kirp(t, 1) and agiz == "duz"
-    kayra_ciz(F, 560, 1740 + nef * 3, 2.1, P, ifade, agiz, bak, kap, ter=True, tt=t, golge=(20, 12, 16, 0.5))
+    kayra_ciz(F, 560, 1740 + nef * 3, 2.1, P, ifade, agiz, bak, kap, ter=True, tt=t, golge=(20, 12, 16, 0.5),
+              zemin=False)
     on_ortam(F, t)
     return F
 
@@ -194,7 +372,7 @@ def s_yakin(t, n):
 
 # ---------------------------------------------------------------- koku + sürü
 def s_suru(t, n):
-    F = orman_pus().copy()
+    F = odak(2.5).copy()
     ortam(F, t)
     p0 = M["pack"]
     for k, g in enumerate(SURU_GOZ):
@@ -207,7 +385,7 @@ def s_suru(t, n):
             x = lerp(x0, x1, ease(e))
             P = W3.yuru((t - p0) / 1.1, sinsi=True) if e < 1 else W3.karis(W3.poz("sinsi"), W3.poz("hirla"),
                                                                             0.5 + 0.5 * math.sin(t * 1.5))
-            kurt_ciz(F, x, y, s, P, ters=ters, karanlik=0.25)
+            kurt_ciz(F, x, y, s, P, ters=ters, karanlik=0.25, tt=t)
             kurt_goz(F, x, y, s, P, ters, 0.7, 16)
     i = aktif(t, ["K04"])
     nef = math.sin(t * 2.4)
@@ -246,16 +424,19 @@ def s_suru(t, n):
 def s_kosu(t, n):
     F = ep3.bg_kosu().copy()
     ortam(F, t)
+    for k in range(3):   # orta katman ağaçlar: ön gövdeden yavaş, arka plandan hızlı (paralaks)
+        xm = ((t - M["run"]) * 520 + k * 1150 + 300) % 3450 - 600
+        paste(F, govde_spr(46, 20 + k), xm, 0, 0.55)
     for k, (x0, y0, s) in enumerate([(900, 1420, 0.55), (1060, 1470, 0.6)]):
         P = W3.dortnala(t / 0.46 + k * 0.37)
         xx = x0 + math.sin(t * 1.3 + k) * 40
-        kurt_ciz(F, xx, y0, s, P, karanlik=0.35)
+        kurt_ciz(F, xx, y0, s, P, karanlik=0.35, tt=t, hiz_yok=True)
         kurt_goz(F, xx, y0, s, P, False, 0.8, 14)
     i = aktif(t, ["K07"])
     agiz = konus(i, t, "o", "dis") if i else "dis"
     faz = (t - M["run"]) / 0.62
     P = K3.kosu(faz)
-    kayra_ciz(F, 500, 1270, 1.02, P, "kararli", agiz, (-0.7, 0.1), False, ter=True, tt=t)
+    kayra_ciz(F, 500, 1270, 1.02, P, "kararli", agiz, (-0.7, 0.1), False, ter=True, tt=t, hiz=-1300)
     x = ((t - M["run"]) * 1300 + 900) % 3200 - 400
     paste(F, govde_spr(90, 1), x, 0)
     paste(F, on_cimen(), (t * 900) % 120 - 60, 0)
@@ -269,7 +450,7 @@ def s_kosu(t, n):
 
 # ---------------------------------------------------------------- kılıç
 def s_kilic(t, n):
-    F = orman_pus().copy()
+    F = odak(2.0).copy()
     ortam(F, t)
     ekle(F, gozler_spr(((120, 1230, 0.7, 1), (960, 1250, 0.8, 0))), 0, 0)
     sl, lg = M["slash"], M["lunge"]
@@ -286,7 +467,8 @@ def s_kilic(t, n):
         x, y = lerp(110, -520, e), 1260 - 140 * math.sin(math.pi * e * 0.6)
         P = W3.poz("atil", govde=lerp(-10, 40, e), cene=1.0)
         a = 1 - ramp(t, sl + 0.5, sl + 0.85)
-    kurt_ciz(F, x, y, 1.0, P, ters=True, a=a, golge=(14, 10, 12, 0.5))
+    kurt_ciz(F, x, y, 1.0, P, ters=True, a=a, golge=(14, 10, 12, 0.5), tt=t,
+             zemin=None if t < sl - 0.55 else False)
     if a > 0.3:
         kurt_goz(F, x, y, 1.0, P, True, 0.8 * a, 20)
     # Kayra
@@ -335,6 +517,7 @@ SU_Y = 1090
 
 def su_ust(F, t):
     paste(F, su_spr(), math.sin(t * 0.9) * 8, math.sin(t * 1.3) * 2)
+    ay_yansimasi(F, t, AY_DERE[0])
     paste(F, kok_spr(), 0, 0)
 
 
@@ -342,7 +525,7 @@ def kayra_suda(F, t, y, ifade, agiz, kap, bak=(0.7, -0.2)):
     nef = math.sin(t * 2.0)
     P = K3.poz(None, govde=6 + nef, bas=-4, f_omuz=70 + nef * 4, f_dirsek=50, b_omuz=50, b_dirsek=60,
                el_f="gevsek", f_kalca=20, f_diz=40, b_kalca=-10, b_diz=30)
-    kayra_ciz(F, 330, y + math.sin(t * 1.6) * 4, 1.0, P, ifade, agiz, bak, kap, ter=True, tt=t, ay=AY_DERE,
+    kayra_ciz(F, 330, y + math.sin(t * 1.6) * 4, 1.0, P, ifade, agiz, bak, kap, ter=True, tt=t, ay=AY_DERE, zemin=False,
               isik=(206, 120, 110))
 
 
@@ -365,7 +548,8 @@ def s_dere(t, n):
             P = K3.poz(None, govde=24 + 40 * e, f_kalca=70, f_diz=100, b_kalca=40, b_diz=110, f_omuz=150, f_dirsek=10,
                        b_omuz=130, b_dirsek=20, el_f="gevsek", bas=10)
         onde = t < j + 1.27 + (spl - j - 1.27) * 0.5
-        kay = lambda: kayra_ciz(F, x, y, 0.95, P, "kararli", agiz, (0.8, 0.0), False, ters=True, tt=t, ay=AY_DERE)
+        kay = lambda: kayra_ciz(F, x, y, 0.95, P, "kararli", agiz, (0.8, 0.0), False, ters=True, tt=t, ay=AY_DERE,
+                                zemin=None if t < j + 1.27 else False)
         if not onde:
             kay()
     elif t >= M["water"]:
@@ -445,7 +629,7 @@ def s_kizildis(t, n):
     x = lerp(1280, 760, ease(ramp(t, al, al + 2.5)))
     P = kd_poz(t)
     ekle(F, isik_spr(320, (200, 30, 24), 0.8, 1.6), x + 60, 760, 0.6)
-    kurt_ciz(F, x, KD_Y + (W3.yuru(0)["dy"] * 0), KD_S, P, yara=True, ay=AY_DERE)
+    kurt_ciz(F, x, KD_Y, KD_S, P, yara=True, ay=AY_DERE, tt=t)
     kurt_goz(F, x, KD_Y, KD_S, P, False, 0.8 + 0.2 * math.sin(t * 6), 22)
     ekle(F, gozler_spr(((380, 1000, 0.6, 1), (480, 1030, 0.6, -1)), guc=0.6), 0, 0, ramp(t, al + 0.8, al + 1.4))
     atmos.sis(F, t, 980, 1200, (130, 32, 40), 0.28, 12, 4, 120)
@@ -496,7 +680,7 @@ def s_final(t, n):
             ters = False
         else:
             P, ters = W3.yuru((t - lv) / 1.1), True
-        kurt_ciz(F, x, KD_Y, KD_S, P, ters=ters, yara=True, ay=AY_DERE)
+        kurt_ciz(F, x, KD_Y, KD_S, P, ters=ters, yara=True, ay=AY_DERE, tt=t)
         if not ters:
             kurt_goz(F, x, KD_Y, KD_S, P, False, 0.7, 22)
         atmos.sis(F, t, 980, 1200, (130, 32, 40), 0.28, 12, 4, 120)
@@ -516,7 +700,7 @@ def s_final(t, n):
     P["dy"] += math.sin(t * 1.6) * 4
     g0x, g0y = W3.goz_konumu(0, 0, s, P)
     ox, oy = 520 - g0x, 900 - g0y
-    kurt_ciz(F, ox, oy, s, P, yara=True, ay=(300, 300), golge=(24, 16, 20, 0.5))
+    kurt_ciz(F, ox, oy, s, P, yara=True, ay=(300, 300), golge=(24, 16, 20, 0.5), zemin=False, tt=t)
     ekle(F, isik_spr(70, (255, 60, 40), 1.0, 1.6), 520, 900, 0.8 + 0.3 * math.sin(t * 4) + 0.6 * fade_in_out(t, lk + 0.3, lk + 0.6, 0.2))
     atmos.sis(F, t, 1200, 1900, (120, 28, 36), 0.35, 20, 5, 90)
     ep3.kul(F, t, 13, 30)
