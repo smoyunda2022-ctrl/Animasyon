@@ -30,6 +30,11 @@ POZ = {
         arka_kol=[(150, 225), (174, 410), (160, 570)],
         el_on="acik_yukari", el_arka="gevsek",
     ),
+    "kilic": dict(  # paslı kılıçla öne savurmuş
+        on_kol=[(-166, 222), (-262, 250), (-346, 200)],
+        arka_kol=[(150, 225), (206, 380), (236, 506)],
+        el_on="yumruk", el_arka="gevsek", kilic=((-346, 200), (-640, 330)),
+    ),
     "dinlen": dict(
         on_kol=[(-152, 222), (-178, 410), (-170, 580)],
         arka_kol=[(150, 225), (174, 410), (160, 570)],
@@ -62,6 +67,12 @@ def _el(c, bilek, yon, tip, sol=True):
         egri(c, boru([(x + 22, y - 18), (x + 46, y - 38), (x + 60, y - 62)], [17, 15, 13]))
         doldur(c, SKIN, lw=2.0)
         cizgi(c, [(x - 22, y - 28), (x - 2, y - 36), (x + 16, y - 30)], OUT, 1.6, 0.55)
+    elif tip == "yumruk":
+        x, y = bilek
+        egri(c, [(x - 26, y - 22), (x + 18, y - 26), (x + 30, y + 4), (x + 16, y + 30), (x - 22, y + 28), (x - 34, y + 2)])
+        doldur(c, SKIN, lw=2.0)
+        for k in range(3):
+            cizgi(c, [(x - 22 + k * 14, y - 18), (x - 24 + k * 14, y + 6)], OUT, 1.5, 0.5)
     else:  # gevşek, aşağı
         x, y = bilek
         dx, dy = yon
@@ -75,7 +86,27 @@ def _el(c, bilek, yon, tip, sol=True):
         doldur(c, SKIN, lw=2.0)
 
 
-def _kol(c, pts, el_tip, bandaj=False):
+def kilic_ciz(c, a, b):
+    """Paslı kılıç: a = kabza (el), b = uç."""
+    d = K.norm((b[0] - a[0], b[1] - a[1]))
+    n = (-d[1], d[0])
+    L = math.hypot(b[0] - a[0], b[1] - a[1])
+    P = lambda t, w: (a[0] + d[0] * t + n[0] * w, a[1] + d[1] * t + n[1] * w)
+    kavisli(c, [P(40, -15), P(L - 40, -12), P(L, 0), P(L - 40, 12), P(40, 15)], 0.0)
+    doldur(c, (168, 166, 162), (30, 26, 26), 2.4)
+    cizgi(c, [P(46, -2), P(L - 50, -1)], (210, 210, 206), 3, 0.9, False)
+    for t0, w0 in [(110, 6), (180, -6), (240, 4), (300, -3)]:
+        if t0 < L - 40:
+            elips(c, *P(t0, w0), 14, 6, math.atan2(d[1], d[0]))
+            c.set_source_rgba(*K.rgb((140, 82, 46), 0.85))
+            c.fill()
+    egri(c, [P(30, -46), P(44, -46), P(44, 46), P(30, 46)])
+    doldur(c, (96, 76, 56), (30, 26, 26), 2.2)
+    egri(c, K.boru([P(-40, 0), P(30, 0)], [20, 20]))
+    doldur(c, (70, 48, 34), (30, 26, 26), 2.0)
+
+
+def _kol(c, pts, el_tip, bandaj=False, kilic=None):
     sh, el, wr = pts
     # üst kol + kısa yırtık kol ağzı (tunik)
     ust = boru([sh, ((sh[0] + el[0]) / 2, (sh[1] + el[1]) / 2), el], [64, 58, 52])
@@ -120,6 +151,8 @@ def _kol(c, pts, el_tip, bandaj=False):
             c.close_path()
             doldur(c, BANDAGE, OUT, 1.4, 1.0, 0.5)
         c.restore()
+    if kilic:
+        kilic_ciz(c, *kilic)
     _el(c, wr, K.norm((wr[0] - el[0], wr[1] - el[1])), el_tip)
 
 
@@ -239,13 +272,28 @@ def _goz(c, x, y, rx, ry, bak, iris_r, ifade):
     c.stroke()
 
 
-def _yuz(c, ifade="sok", bak=(-0.6, 0.35), agiz="o"):
+KAS = {  # (yakın kaş, uzak kaş)
+    "sok": ([(-70, -48), (-40, -66), (-6, -58)], [(-130, -46), (-112, -60), (-96, -56)]),
+    "korku": ([(-72, -64), (-40, -56), (-8, -44)], [(-130, -46), (-112, -54), (-96, -64)]),
+    "kararli": ([(-72, -38), (-40, -50), (-6, -58)], [(-130, -58), (-112, -52), (-96, -40)]),
+    "sakin": ([(-70, -50), (-40, -58), (-6, -54)], [(-130, -50), (-112, -56), (-96, -52)]),
+}
+GOZ_ACIK = {"sok": (32, 13), "korku": (31, 11), "kararli": (24, 13), "sakin": (28, 13)}
+
+
+def _yuz(c, ifade="sok", bak=(-0.6, 0.35), agiz="o", ter=True):
+    ry, ir = GOZ_ACIK.get(ifade, (32, 13))
     # gözler: yakın göz büyük, uzak göz kısalmış
-    _goz(c, -40, 10, 28, 32, bak, 13, ifade)
-    _goz(c, -112, 10, 14, 29, bak, 8, ifade)
-    # kaşlar (kalkık, endişeli)
-    cizgi(c, [(-70, -48), (-40, -66), (-6, -58)], HAIR, 7.5)
-    cizgi(c, [(-130, -46), (-112, -60), (-96, -56)], HAIR, 6.5)
+    _goz(c, -40, 10, 28, ry, bak, ir, ifade)
+    _goz(c, -112, 10, 14, ry * 0.9, bak, ir * 0.62, ifade)
+    if ifade == "kararli":  # kısık üst kapak
+        for x, rx in ((-40, 28), (-112, 14)):
+            kavisli(c, [(x - rx - 3, 10 - ry - 6), (x + rx + 3, 10 - ry - 6), (x + rx + 3, 10 - ry * 0.45), (x - rx - 3, 10 - ry * 0.2)], 0.0)
+            doldur(c, SKIN, None)
+            cizgi(c, [(x - rx - 2, 10 - ry * 0.2), (x + rx + 2, 10 - ry * 0.45)], OUT, 4.5)
+    yk, uk = KAS.get(ifade, KAS["sok"])
+    cizgi(c, yk, HAIR, 7.5)
+    cizgi(c, uk, HAIR, 6.5)
     # burun gölgesi
     cizgi(c, [(-128, 36), (-122, 56)], SKIN_D, 3.0, 1.0)
     # ağız
@@ -255,14 +303,31 @@ def _yuz(c, ifade="sok", bak=(-0.6, 0.35), agiz="o"):
         elips(c, -84, 103, 7, 5)
         c.set_source_rgba(*K.rgb((196, 96, 96)))
         c.fill()
+    elif agiz == "bagir":
+        egri(c, [(-110, 84), (-82, 80), (-56, 86), (-66, 112), (-88, 122), (-106, 106)])
+        doldur(c, MOUTH, OUT, 2.4)
+        kavisli(c, [(-106, 86), (-60, 88), (-64, 94), (-104, 92)], 0)
+        doldur(c, (246, 242, 236), None)
+        elips(c, -84, 112, 12, 6)
+        c.set_source_rgba(*K.rgb((196, 96, 96)))
+        c.fill()
+    elif agiz == "fisilti":
+        egri(c, [(-98, 96), (-82, 92), (-68, 96), (-82, 104)])
+        doldur(c, MOUTH, OUT, 2.0)
+    elif agiz == "dis":
+        kavisli(c, [(-104, 92), (-62, 90), (-64, 104), (-102, 106)], 0.05)
+        doldur(c, (246, 242, 236), OUT, 2.2)
+        cizgi(c, [(-103, 98), (-63, 97)], OUT, 1.4, 0.7, False)
+    elif agiz == "titrek":
+        cizgi(c, [(-102, 100), (-94, 96), (-86, 101), (-78, 96), (-68, 100)], OUT, 2.6, 1.0, False)
     else:
         cizgi(c, [(-100, 100), (-82, 104), (-64, 100)], OUT, 2.6)
     # yanak / çene altı ince çizgi
     cizgi(c, [(24, 96), (42, 84)], SKIN_D, 2.5, 0.7)
-    # ter damlası
-    egri(c, [(70, -56), (80, -30), (70, -16), (60, -30)])
-    doldur(c, (176, 214, 244), (60, 90, 130), 1.8, 0.95)
-    cizgi(c, [(67, -32), (66, -24)], (255, 255, 255), 2.0, 0.9)
+    if ter:
+        egri(c, [(70, -56), (80, -30), (70, -16), (60, -30)])
+        doldur(c, (176, 214, 244), (60, 90, 130), 1.8, 0.95)
+        cizgi(c, [(67, -32), (66, -24)], (255, 255, 255), 2.0, 0.9)
 
 
 HAIR_PTS = [(-152, -38), (-140, -112), (-106, -172), (-48, -212), (-14, -218), (6, -262), (18, -216),
@@ -283,13 +348,14 @@ def _sac(c):
 
 
 # --------------------------------------------------------------- dışa açık
-def kayra_parcalar(ox, oy, s=1.0, poz="sok", bak=(-0.6, 0.35), agiz="o"):
+def kayra_parcalar(ox, oy, s=1.0, poz="sok", bak=(-0.6, 0.35), agiz="o", ifade="sok", ter=True, ters=False):
     """Arkadan öne parça katmanları: [(ad, katman, golge_mesafesi)]"""
     P = POZ[poz]
 
     def L(fn):
         def f(c):
-            _tx(c, ox, oy, s)
+            c.translate(ox, oy)
+            c.scale(-s if ters else s, s)
             fn(c)
         return K.ciz(f)
 
@@ -299,7 +365,7 @@ def kayra_parcalar(ox, oy, s=1.0, poz="sok", bak=(-0.6, 0.35), agiz="o"):
         ("boyun", L(_boyun), 1),
         ("govde", L(_govde), 1),
         ("bas", L(_bas), 1),
-        ("yuz", L(lambda c: _yuz(c, bak=bak, agiz=agiz)), -1),   # -1: gölgelenmez
+        ("yuz", L(lambda c: _yuz(c, ifade, bak, agiz, ter)), -1),   # -1: gölgelenmez
         ("sac", L(_sac), 1),
-        ("on_kol", L(lambda c: _kol(c, P["on_kol"], P["el_on"], bandaj=True)), 1),
+        ("on_kol", L(lambda c: _kol(c, P["on_kol"], P["el_on"], bandaj=True, kilic=P.get("kilic"))), 1),
     ]
