@@ -120,8 +120,10 @@ def fragman():
     tmp = os.path.join(REND, "fragman_tmp")
     os.makedirs(tmp, exist_ok=True)
     parcalar = []
-    for k, (a, b) in enumerate(A["fragman"]):
-        a, b = kesim_noktasi(a, -1), kesim_noktasi(b, +1)
+    for k, seg in enumerate(A["fragman"]):
+        a, b = seg[:2]
+        if "serbest" not in seg[2:]:   # "serbest": cümle sınırı elle seçildi (ör. iki cümle arası), kaydırma
+            a, b = kesim_noktasi(a, -1), kesim_noktasi(b, +1)
         if k == 0:
             a = A["fragman"][0][0]    # ilk parça: aydınlık aksiyon karesinden başlar (ayarda seçilir)
         out = os.path.join(tmp, f"p{k}.mp4")
@@ -148,11 +150,16 @@ def fragman():
     _yazi_png(A["fragman_yazi"], yazi)
     sure = sum(d for _, d in parcalar)
     out = os.path.join(REND, f"KAYRA_B{bolum}_fragman.mp4")
-    subprocess.run(["ffmpeg", "-y", "-v", "error", "-i", birlesik, "-i", yazi, "-filter_complex",
-                    f"[0:v][1:v]overlay=0:0:enable='lt(t,{sure - 2.6:.2f})'[v]", "-map", "[v]", "-map", "0:a",
+    # yazi_sure: kanca yazısı yalnız ilk N sn (altındaki paneller sonra görünsün); yoksa kart öncesine dek
+    ys = A.get("yazi_sure") or (sure - 2.6)
+    subprocess.run(["ffmpeg", "-y", "-v", "error", "-i", birlesik, "-loop", "1", "-t", f"{ys + 0.4:.2f}", "-i", yazi,
+                    "-filter_complex",
+                    f"[1:v]format=rgba,fade=t=out:st={ys - 0.3:.2f}:d=0.3:alpha=1[y];"
+                    f"[0:v][y]overlay=0:0:eof_action=pass:enable='lt(t,{ys:.2f})'[v]", "-map", "[v]", "-map", "0:a",
                     "-af", "loudnorm=I=-15:TP=-1.5:LRA=11", "-c:v", "libx264", "-crf", "20", "-preset", "medium",
                     "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart", out], check=True)
     print(os.path.basename(out), f"hazır ({sure:.1f} sn)")
-    if not 20 <= sure <= 40:
-        print("UYARI: fragman 20-40 sn dışında")
+    lo, hi = A.get("sure_aralik", (20, 40))
+    if not lo <= sure <= hi:
+        print(f"UYARI: fragman {lo}-{hi} sn dışında")
     return out

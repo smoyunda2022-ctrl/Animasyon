@@ -32,9 +32,14 @@ dizi.AYAR.update(bolum=3, seviye=2, can=(50, 50), saat=(23, 11, 20), saat_basi=M
                  sinema=[(0.0, M["recap"]), (M["forest"], M["end"])],
                  tanitim=dict(kapak_t=M["look"] + 0.6, alt_baslik="KIZIL DİŞ",
                               kanca=("Oyunda böyle bir kurt yoktu.", "Şimdi ona bakıyor."),
-                              fragman=[(M["slash"], M["jump"] - 0.5), (M["alpha"], M["hide"]),
-                                       (M["look"], M["clock"])],
-                              fragman_yazi=("Seviye 9 bir kurt...", "Kayra'yı gördü mü?")))
+                              # kısa teaser (15-16 sn): yükseltme seçimi vurgulanır, kurt/kılıç/dere gösterilmez
+                              fragman=[(2.95, M["hook_lunge"] + 0.66),         # aydınlık aksiyon: kurt atılır
+                                       (17.05, C["S03"][0] + C["S03"][1]),     # "Gerçeklik seviyesi yükseltilsin mi?"
+                                       (C["S04"][0], C["S04"][0] + C["S04"][1]),  # "Uyarı. Yükseltme geri alınamaz."
+                                       (C["K02"][0], C["K02"][0] + C["K02"][1]),  # "...Evet." + ONAYLANDI
+                                       (32.38, 35.6, "serbest")],              # "Dünya yeniden yükleniyor." 2D -> gerçekçi
+                              fragman_yazi=("Gerçeklik yükseltilsin mi?", "Geri dönüşü yok."),
+                              yazi_sure=2.0, sure_aralik=(15, 17)))
 ep3.ui = ui
 
 AY = b3.AY
