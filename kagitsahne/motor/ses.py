@@ -423,6 +423,72 @@ def orman_ir(d=2.4, tohum=0):
 
 
 
+# ---------------- nefes, efor, foley, akarsu ----------------
+def _nefes1(d, ver=True, sert=1.0):
+    """Tek nefes: gürültü kaynağı + ağız/burun formantları; ver=True dışarı, False içeri (daha tiz, ıslıklı)."""
+    n = int(SR * d); t = np.arange(n) / SR
+    x = rng.standard_normal(n)
+    if ver:
+        s = _formant(x, [(700, 500, 1.0), (1300, 600, 0.6), (2600, 900, 0.25)])
+        e = np.sin(np.pi * np.clip(t / d, 0, 1)) ** 1.4 * np.exp(-t / (d * 0.9))
+    else:
+        s = _formant(x, [(1100, 500, 0.7), (2300, 700, 0.8), (4200, 1500, 0.4)])
+        e = np.sin(np.pi * np.clip(t / d, 0, 1)) ** 0.8
+    return _norm(s * e * sert, 0.8)
+
+
+def nefesler(t0, t1, aralik, g, pan=0.0, sert=1.0, dalga=0.15):
+    """Ritmik soluma (koşu, korku): içeri-dışarı çiftleri. aralik: bir nefes döngüsü (sn)."""
+    t, k = t0, 0
+    while t < t1:
+        d = aralik * rng.uniform(0.85, 1.1)
+        put(sfx, _nefes1(d * 0.38, False, sert), t, g * 0.55, pan)
+        put(sfx, _nefes1(d * 0.55, True, sert), t + d * 0.42, g, pan)
+        t += d * (1 + rng.uniform(-dalga, dalga) * 0.3); k += 1
+
+
+def nefes_kes(t0, g=0.5, pan=0.0):
+    """Şaşkınlık/korku anı: kısa, sert içe çekiş."""
+    put(sfx, _nefes1(0.28, False, 1.6), t0, g, pan)
+
+
+def nefes_ver(t0, g=0.4, d=1.1, pan=0.0):
+    """Rahatlama: uzun, yavaş nefes verme."""
+    put(sfx, _nefes1(d, True, 0.8), t0, g, pan)
+
+
+def efor(t0, g=0.5, pan=0.0):
+    """Darbe/sıçrama anında boğuk efor sesi (sesli 'hıh'): kısa gırtlak + nefes."""
+    n = int(SR * 0.32); t = np.arange(n) / SR
+    f = 150 * (1 - 0.25 * t / 0.32)
+    src = np.exp(-((np.cumsum(f) / SR) % 1) / 0.06) - 0.15
+    s = _formant(src + rng.standard_normal(n) * 0.5, [(650, 300, 1.0), (1200, 400, 0.5), (2500, 700, 0.15)])
+    put(sfx, _norm(s * env(n, 0.01, 0.12), 0.8), t0, g, pan)
+
+
+def hisirti(t0, d=0.35, g=0.12, pan=0.0):
+    """Kumaş hışırtısı (kıyafet): bantlı gürültü, düzensiz genlik."""
+    n = int(SR * d); t = np.arange(n) / SR
+    am = np.clip(lp(np.abs(rng.standard_normal(n)), 40) * 4, 0, 1.5)
+    s = bp(rng.standard_normal(n), 1800, 7000) * am * np.sin(np.pi * np.clip(t / d, 0, 1))
+    put(sfx, _norm(s, 0.7), t0, g, pan)
+
+
+def akarsu(t0, t1, g, pan=0.0):
+    """Akan dere: geniş bant akış + kabarcık/şıpırtı tanecikleri."""
+    n = int((t1 - t0) * SR); t = np.arange(n) / SR
+    x = rng.standard_normal(n)
+    akis = bp(x, 300, 1800) * (0.7 + 0.3 * np.sin(2 * np.pi * 0.3 * t + np.sin(2 * np.pi * 0.11 * t) * 2))
+    akis += hp(x, 3000) * 0.15
+    tane = np.zeros(n)
+    for _ in range(int((t1 - t0) * 28)):
+        m = int(SR * rng.uniform(0.01, 0.035)); i = int(rng.uniform(0, n - m)); tt = np.arange(m) / SR
+        f = rng.uniform(600, 2200)
+        tane[i:i + m] += np.sin(2 * np.pi * np.cumsum(f * (1 + 1.5 * tt / tt[-1])) / SR) * env(m, 0.001, 0.008) * rng.uniform(0.2, 0.6)
+    s = _norm(akis + tane * 0.8, 0.8) * fade(n, 1.0, 1.0)
+    put(sfx, s, t0, g, pan - 0.2); put(sfx, s[::-1], t0, g * 0.8, pan + 0.2)
+
+
 # ---------------- miks ----------------
 def miksle(cikti, yanki=None, yanki_sfx=0.35, yanki_muzik=0.18):
     """yanki: N uzunluğunda 0..1 dizi (orman yankısı gönderme miktarı) ya da None (her yerde 1)."""

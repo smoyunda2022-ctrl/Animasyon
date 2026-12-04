@@ -23,7 +23,8 @@ def _normal(a, R, yumusak=1.2):
 
 
 def isikla(k, L, R=30, isik=(255, 214, 196), ortam=(120, 96, 118), spek=0.18, parlaklik=24,
-           karsi=None, karsi_renk=(120, 160, 255), karsi_guc=0.5, kenar_koyu=0.0):
+           karsi=None, karsi_renk=(120, 160, 255), karsi_guc=0.5, kenar_koyu=0.0, ekler=()):
+    """ekler: [(L, renk, guc)] ek yönlü ışıklar (ör. kolye, meşale; nokta ışığın parçaya göre yönü)."""
     """k: premultiplied RGBA (yerinde). L: (lx, ly, lz) ışığa doğru birim vektör (y aşağı)."""
     a = k[..., 3]
     if a.max() <= 0:
@@ -36,6 +37,9 @@ def isikla(k, L, R=30, isik=(255, 214, 196), ortam=(120, 96, 118), spek=0.18, pa
     I = np.array(isik, np.float32) / 255
     A = np.array(ortam, np.float32) / 255
     sh = A[None, None, :] + dif[..., None] * I[None, None, :]
+    for (ex, ey, ez), er, eg in ekler:
+        d2 = np.clip(nx * ex + ny * ey + nz * ez, 0, 1)
+        sh = sh + (d2 * eg)[..., None] * (np.array(er, np.float32) / 255)[None, None, :]
     if kenar_koyu:
         sh *= (1 - kenar_koyu * (1 - nz))[..., None]
     k[..., :3] *= sh

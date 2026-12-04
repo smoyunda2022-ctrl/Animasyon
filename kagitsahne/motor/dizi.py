@@ -54,8 +54,12 @@ AYAR = dict(
     seviye=2, can=(50, 50),
     saat=(23, 11, 20), saat_basi=0.0,     # kalan süre saat_basi anından geri sayar
     sinema=[(0.0, 1e9)],                  # sinematik kameranın açık olduğu zaman aralıkları
+    kayra_yaralar=(),                     # kalıcı yara izleri: "yanak", "kas", "cene" (bölümler arası taşı)
+    # tanıtım: kapak karesi + yazıları, fragman parçaları (cümle ortasında kesilmez) + üst kanca yazısı
+    tanitim=dict(kapak_t=None, alt_baslik="", kanca=("", ""), fragman=[], fragman_yazi=("", "")),
 )
 SAHNE = []    # [(t0, t1, fn(t, n) -> PIL.Image)]
+TEMIZ = False  # True: ui() yalnız görüntüyü döndürür (kapak kareleri)
 
 
 def sure_str(t):
@@ -77,6 +81,8 @@ def ui(im, t, hud=True, hud_t=None, panel=None, sinematik=None):
         sinematik = any(a <= t < b for a, b in AYAR["sinema"])
     if sinematik:
         im = sinema.isle(im, int(round(t * FPS)), t)
+    if TEMIZ:   # kapak için: arayüzsüz, yazısız kare
+        return im.convert("RGB")
     im = im.convert("RGBA")
     if hud:
         comp(im, hud_lay(sure_str(t if hud_t is None else hud_t)), 1.0 if hud is True else hud)
@@ -374,11 +380,22 @@ def render():
 
 
 def boya3(parcalar, L3, isik=(196, 128, 116), ortam=(74, 56, 78), karsi=(0.7, -0.7), karsi_renk=(255, 110, 90),
-          karsi_guc=0.55):
+          karsi_guc=0.55, nokta=None):
+    """nokta: (px, py, renk, guc, menzil) tuval koordinatında nokta ışık (kolye, meşale, ateş)."""
     out = np.zeros_like(parcalar[0][1])
     for ad, k, g, R in parcalar:
+        ekler = ()
+        if nokta is not None:
+            ys, xs = np.nonzero(k[::8, ::8, 3] > 0.5)
+            if len(xs):
+                px, py, nr, ng, menzil = nokta
+                cx, cy = xs.mean() * 8, ys.mean() * 8
+                dx, dy = px - cx, py - cy
+                d = math.hypot(dx, dy) + 1e-6
+                v = (dx / d * 0.8, dy / d * 0.8, 0.6)
+                ekler = ((v, nr, ng / (1 + (d / menzil) ** 2)),)
         hacim.isikla(k, L3, R, isik, ortam, 0.3 if ad == "sac" else 0.12, 40 if ad == "sac" else 20,
-                     karsi, karsi_renk, karsi_guc)
+                     karsi, karsi_renk, karsi_guc, ekler=ekler)
         K.doku(k, abs(hash(ad)) % 997, 0.35 if ad in ("bas", "boyun") else 0.8)
         if g > 0:
             hacim.ao(k, out, 0.45, 8)
@@ -454,11 +471,14 @@ def yer_golgesi(F, k, X0, Y0, s, zemin=None, guc=0.55):
 
 def kayra_ciz(F, x, y, s, P, ifade="sakin", agiz="duz", bak=(-0.5, 0.1), kapali=False, ter=False, ters=False,
               tt=0.0, ay=AY, a=1.0, golge=(16, 10, 14, 0.5), karanlik=0.0, isik=(196, 128, 116), hiz=None,
-              zemin=None):
+              zemin=None, nokta_isik=None, nefes=None, parilti=True):
+    """nokta_isik=(x, y, renk, guc, menzil) dünya koordinatında; nefes=None|ritim(sn) soğukta buhar;
+    parilti: kılıç varsa ay ışığı ağzında kayar."""
     # saç ve tunik: kök hızına bağlı yaylı savrulma + hafif esinti
     ox, oy = yay(("kayra", round(s, 2), ters), tt, x, y, hiz)
     yon = -1 if ters else 1
     P = dict(P)
+    P.setdefault("yaralar", tuple(AYAR.get("kayra_yaralar", ())))
     P["sac_dx"] = P.get("sac_dx", 0.0) + ox * yon / max(s, 0.3) * 1.2 + 2.0 * math.sin(tt * 1.7)
     P["sac_dy"] = P.get("sac_dy", 0.0) + oy / max(s, 0.3)
     P["etek_dx"] = P.get("etek_dx", 0.0) + ox * yon / max(s, 0.3) * 0.9 + 1.5 * math.sin(tt * 1.3 + 1)
@@ -469,7 +489,8 @@ def kayra_ciz(F, x, y, s, P, ifade="sakin", agiz="duz", bak=(-0.5, 0.1), kapali=
     p = K3.kayra3_parcalar(x - X0, y - Y0, s, P, ifade=ifade, agiz=agiz, bak=bak, kapali=kapali, ter=ter,
                            ters=ters, w=X1 - X0, h=Y1 - Y0, tt=tt)
     L3, karsi = isik3(x, y - 400 * s, ay)
-    k = boya3(p, L3, isik, karsi=(-karsi[0], karsi[1]))
+    ni = None if nokta_isik is None else (nokta_isik[0] - X0, nokta_isik[1] - Y0) + tuple(nokta_isik[2:])
+    k = boya3(p, L3, isik, karsi=(-karsi[0], karsi[1]), nokta=ni)
     if karanlik:
         k[..., :3] *= 1 - karanlik
     if zemin is not False:
@@ -477,6 +498,59 @@ def kayra_ciz(F, x, y, s, P, ifade="sakin", agiz="duz", bak=(-0.5, 0.1), kapali=
     if golge:
         k = K.ustune(K.dusen_golge(k, *golge), k)
     paste(F, (k, 0, 0), X0, Y0, a)
+    if parilti and P.get("kilic") is not None:
+        kilic_parilti(F, tt, x, y, s, P, ters, a)
+    if nefes:
+        nefes_buhari(F, tt, x, y, s, P, ters, nefes, a)
+
+
+# ------------------------------------------------------------ ışık oyunu
+def _leke(F, x, y, rx, ry, renk, guc, ekle=True):
+    """Yumuşak (gauss) leke: ekle=True ışık gibi toplar, False ise sis gibi üstüne örter."""
+    X0, X1 = int(max(0, x - rx * 2.5)), int(min(W, x + rx * 2.5))
+    Y0, Y1 = int(max(0, y - ry * 2.5)), int(min(H, y + ry * 2.5))
+    if X1 <= X0 or Y1 <= Y0 or guc <= 0:
+        return
+    yy, xx = np.mgrid[Y0:Y1, X0:X1].astype(np.float32)
+    m = np.exp(-(((xx - x) / rx) ** 2 + ((yy - y) / ry) ** 2)) * guc
+    c = np.array(renk, np.float32) / 255
+    if ekle:
+        F[Y0:Y1, X0:X1, :3] += m[..., None] * c
+    else:
+        F[Y0:Y1, X0:X1, :3] = F[Y0:Y1, X0:X1, :3] * (1 - m[..., None]) + c * m[..., None]
+
+
+def kilic_parilti(F, t, x, y, s, P, ters=False, a=1.0, renk=(255, 206, 196)):
+    """Kılıç ağzı ay ışığını yakalar: ince parlak çizgi + ara ara kabzadan uca kayan parıltı."""
+    hx, hy = K3.nokta(x, y, s, P, "kilic_kabza", ters)
+    ux, uy = K3.nokta(x, y, s, P, "kilic_uc", ters)
+    for f in np.linspace(0.15, 0.95, 14):
+        _leke(F, hx + (ux - hx) * f, hy + (uy - hy) * f, 5 * s, 5 * s, renk, 0.10 * a)
+    faz = (t * 0.8) % 1.7
+    if faz < 1.0:
+        f = 0.15 + 0.85 * (faz * faz * (3 - 2 * faz))
+        px, py = hx + (ux - hx) * f, hy + (uy - hy) * f
+        g = math.sin(math.pi * faz) * a
+        _leke(F, px, py, 16 * s, 16 * s, renk, 0.9 * g)
+        _leke(F, px, py, 46 * s, 2.5 * s, (255, 236, 228), 0.7 * g)   # yıldız çizgileri
+        _leke(F, px, py, 2.5 * s, 34 * s, (255, 236, 228), 0.5 * g)
+
+
+def nefes_buhari(F, t, x, y, s, P, ters=False, ritim=3.0, a=1.0, renk=(214, 186, 190)):
+    """Soğuk gecede ağızdan çıkan buhar: her nefes verişte büyüyüp yükselen, sönen bulut."""
+    mx, my = K3.nokta(x, y, s, P, "agiz", ters)
+    yon = 1 if ters else -1
+    k0 = int(t / ritim)
+    for k in (k0 - 1, k0):
+        yas = t - (k * ritim + 0.35 * ritim)
+        if not 0 <= yas < 1.5:
+            continue
+        g = 0.26 * a * min(1, yas / 0.12) * (1 - yas / 1.5)
+        for j, (ox, oy, r) in enumerate(((0, 0, 1.0), (14, -8, 0.7), (-6, -14, 0.6))):
+            cx = mx + yon * (22 + yas * 120 + ox) * s     # ağızdan ileri doğru çıkar, yüzü örtmez
+            cy = my - (yas * 34 - oy * 0.5) * s + j * 4 * s
+            rr = (6 + yas * 40) * s * r
+            _leke(F, cx, cy, rr, rr * 0.75, renk, g, ekle=False)
 
 
 def kurt_ciz(F, x, y, s, P, goz="kirmizi", ters=False, yara=False, ay=AY, a=1.0, karanlik=0.0,
@@ -633,6 +707,79 @@ def bitis_karti(t, n, t0, soru, sonraki_saat="21:00"):
     return im.convert("RGB")
 
 
+# ------------------------------------------------------------ canlı dünya
+@functools.lru_cache(None)
+def _yaprak_spr(boy, aci, renk, tohum):
+    w = int(boy * 2.2) + 4
+
+    def f(c):
+        c.translate(w / 2, w / 2)
+        c.rotate(math.radians(aci))
+        c.scale(1, 0.42 + 0.3 * abs(math.cos(math.radians(aci * 2.3))))   # dönerken incelir
+        c.move_to(-boy, 0)
+        c.curve_to(-boy * 0.4, -boy * 0.7, boy * 0.4, -boy * 0.7, boy, 0)
+        c.curve_to(boy * 0.4, boy * 0.7, -boy * 0.4, boy * 0.7, -boy, 0)
+        c.set_source_rgba(*K.rgb(renk))
+        c.fill()
+        c.move_to(-boy, 0); c.line_to(boy, 0)
+        c.set_line_width(1); c.set_source_rgba(*K.rgb((20, 6, 8), 0.6)); c.stroke()
+    k = K.ciz(f, w, w)
+    return (k, w // 2, w // 2)
+
+
+_YAPRAK = {}
+
+
+def yapraklar(F, t, adet=14, ruzgar=1.0, tohum=1, yakin=False):
+    """Rüzgârda süzülüp dönen kuru yapraklar. ruzgar>1: koşu/fırtına; yakin=True: iri ve bulanık ön plan."""
+    if tohum not in _YAPRAK:
+        r = np.random.default_rng(tohum)
+        _YAPRAK[tohum] = r.uniform(0, 1, (64, 6))
+    renkler = ((96, 30, 26), (130, 52, 36), (70, 22, 24), (150, 70, 40))
+    for u, v, w, ph, b, ci in _YAPRAK[tohum][:adet]:
+        boy = (9 + 9 * b) * (2.2 if yakin else 1.0)
+        vy = 70 + 90 * w
+        x = (u * (W + 300) - t * 120 * ruzgar * (0.6 + w) + math.sin(t * (1.1 + w) + ph * 6) * 40) % (W + 300) - 150
+        y = (v * (H + 200) + t * vy) % (H + 200) - 100
+        aci = int(((t * (90 + 200 * w) + ph * 360) % 360) / 15) * 15
+        paste(F, _yaprak_spr(round(boy), aci, renkler[int(ci * 4) % 4], 0), x, y, 0.85)
+
+
+def kurt_silueti(F, x, y, s, P, ters=False, renk=(24, 6, 10), a=0.55):
+    """Uzakta, sisin içinde dolaşan kurt: yalnız koyu siluet (ucuz)."""
+    X0, X1, Y0, Y1 = _kutu(x, y, s, -620, 700, -460, 460, ters)
+    if X1 - X0 < 8 or Y1 - Y0 < 8:
+        return
+    al = np.zeros((Y1 - Y0, X1 - X0), np.float32)
+    for ad, k, g, R in W3.kurt3_parcalar(x - X0, y - Y0, s, P, "sari", ters, False, w=X1 - X0, h=Y1 - Y0):
+        al = np.maximum(al, k[..., 3])
+    m = ndimage.gaussian_filter(al, 1.2) * a
+    c = np.array(renk, np.float32) / 255
+    F[Y0:Y1, X0:X1, :3] = F[Y0:Y1, X0:X1, :3] * (1 - m[..., None]) + c * m[..., None]
+
+
+@functools.lru_cache(None)
+def _yagmur_doku(tohum, uzun, kalin, adet):
+    r = random.Random(tohum)
+
+    def f(c):
+        for _ in range(adet):
+            x, y = r.uniform(0, W), r.uniform(0, H)
+            c.move_to(x, y); c.line_to(x - uzun * 0.18, y + uzun)
+            c.set_line_width(kalin); c.set_source_rgba(1, 1, 1, r.uniform(0.25, 0.7)); c.stroke()
+    return K.ciz(f, W, H)[..., 3].copy()
+
+
+def yagmur(F, t, guc=0.5, renk=(200, 170, 180)):
+    """İki katmanlı (uzak ince / yakın kalın) yağmur; hava değişimi için."""
+    c = np.array(renk, np.float32) / 255
+    for tohum, uzun, kalin, adet, hiz, g in ((1, 40, 1.0, 900, 1700, 0.5), (2, 90, 2.2, 220, 2600, 0.8)):
+        d = _yagmur_doku(tohum, uzun, kalin, adet)
+        d = np.roll(d, int(t * hiz) % H, axis=0)
+        d = np.roll(d, -int(t * hiz * 0.18) % W, axis=1)
+        F[..., :3] += (d * guc * g)[..., None] * c
+
+
 # ------------------------------------------------------------ akış
 def ntot():
     return int(round(TOTAL * FPS))
@@ -670,3 +817,9 @@ def cli(argv=None):
         render()
     elif argv[1] == "son":
         son()
+    elif argv[1] in ("kapak", "fragman", "tanitim"):
+        import tanitim
+        if argv[1] in ("kapak", "tanitim"):
+            tanitim.kapak()
+        if argv[1] in ("fragman", "tanitim"):
+            tanitim.fragman()

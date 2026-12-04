@@ -30,7 +30,12 @@ from dizi import (W, H, FPS, M, C, ramp, ease, lerp, fade_in_out, sw, aktif, goz
 from timeline import BOLUM, TOTAL
 
 dizi.AYAR.update(bolum=BOLUM, seviye=2, can=(50, 50), saat=(23, 10, 20), saat_basi=M["forest"],
-                 sinema=[(0.0, M["end"])])
+                 sinema=[(0.0, M["end"])],
+                 # python3 sahne.py kapak | fragman  (önce render + son)
+                 tanitim=dict(kapak_t=M["forest"] + 1.0, alt_baslik="BÖLÜM ADI",
+                              kanca=("Kapak kanca satırı 1", "Kırmızı satır 2"),
+                              fragman=[(0.0, M["forest"]), (M["forest"], M["end"])],   # 20-40 sn
+                              fragman_yazi=("Fragman üst yazı 1", "satır 2")))
 
 
 # ---------------------------------------------------------------- 1) kanca

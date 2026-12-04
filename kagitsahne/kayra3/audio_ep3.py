@@ -125,6 +125,41 @@ yuruyus_pati(M["alpha"], M["alpha"] + 2.4, 1.2, 0.14, 0.3, 1.0)
 put(sfx, growl(1.8, 52), M["pack"] + 2.8, 0.25, 0.2)
 
 
+# ---- nefes, efor, foley, akarsu (görüntüdeki nefes buharı ritimleriyle aynı)
+def sessiz_araliklar(t0, t1, pay=0.2):
+    """Kayra'nın konuşmadığı alt aralıklar (nefes sesleri replik üstüne binmesin)."""
+    kes = sorted((s - pay, s + d + pay) for i, (s, d) in CUES.items() if i.startswith("K"))
+    out, a = [], t0
+    for x0, x1 in kes:
+        if x1 <= a or x0 >= t1: continue
+        if x0 > a: out.append((a, min(x0, t1)))
+        a = max(a, x1)
+    if a < t1: out.append((a, t1))
+    return [(x, y) for x, y in out if y - x > 0.5]
+def nefes_bolge(t0, t1, aralik, g, sert=1.0):
+    for x, y in sessiz_araliklar(t0, t1): nefesler(x, y, aralik, g, 0.0, sert)
+nefes_bolge(M["forest"] + 0.4, M["scent"], 3.2, 0.10)
+nefes_kes(M["scent"] + 0.2, 0.45)
+nefes_bolge(M["scent"] + 0.6, M["think"], 1.5, 0.15, 1.2)       # korku: sık soluma
+nefes_kes(M["pack"] + 0.3, 0.5)
+nefes_bolge(M["think"], M["run"], 3.0, 0.09)
+nefes_bolge(M["run"], M["lunge"], 0.93, 0.2, 1.3)               # koşu: nefes nefese
+efor(M["slash"] - 0.1, 0.45)
+nefes_bolge(M["slash"] + 0.6, M["jump"], 1.3, 0.14, 1.1)
+efor(M["jump"] + 1.27, 0.45)                                    # sıçrayış
+nefes_kes(SPL + 0.9, 0.55)                                      # sudan çıkınca soluk
+nefes_bolge(SPL + 1.3, M["hide"], 2.4, 0.09)
+nefes_ver(M["leave"] + 0.8, 0.35, 1.3)                          # rahatlama: "Gidiyorlar..."
+nefes_kes(M["look"] + 0.1, 0.5)
+# kıyafet hışırtısı: el kaldırma, irkilme, kılıç çekme, koşu adımları
+for tt in (38.4, 40.0, M["scent"] + 0.2, M["pack"] + 0.3, M["lunge"], M["lunge"] + 0.4, M["slash"] - 0.15):
+    hisirti(tt, 0.35, 0.12)
+k = 0
+while M["run"] + k * 0.62 < M["lunge"]:
+    hisirti(M["run"] + k * 0.62 + 0.05, 0.2, 0.06); k += 1
+# dere: akan su sahne boyunca (kolye sahnesi de dere kıyısında)
+akarsu(M["jump"] - 0.3, M["end"] + 0.5, 0.05)
+
 # ---------------- miks ----------------
 # orman yankısı (send): orman sahnelerinde tam, Sistem/önceki bölümde az
 _t = np.arange(N) / SR

@@ -45,4 +45,8 @@ başka araç veya hazır görsel yok. Seslendirmeyi kullanıcı ElevenLabs'te ya
   yer gölgesi, alan derinliği (`odak`), hareket bulanıklığı, el kamerası. Yakın planda arka plan bulanık.
 - Ses dili: adım/pati sesleri animasyon döngüsüyle senkron (Kayra koşu 0.31 sn, kurt dörtnala 0.42-0.46 sn),
   yaylılar/koro/taiko, orman yankısı. Konuşma >= 12 dB üstte kuralı `ses.miksle` içinde kilitli.
+- Tanıtım: `python3 sahne.py kapak` / `fragman` (render+son sonrası; ayar `dizi.AYAR["tanitim"]`).
+  Kapak arayüzsüz temiz kareden, fragman cümle ortasında kesmez.
+- Canlılık: `kayra_ciz(..., nefes=ritim)` buhar, kılıç parıltısı, `yapraklar`, `kurt_silueti`, `yagmur`,
+  yara izleri `AYAR["kayra_yaralar"]`; ses: `nefesler`, `nefes_kes`, `efor`, `hisirti`, `akarsu`.
 - Kurulum: `pip install opencv-python-headless` (hareket bulanıklığı için); gerisi numpy/scipy/pycairo/PIL + ffmpeg.

@@ -286,7 +286,7 @@ KAS3 = {  # (yakın kaş, uzak kaş) noktalar
 GOZ_Y = {"sok": 1.15, "korku": 1.0, "kararli": 0.62, "sakin": 0.85, "acı": 0.55}
 
 
-def _goz3(c, x, y, rx, ac, bak, iris, uzak=False):
+def _goz3(c, x, y, rx, ac, bak, iris, uzak=False, bebek=0.45):
     ry = 7.5 * ac
     ust = [(x - rx, y + 1), (x - rx * 0.4, y - ry), (x + rx * 0.5, y - ry * 0.95), (x + rx, y - 1)]
     alt = [(x + rx, y - 1), (x + rx * 0.3, y + ry * 0.55), (x - rx * 0.5, y + ry * 0.6)]
@@ -300,7 +300,7 @@ def _goz3(c, x, y, rx, ac, bak, iris, uzak=False):
     daire(c, ix, iy, iris)
     c.set_source_rgba(*K.rgb(IRIS))
     c.fill()
-    daire(c, ix, iy, iris * 0.45)
+    daire(c, ix, iy, iris * bebek)
     c.set_source_rgba(0.04, 0.03, 0.03, 1)
     c.fill()
     daire(c, ix - iris * 0.35, iy - iris * 0.4, max(1.3, iris * 0.28))
@@ -328,8 +328,17 @@ def _bas3(c):
     c.set_source_rgba(*K.rgb(SKIN_D, 0.45)); c.fill()
 
 
-def _yuz3(c, ifade="sakin", bak=(-0.5, 0.1), agiz="duz", kapali=False, ter=False):
+YARA3 = {"yanak": [(2, 6, 22, 20), (8, 0, 26, 12), (-2, 14, 14, 26)],
+         "kas": [(-44, -46, -30, -30)], "cene": [(-20, 70, 4, 76)]}
+BEBEK = {"korku": 0.62, "sok": 0.6, "kararli": 0.38}   # korkuda göz bebeği büyür
+
+
+def _yuz3(c, ifade="sakin", bak=(-0.5, 0.1), agiz="duz", kapali=False, ter=False, tt=0.0, yaralar=()):
     ac = GOZ_Y.get(ifade, 0.85)
+    # göz sıçramaları: bakış ~0.6 sn'de bir minik kayar (canlı göz)
+    h = math.floor(tt / 0.6)
+    bak = (bak[0] + ((h * 7919) % 17 / 17 - 0.5) * 0.14, bak[1] + ((h * 104729) % 13 / 13 - 0.5) * 0.1)
+    bebek = BEBEK.get(ifade, 0.45)
     # yüz düzlemleri: göz çukuru, elmacık, çene altı (yumuşak)
     for (x, y, rx, ry, a) in [(-16, -14, 26, 15, 0.16), (-56, -14, 10, 13, 0.14), (8, 30, 30, 22, 0.08),
                               (-10, 80, 36, 12, 0.12)]:
@@ -343,9 +352,13 @@ def _yuz3(c, ifade="sakin", bak=(-0.5, 0.1), agiz="duz", kapali=False, ter=False
         cizgi(c, [(-30, -10), (-16, -6), (-2, -10)], OUT, 3.2)
         cizgi(c, [(-64, -10), (-54, -7)], OUT, 2.6)
     else:
-        _goz3(c, -16, -12, 17, ac * 1.15, bak, 7.0)
-        _goz3(c, -58, -12, 8.5, ac * 1.05, bak, 4.8, True)
+        _goz3(c, -16, -12, 17, ac * 1.15, bak, 7.0, bebek=bebek)
+        _goz3(c, -58, -12, 8.5, ac * 1.05, bak, 4.8, True, bebek=bebek)
     yk, uk = KAS3.get(ifade, KAS3["sakin"])
+    if ifade in ("korku", "sok"):   # kaş titremesi
+        tr = math.sin(tt * 23) * 0.9 + math.sin(tt * 37) * 0.5
+        yk = [(x, y + tr) for x, y in yk]
+        uk = [(x, y + tr) for x, y in uk]
     egri(c, boru(yk, [9, 8, 4.5]))
     c.set_source_rgba(*K.rgb(HAIR))
     c.fill()
@@ -427,6 +440,10 @@ def _yuz3(c, ifade="sakin", bak=(-0.5, 0.1), agiz="duz", kapali=False, ter=False
         c.set_source_rgba(*K.rgb(LIP, 0.55))
         c.fill()
     cizgi(c, [(mx - 8, my + 18), (mx + 8, my + 18)], SKIN_D, 2.0, 0.5)  # çene çukuru
+    for yara in yaralar:   # kalıcı yara izleri (bölümler arası taşınır: AYAR["kayra_yaralar"])
+        for (x0, y0, x1, y1) in YARA3.get(yara, ()):
+            cizgi(c, [(x0, y0), (x1, y1)], (150, 40, 40), 2.6, 0.85)
+            cizgi(c, [(x0 + 1, y0 + 2), (x1 + 1, y1 + 2)], (220, 120, 110), 1.2, 0.5)
     if ter:
         egri(c, [(40, -50), (46, -36), (40, -28), (34, -36)])
         doldur(c, (180, 214, 240), (60, 90, 130), 1.4, 0.9)
@@ -479,6 +496,25 @@ def _sac3_p(c, tt, P):
 
 
 # ------------------------------------------------------------ dışa açık
+def nokta(ox, oy, s, P, ad, ters=False):
+    """Dünya koordinatında bir nokta: 'agiz', 'goz', 'bas', 'kilic_kabza', 'kilic_uc', 'el_f', 'el_b'."""
+    j = iskelet(P)
+    if ad in ("agiz", "goz", "bas"):
+        yx, yy = {"agiz": (-38, 48), "goz": (-16, -12), "bas": (0, 0)}[ad]
+        yx, yy = (yx - 20) * BAS_OLCEK, yy * BAS_OLCEK
+        th = math.radians(-j["bas_aci"])
+        lx = j["bas"][0] + yx * math.cos(th) - yy * math.sin(th)
+        ly = j["bas"][1] + yx * math.sin(th) + yy * math.cos(th)
+    elif ad.startswith("kilic"):
+        a2 = j["kol_aci_f"][1]
+        b = j["bilek_f"]
+        lx, ly = _ekle(b, _yon(a2), 14) if ad == "kilic_kabza" else _ekle(b, _yon(a2 + (P.get("kilic") or 0)), 430)
+    else:
+        lx, ly = j["bilek_" + ad[-1]]
+    return (ox - lx * s if ters else ox + lx * s), oy + ly * s
+
+
+
 def kayra3_parcalar(ox, oy, s=1.0, P=None, ifade="sakin", agiz="duz", bak=(-0.5, 0.1), kapali=False, ter=False,
                     ters=False, w=K.W, h=K.H, tt=0.0):
     P = P or poz("dur")
@@ -507,7 +543,8 @@ def kayra3_parcalar(ox, oy, s=1.0, P=None, ifade="sakin", agiz="duz", bak=(-0.5,
         ("on_bacak", L(lambda c: _bacak(c, j, P, "f", False)), 1, R(22)),
         ("govde", L(lambda c: _govde(c, j, P, tt)), 1, R(40)),
         ("boyun", L(lambda c: _boyun(c, j)), 1, R(18)),
-        ("bas", L(bas(lambda c: (_bas3(c), _yuz3(c, ifade, bak, agiz, kapali, ter)))), 1, R(44)),
+        ("bas", L(bas(lambda c: (_bas3(c), _yuz3(c, ifade, bak, agiz, kapali, ter, tt, P.get("yaralar", ()))))),
+         1, R(44)),
         ("sac", L(bas(lambda c: _sac3_p(c, tt, P))), 1, R(20)),
         ("on_kol", L(lambda c: _kol(c, j, P, "f", False, bandaj=True)), 1, R(16)),
     ]
