@@ -79,20 +79,23 @@ def kesim_noktasi(t, yon):
 
 def _yazi_png(satirlar, yol):
     lay = Image.new("RGBA", (W, H), (0, 0, 0, 0))
-    band = Image.new("RGBA", (W, 420), (0, 0, 0, 0))
-    a = (np.clip(1 - np.arange(420) / 420, 0, 1) ** 1.2 * 200).astype(np.uint8)
+    # bant filigranın altından başlar (y 352), HUD'u (372-454) tamamen örter, sonra yumuşakça söner
+    # (sistem panelleri ~y 460-620 de örtülür: yarım kalan panel dağınık duruyor; kanca yazısı onların yerini alır)
+    band = Image.new("RGBA", (W, 400), (10, 3, 4, 0))
+    i = np.arange(400)
+    a = np.where(i < 300, 250, 250 * np.clip(1 - (i - 300) / 100, 0, 1)).astype(np.uint8)
     band.putalpha(Image.fromarray(np.repeat(a[:, None], W, 1)))
-    lay.alpha_composite(band, (0, 250))
+    lay.alpha_composite(band, (0, 352))
     d = ImageDraw.Draw(lay)
-    y = 330
-    for ln, col, s in zip(satirlar, [(255, 240, 225), (255, 90, 80)], (76, 84)):
+    y = 440
+    for ln, col, s in zip(satirlar, [(255, 240, 225), (255, 90, 80)], (88, 96)):
         if ln:
             f = fnt(FB, s)
             while f.getlength(ln) > 900 and s > 40:
                 s -= 4
                 f = fnt(FB, s)
             d.text((W / 2, y), ln, font=f, fill=col, anchor="mm", stroke_width=6, stroke_fill=(20, 6, 6))
-            y += s + 22
+            y += s + 34
     lay.save(yol)
 
 
