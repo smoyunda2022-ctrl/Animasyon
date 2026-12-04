@@ -290,21 +290,40 @@ def filigran(im):
     im.alpha_composite(wm, (65, 282))
 
 
-def hud(im, can=50, can_max=50, sv=2, sure="23:11:20"):
-    """HUD y 372-454 (kural). Sol: isim/seviye/can, sağ: kalan süre."""
+DURUM_RENK = {"KANAMA": (220, 40, 50), "ÜŞÜME": (90, 170, 255), "ZEHİR": (120, 200, 60), "SERSEMLEME": (230, 190, 60)}
+
+
+def hud(im, can=50, can_max=50, sv=2, sure="23:11:20", sayac_ad="KALAN SÜRE", eld=None, durum=(), sayac_renk=None):
+    """HUD y 372-454 (kural). Sol: isim/seviye/can (+ durum ikonları, Eld), sağ: sayaç (kalan süre / Kızıl Ay)."""
     lay = Image.new("RGBA", im.size, (0, 0, 0, 0))
     d = ImageDraw.Draw(lay)
     d.rounded_rectangle([65, 372, 520, 454], 14, fill=(10, 8, 14, 200), outline=GOLD + (230,), width=2)
     d.text((88, 384), "KAYRA", font=fnt(FB, 26), fill=(245, 240, 230, 255))
     d.text((200, 386), f"Sv. {sv}", font=fnt(FB, 24), fill=(200, 196, 220, 255))
+    x = 284
+    for ad in durum:      # durum çipleri: isim satırında, küçük renkli etiket
+        col = DURUM_RENK.get(ad, (200, 200, 200))
+        w = fnt(FB, 15).getlength(ad) + 18
+        d.rounded_rectangle([x, 385, x + w, 409], 8, fill=tuple(int(c * 0.35) for c in col) + (235,),
+                            outline=col + (255,), width=2)
+        d.text((x + w / 2, 397), ad, font=fnt(FB, 15), fill=(255, 235, 235, 255), anchor="mm")
+        x += w + 6
+    if eld is not None:   # para: sağ üst köşe, altın sikke + miktar
+        d.ellipse([400, 386, 422, 408], fill=(200, 150, 50, 255), outline=(255, 220, 120, 255), width=2)
+        d.text((411, 397), "E", font=fnt(FB, 13), fill=(90, 60, 10, 255), anchor="mm")
+        d.text((508, 397), f"{eld}", font=fnt(FM, 22), fill=ALTIN + (255,), anchor="rm")
     bx0, bx1, by = 88, 400, 422
     d.rounded_rectangle([bx0 - 2, by - 2, bx1 + 2, by + 18], 6, fill=(0, 0, 0, 230))
     f = max(0.0, can / can_max)
     col = (110, 220, 120) if f > 0.3 else (240, 70, 60)
+    if can <= 0 or f <= 0:
+        f = 0.0
     d.rounded_rectangle([bx0, by, bx0 + (bx1 - bx0) * f, by + 16], 6, fill=col + (255,))
     d.text((412, 412), f"{can}/{can_max}", font=fnt(FM, 22), fill=(240, 240, 240, 255))
-    d.rounded_rectangle([720, 372, 960, 454], 14, fill=(10, 8, 14, 200), outline=GOLD + (230,), width=2)
-    d.text((840, 394), "KALAN SÜRE", font=fnt(FB, 20), fill=ALTIN + (255,), anchor="mm")
+    sr = sayac_renk or (ALTIN if sayac_ad == "KALAN SÜRE" else (255, 90, 80))
+    d.rounded_rectangle([720, 372, 960, 454], 14, fill=(10, 8, 14, 200),
+                        outline=(GOLD if sayac_ad == "KALAN SÜRE" else sr) + (230,), width=2)
+    d.text((840, 394), sayac_ad, font=fnt(FB, 20), fill=sr + (255,), anchor="mm")
     d.text((840, 428), sure, font=fnt(FM, 34), fill=(245, 240, 230, 255), anchor="mm")
     im.alpha_composite(lay)
 

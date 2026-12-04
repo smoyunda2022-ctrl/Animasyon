@@ -55,6 +55,10 @@ AYAR = dict(
     saat=(23, 11, 20), saat_basi=0.0,     # kalan süre saat_basi anından geri sayar
     sinema=[(0.0, 1e9)],                  # sinematik kameranın açık olduğu zaman aralıkları
     kayra_yaralar=(),                     # kalıcı yara izleri: "yanak", "kas", "cene" (bölümler arası taşı)
+    # HUD v2 (hepsi isteğe bağlı, t -> değer fonksiyonları): can zamanla değişir, Eld, durum çipleri,
+    # sağ üst sayacın adı ("KALAN SÜRE" / "KIZIL AY") ve zaman atlamalı sayaç (saniye cinsinden kalan)
+    can_t=None, eld_t=None, durum_t=None, sayac_ad="KALAN SÜRE", saat_t=None,
+    boss_t=None,                          # t -> None | (ad, seviye, can, can_max, son_vurus_ani, son_hasar, alfa)
     # tanıtım: kapak karesi + yazıları, fragman parçaları (cümle ortasında kesilmez) + üst kanca yazısı
     tanitim=dict(kapak_t=None, alt_baslik="", kanca=("", ""), fragman=[], fragman_yazi=("", "")),
 )
@@ -63,15 +67,51 @@ TEMIZ = False  # True: ui() yalnız görüntüyü döndürür (kapak kareleri)
 
 
 def sure_str(t):
-    h, m_, s_ = AYAR["saat"]
-    s = h * 3600 + m_ * 60 + s_ - int(max(0.0, t - AYAR["saat_basi"]))
+    if AYAR.get("saat_t"):
+        s = int(max(0, AYAR["saat_t"](t)))
+    else:
+        h, m_, s_ = AYAR["saat"]
+        s = h * 3600 + m_ * 60 + s_ - int(max(0.0, t - AYAR["saat_basi"]))
     return f"{s // 3600:02d}:{s // 60 % 60:02d}:{s % 60:02d}"
 
 
-@functools.lru_cache(maxsize=16)
-def hud_lay(sure):
+def zaman_atlama(t, t0, t1, s0, s1):
+    """Sayaç t0..t1 arasında s0'dan s1'e hızla akar (zaman atlaması); öncesinde/sonrasında gerçek zaman."""
+    if t < t0:
+        return s0 + (t0 - t)
+    if t < t1:
+        return s0 + (s1 - s0) * ease(ramp(t, t0, t1))
+    return s1 - (t - t1)
+
+
+@functools.lru_cache(maxsize=32)
+def hud_lay(sure, can=None, eld=None, durum=(), sayac_ad="KALAN SÜRE"):
     im = Image.new("RGBA", (W, H), (0, 0, 0, 0))
-    b3.hud(im, AYAR["can"][0], AYAR["can"][1], AYAR["seviye"], sure)
+    b3.hud(im, AYAR["can"][0] if can is None else can, AYAR["can"][1], AYAR["seviye"], sure, sayac_ad, eld, durum)
+    return im
+
+
+@functools.lru_cache(maxsize=64)
+def boss_lay(ad, sv, can, can_max, iz, sars):
+    """Boss can çubuğu (y 474-540, HUD'un hemen altı). iz: hasar sonrası beyaz sönen parça (0..1),
+    sars: vuruşta çubuğun titremesi (piksel)."""
+    im = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    d = ImageDraw.Draw(im)
+    x0, x1, y0 = 65 + sars, 960 + sars, 476
+    d.rounded_rectangle([x0, y0, x1, y0 + 62], 12, fill=(14, 4, 6, 215), outline=(200, 50, 50, 235), width=2)
+    d.text((x0 + 22, y0 + 17), "☠", font=fnt(FB, 26), fill=(255, 90, 80, 255), anchor="lm")
+    d.text((x0 + 52, y0 + 17), ad.upper(), font=fnt(FB, 24), fill=(255, 236, 230, 255), anchor="lm")
+    d.text((x1 - 20, y0 + 17), f"Sv. {sv}", font=fnt(FB, 22), fill=(255, 120, 110, 255), anchor="rm")
+    bx0, bx1, by = x0 + 20, x1 - 20, y0 + 36
+    d.rounded_rectangle([bx0, by, bx1, by + 16], 6, fill=(40, 8, 10, 255))
+    f = max(0.0, can / can_max)
+    if iz > 0:        # yeni kaybedilen kısım: önce beyaz, sonra söner
+        d.rounded_rectangle([bx0, by, bx0 + (bx1 - bx0) * min(1.0, f + iz), by + 16], 6,
+                            fill=(255, 240, 220, 230))
+    d.rounded_rectangle([bx0, by, bx0 + (bx1 - bx0) * f, by + 16], 6, fill=(205, 30, 40, 255))
+    d.rounded_rectangle([bx0, by, bx0 + (bx1 - bx0) * f, by + 6], 3, fill=(255, 110, 100, 120))
+    d.text(((bx0 + bx1) / 2, by + 8), f"{int(can)} / {can_max}", font=fnt(FM, 15), fill=(255, 255, 255, 255),
+           anchor="mm", stroke_width=2, stroke_fill=(0, 0, 0, 255))
     return im
 
 
@@ -85,7 +125,20 @@ def ui(im, t, hud=True, hud_t=None, panel=None, sinematik=None):
         return im.convert("RGB")
     im = im.convert("RGBA")
     if hud:
-        comp(im, hud_lay(sure_str(t if hud_t is None else hud_t)), 1.0 if hud is True else hud)
+        th = t if hud_t is None else hud_t
+        can = int(AYAR["can_t"](th)) if AYAR.get("can_t") else None
+        eld = AYAR["eld_t"](th) if AYAR.get("eld_t") else None
+        durum = tuple(AYAR["durum_t"](th)) if AYAR.get("durum_t") else ()
+        comp(im, hud_lay(sure_str(th), can, eld, durum, AYAR.get("sayac_ad", "KALAN SÜRE")),
+             1.0 if hud is True else hud)
+        bt = AYAR["boss_t"](th) if AYAR.get("boss_t") else None
+        if bt:
+            ad, sv, bcan, bmax, son = bt[:5]
+            kayip = bt[5] if len(bt) > 5 else 0      # son vuruşun hasarı (beyaz iz)
+            ba = bt[6] if len(bt) > 6 else 1.0
+            iz = 0.0 if son is None else round(kayip / bmax * max(0.0, 1 - (th - son) / 0.9), 3)
+            sars = 0 if son is None or th - son > 0.3 else int(round(6 * math.sin((th - son) * 90)))
+            comp(im, boss_lay(ad, sv, int(bcan), bmax, iz, sars), ba)
     if panel:
         lay, a = panel
         comp(im, lay, a)

@@ -1,5 +1,18 @@
 # KAYRA – Bölüm 4 "Zayıf Nokta"
 
+## Sezon planı (bağlayıcı)
+- Ana sır: Eldoria'da daha önce bir Kayra yaşadı ve öldü (mezar, Umay "seni biz gömmüştük").
+  Bizim Kayra'nın bilinci onun yerine geçti (B1 "Kimlik eşleşmesi tamamlandı") -> sistemin gözünde HATA.
+- Hata Avcısı (B4 "bilinmeyen varlık"): sistemin hataları silen varlık. Seviyesi "veri yok".
+  Kağıt yırtıkları + bozulmadan yüzsüz uzun siluet. Dokunduğu şey boş beyaz kağıda dönüşüp silinir.
+- Kızıl Diş de bir hata ("oyunda böyle kurt yoktu"): avcıdan kaçar, Kayra'ya dokunmaz -> ileride müttefik.
+- Umay'ın kolyesi = gizleme tılsımı. B4'te kalkan kırılır ("Gizleme devre dışı") -> avcı hemen gelir.
+- B5 "Silinen": avcı bir kurdu siler ("Kurt silindi. Tecrübe puanı yok."), Kayra can 1 + kanama;
+  Kızıl Diş geri döner, avcıya saldırır, Kayra'yı sırtında kaçırır. "Kızıl Diş: tutum değişti. Düşman -> Tarafsız."
+- B6 "Şafak": Kızıl Ay biter, kasaba, Umay'la yüzleşme. Han 10 Eld, diş satışı.
+  Umay: "Kolyeyi tamir ettirmek 500 Eld. Tamir olmadan o seni yine bulur."
+- B7+: 500 Eld hedefi (görevler, iş ilanları, zindanlar). Avcı ara ara döner. Büyük sır: ilk Kayra nasıl öldü?
+
 ## Dünya kuralları (bu bölümden itibaren)
 - Para birimi: **Eld** (Eldoria). Ödüller, satış, han ücreti, tamir... hepsi Eld ile.
   Referans: kasabada bir gecelik han odası 10 Eld.
@@ -34,7 +47,7 @@
 | B4_S04 | Sistem | [cold, urgent] Ağır hasar alındı. Durum: Kanama. |
 | B4_K04 | Kayra | [pained gasp, struggling] Ah...! Kalk Kayra... kalk! |
 | B4_S05 | Sistem | [cold, formal] Umay'ın kolyesi etkinleşti. Koruma kalkanı. |
-| B4_S06 | Sistem | [cold] Kalkan kırıldı. Kalan can: bir. |
+| B4_S06 | Sistem | [cold, glitchy] Kalkan kırıldı. Gizleme devre dışı. Kalan can: bir. |
 | B4_K05 | Kayra | [breathless, realization] Bir can... Bir hata daha yaparsam biterim. |
 | B4_K06 | Kayra | [fast whisper, thinking] Düşün... Oyunda sürü liderlerinin hep bir zayıf noktası olurdu. |
 | B4_K07 | Kayra | [realization] Sol gözündeki yara! Oyunda bu bir zayıf nokta işaretiydi! |
@@ -44,7 +57,7 @@
 | B4_K09 | Kayra | [breathless, disbelief] Sadece... elli beş mi? |
 | B4_K10 | Kayra | [confused whisper] Kaçıyorlar...? Kızıl Diş bile... |
 | B4_S09 | Sistem | [cold, urgent] Uyarı. Bölgeye bilinmeyen bir varlık girdi. |
-| B4_S10 | Sistem | [distorted, slow] Seviye: bilinmiyor. |
+| B4_S10 | Sistem | [distorted, slow] Seviye: veri yok. |
 | B4_S11 | Sistem | [cold, formal] Gizli başarım açıldı: Seviye dokuza karşı hayatta kal. |
 | B4_S12 | Sistem | [cold, formal] Ödül: iki yüz Eld. Unvan: Kurdun Hatırladığı. |
 | B4_K11 | Kayra | [exhausted, weak laugh] İki yüz Eld... Hayatta kalırsam yirmi gece handa uyurum. |
