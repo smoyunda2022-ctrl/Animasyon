@@ -137,3 +137,4 @@ ruzgar(0.0, M["end"], 0.06)
 
 # ---- miks (orman yankısı her yerde)
 ses.miksle(os.path.join("render", "audio.wav"))
+duck, GAIN = ses.duck, ses.GAIN
