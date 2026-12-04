@@ -4,3 +4,8 @@ __pycache__/
 kayra*/out/
 kayra2/render/*.mp4
 kayra2/render/audio*.wav
+kayra4/render/parca_*.mp4
+kayra4/render/parcalar.txt
+kayra4/render/video.mp4
+kayra4/render/audio_n.wav
+kayra4/render/*.log
