@@ -183,6 +183,35 @@ def hasar_sayi(im, t, t0, x, y, metin, renk=(255, 255, 255), boyut=64, alt=None)
     return im.convert("RGB")
 
 
+def _norm(w):
+    return "".join(c for c in w.lower() if c.isalnum())
+
+
+@functools.lru_cache(None)
+def eslestir(i, metin):
+    """Panel satırındaki her kelimeyi repliğin söylenen kelimesine bağlar (yazı söylendiği anda belirir).
+    Repliğin içinde bulunmayan gösterim kelimesi ("9", "+200") sıradaki söylenen kelimeye bağlanır."""
+    from words import WORDS
+    soz = [_norm(w[0]) for w in WORDS.get(i, [])]
+    if not soz:
+        return tuple((d, 0, 0) for d in metin.split())
+    out, k = [], 0
+    for d in metin.split():
+        n = _norm(d)
+        j = next((j for j in range(len(soz)) if soz[j] == n and j >= min(k, len(soz) - 1)), None)
+        if j is None:
+            j = next((j for j in range(len(soz)) if soz[j] == n), None)
+        if j is None:     # söylenmeyen gösterim kelimesi: bir sonraki eşleşen kelimeden hemen önceki söze bağla
+            ds = metin.split()
+            sonra = [next((q for q in range(len(soz)) if soz[q] == _norm(x)), None) for x in ds[ds.index(d) + 1:]]
+            sonra = [q for q in sonra if q is not None]
+            j = max(k, sonra[0] - 1) if sonra else min(k, len(soz) - 1)
+            j = min(j, len(soz) - 1)
+        out.append((d, j, j))
+        k = j + 1
+    return tuple(out)
+
+
 def panel(i, t, y, baslik, satirlar, renk, h=None, son=None):
     """Konuşma süresince panel. satirlar: [(metin_ya_da_tokenlar, boyut, renk)]"""
     s, d = C[i]
@@ -192,7 +221,8 @@ def panel(i, t, y, baslik, satirlar, renk, h=None, son=None):
     if boss_t(t) is not None:          # boss çubuğu (y 476-538) açık: panel altına iner
         hh = h or 220
         y = max(y, 556 + hh // 2)
-    sat = tuple((yaz(i, t, m if isinstance(m, list) else tk(m, 0)), b, r) for m, b, r in satirlar)
+    sat = tuple((yaz(i, t, eslestir(i, m if isinstance(m, str) else " ".join(x for x, _, _ in m))), b, r)
+                for m, b, r in satirlar)
     return panel_lay(y, baslik, sat, renk, h), pa
 
 
