@@ -991,8 +991,7 @@ def s_bitis(t, n):
     d = ImageDraw.Draw(lay)
     satirlar = [("BÖLÜM 3", fnt(FB, 110), (255, 80, 80), 680, 0.1),
                 ("Kızıl Diş onu gördü mü?", fnt(FI, 54), (255, 240, 230), 840, 0.5),
-                ("Bölüm 4 yarın 21:00'de", fnt(FB, 44), ALTIN, 980, 1.0),
-                ("Takip et, kaçırma.", fnt(FB, 40), (180, 210, 255), 1060, 1.3)]
+                ("Takip et, kaçırma.", fnt(FB, 40), (180, 210, 255), 980, 1.0)]
     for txt, f, col, y, gec in satirlar:
         a = ramp(t, e0 + gec, e0 + gec + 0.4)
         if a > 0:
