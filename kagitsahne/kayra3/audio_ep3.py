@@ -249,6 +249,181 @@ from timeline import CUES as _C
 def w0(i, k): return WORDS[i][k][1] if i in WORDS else _C[i][0]
 def ce(i): return _C[i][0] + _C[i][1]
 
+# ======================= v3 ses: gerçekçi katman =======================
+def _formant(x, fl):
+    return sum(g * bp(x, max(40, f - bw / 2), min(SR / 2 - 100, f + bw / 2)) for f, bw, g in fl)
+
+def _norm(x, p=0.9): return x / (np.abs(x).max() + 1e-9) * p
+
+def growl(d=1.2, f=70):
+    """Formantlı hırlama: jitterli gırtlak darbeleri + takırtı + nefes."""
+    n = int(SR * d); t = np.arange(n) / SR
+    jit = lp(rng.standard_normal(n), 25) * 6
+    f0 = f * (1 + 0.07 * np.sin(2 * np.pi * 2.7 * t) + 0.05 * jit)
+    ph = np.cumsum(f0) / SR
+    src = np.exp(-(ph % 1) / 0.05) - 0.1
+    src += 0.4 * np.exp(-((ph * 0.5) % 1) / 0.05)               # alt harmonik: gövde titreşimi
+    rattle = 0.55 + 0.45 * np.sign(np.sin(2 * np.pi * np.cumsum(28 + 8 * jit) / SR))
+    src = src * rattle + bp(rng.standard_normal(n), 300, 3000) * 0.35
+    s = _formant(src, [(260, 160, 1.0), (680, 300, 0.8), (1450, 500, 0.35), (2600, 900, 0.12)])
+    swell = 0.6 + 0.4 * lp(np.abs(rng.standard_normal(n)), 3) * 2.5
+    s = _norm(s * np.clip(swell, 0.3, 1.2) * fade(n, 0.12, 0.3))
+    return np.tanh(s * 1.6) * 0.85
+
+def snarl(d=0.5):
+    n = int(SR * d)
+    s = growl(d, 120) + bp(rng.standard_normal(n), 1500, 5000) * env(n, 0.01, 0.12) * 0.6
+    return _norm(s, 1.0)
+
+def howl(d=3.0, f0=420, peak=650):
+    """Uluma: yükselen ton, gecikmeli vibrato, 'uu'->'aa' ünlü geçişi, nefes."""
+    n = int(SR * d); t = np.arange(n) / SR
+    c = np.sin(np.pi * np.clip(t / (d * 0.75), 0, 1)) ** 0.8
+    vib = np.clip((t - 0.5) / 0.8, 0, 1) * 9 * np.sin(2 * np.pi * 5.2 * t)
+    f = f0 + (peak - f0) * c + vib - 120 * np.clip((t - d * 0.8) / (d * 0.2), 0, 1) ** 2
+    ph = np.cumsum(f) / SR
+    src = sum(np.sin(2 * np.pi * k * ph) / k ** 1.1 for k in range(1, 7))
+    uu = _formant(src, [(380, 200, 1.0), (850, 300, 0.4)])
+    aa = _formant(src, [(720, 300, 1.0), (1150, 400, 0.6), (2500, 700, 0.12)])
+    s = uu * (1 - c) + aa * c
+    s += bp(rng.standard_normal(n), 700, 2600) * 0.15 * c
+    s = _norm(s * fade(n, 0.3, 0.9))
+    return reverb(s * 0.6, 2.0, 0.35, 3500)
+
+def yelp(d=0.5):
+    n = int(SR * d); t = np.arange(n) / SR
+    f = 950 + 650 * np.exp(-t * 7)
+    src = sum(np.sin(2 * np.pi * k * np.cumsum(f) / SR) / k for k in range(1, 5))
+    s = _formant(src, [(1100, 500, 1.0), (2400, 800, 0.4)]) * env(n, 0.004, 0.14)
+    return _norm(s + hp(rng.standard_normal(n), 2500) * env(n, 0.002, 0.04) * 0.3, 0.85)
+
+def _yaprak(n, adet=6, yay=0.06):
+    out = np.zeros(n)
+    for _ in range(adet):
+        m = int(SR * rng.uniform(0.003, 0.012)); i = int(SR * rng.uniform(0, yay))
+        c = hp(rng.standard_normal(m), 2500) * env(m, 0.0003, 0.003)
+        out[i:i + m] += c[: max(0, min(m, n - i))] * rng.uniform(0.3, 1)
+    return out
+
+def adim(agir=1.0):
+    """Orman zemininde çizme: gümleme + toprak + yaprak çıtırtısı."""
+    n = int(SR * 0.3); t = np.arange(n) / SR
+    low = np.sin(2 * np.pi * np.cumsum(62 * (1 + 1.4 * np.exp(-t * 45))) / SR) * env(n, 0.002, 0.045)
+    dirt = bp(rng.standard_normal(n), 150, 1400) * env(n, 0.001, 0.035)
+    return low * 0.9 * agir + dirt * 0.55 + _yaprak(n) * 0.45
+
+def pati(agir=0.6):
+    n = int(SR * 0.2); t = np.arange(n) / SR
+    low = np.sin(2 * np.pi * np.cumsum(95 * (1 + np.exp(-t * 50))) / SR) * env(n, 0.002, 0.03)
+    tirnak = hp(rng.standard_normal(n), 3500) * env(n, 0.0005, 0.006)
+    return low * agir + bp(rng.standard_normal(n), 300, 2000) * env(n, 0.001, 0.025) * 0.4 + tirnak * 0.3 + _yaprak(n, 3, 0.03) * 0.3
+
+def adimlar(t0, t1, aralik, g, pan=0.0, agir=1.0):
+    t, k = t0, 0
+    while t < t1:
+        put(sfx, adim(agir * (1.0 if k % 2 else 0.85)), t + rng.uniform(-0.008, 0.008), g, pan); t += aralik; k += 1
+
+def dortnala_ses(t0, t1, dongu, g, pan=0.0, kay=0.0):
+    """Dörtnala: döngü başına 4 basış (arka-arka-ön-ön)."""
+    k = 0
+    while True:
+        b = t0 + (k - kay) * dongu
+        if b >= t1: break
+        for o, a in ((0.0, 1.0), (0.09, 0.8), (0.42, 0.9), (0.5, 0.7)):
+            if t0 <= b + o * dongu < t1: put(sfx, pati(0.7 * a), b + o * dongu, g * a, pan)
+        k += 1
+
+def yuruyus_pati(t0, t1, dongu, g, pan=0.0, agir=0.6):
+    t = t0
+    while t < t1:
+        put(sfx, pati(agir), t, g * rng.uniform(0.7, 1), pan); t += dongu / 4
+
+def metal_cinlama(f0=1350, d=2.4):
+    """Kılıç: uyumsuz kipler, birbirine yakın çiftler -> vuru (çınlama)."""
+    n = int(SR * d); t = np.arange(n) / SR
+    s = np.zeros(n)
+    for r, g, dk in ((1, 1, 2.2), (2.32, 0.7, 3.0), (4.25, 0.45, 4.5), (6.63, 0.3, 6), (9.38, 0.18, 8)):
+        for det in (0, 0.0035):
+            s += np.sin(2 * np.pi * f0 * r * (1 + det) * t + rng.uniform(0, 6)) * np.exp(-t * dk) * g
+    s += hp(rng.standard_normal(n), 4000) * np.exp(-t * 60) * 1.5
+    return _norm(s * np.minimum(t / 0.0005, 1), 0.9)
+
+def kesik_suzulme(d=0.35):
+    """Kılıç savrulması: yükselen sonra düşen bant (Doppler hissi)."""
+    n = int(SR * d); t = np.arange(n) / SR
+    x = rng.standard_normal(n); e = np.sin(np.pi * t / d) ** 3
+    lo, hi = bp(x, 300, 1200), bp(x, 1200, 5000)
+    m = np.clip(t / d * 1.6, 0, 1)
+    return _norm((lo * (1 - m) + hi * m * np.sin(np.pi * m)) * e, 0.9)
+
+def yaylilar(t0, t1, notalar, g=0.03, parlak=2200, atak=1.8):
+    """Yaylı grubu: nota başına 6 hafif kayık testere + gecikmeli vibrato."""
+    n = int((t1 - t0) * SR); t = np.arange(n) / SR
+    L = np.zeros(n); R = np.zeros(n)
+    for f in notalar:
+        for v in range(6):
+            det = rng.uniform(-0.006, 0.006)
+            vib = 1 + 0.004 * np.sin(2 * np.pi * rng.uniform(4.6, 5.8) * t + rng.uniform(0, 6))
+            ph = np.cumsum(f * (1 + det) * vib) / SR; s = 2 * (ph % 1) - 1
+            (L if v % 2 else R)[:] += s
+    sh = fade(n, atak, 1.5) * g / (len(notalar) * 3)
+    L = _formant(L, [(f, f * 0.8, 1) for f in (450, 1200)]) * 0.5 + lp(L, parlak) * 0.7
+    R = _formant(R, [(f, f * 0.8, 1) for f in (450, 1200)]) * 0.5 + lp(R, parlak) * 0.7
+    put(music, L * sh, t0, 1, -0.6); put(music, R * sh, t0, 1, 0.6)
+
+def koro(t0, t1, notalar, g=0.03):
+    """'Aah' korosu: titreşimli kaynak + ünlü formantları."""
+    n = int((t1 - t0) * SR); t = np.arange(n) / SR
+    s = np.zeros(n)
+    for f in notalar:
+        for v in range(4):
+            vib = 1 + 0.006 * np.sin(2 * np.pi * rng.uniform(4.8, 5.6) * t + rng.uniform(0, 6))
+            ph = np.cumsum(f * (1 + rng.uniform(-0.005, 0.005)) * vib) / SR
+            s += np.exp(-(ph % 1) / 0.12)
+    s = _formant(s - s.mean(), [(730, 160, 1.0), (1090, 200, 0.6), (2440, 300, 0.25), (3400, 400, 0.1)])
+    s = _norm(s) * fade(n, 2.0, 2.0) * g
+    s = reverb(s, 2.5, 0.4, 4000)
+    put(music, s, t0, 1, -0.25); put(music, s, t0 + 0.017, 0.9, 0.25)
+
+def taiko(t0, g=0.3, f=58):
+    n = int(SR * 1.2); t = np.arange(n) / SR
+    s = np.sin(2 * np.pi * np.cumsum(f * (1 + 0.5 * np.exp(-t * 18))) / SR) * np.exp(-t * 4.5)
+    s += lp(rng.standard_normal(n), 1200) * np.exp(-t * 40) * 0.5
+    put(music, np.tanh(s * 1.5), t0, g)
+
+def cello_ostinato(t0, t1, aralik, notalar, g=0.05):
+    t, k = t0, 0
+    while t < t1:
+        f = notalar[k % len(notalar)]; n = int(SR * aralik * 0.95); tt = np.arange(n) / SR
+        s = sum((2 * ((f * (1 + d) * tt) % 1) - 1) for d in (-0.004, 0, 0.004)) / 3
+        s = (lp(s, 1600) * np.exp(-tt * 12) + lp(s, 700) * (1 - np.exp(-tt * 12))) * env(n, 0.008, aralik * 0.6)
+        put(music, s, t, g * (1.25 if k % 4 == 0 else 1), -0.2); t += aralik; k += 1
+
+def ruzgar(t0, t1, g):
+    """Hamleli rüzgâr: bant ortası hamleyle kayar."""
+    n = int((t1 - t0) * SR)
+    hamle = np.clip(lp(rng.standard_normal(n), 0.4, 1) * 40 + 0.5, 0.15, 1.3)
+    x = rng.standard_normal(n)
+    s = bp(x, 150, 500) * (1.2 - hamle * 0.5) + bp(x, 500, 1800) * hamle * 0.8
+    s = s * hamle * fade(n, 1.5, 1.5)
+    put(sfx, s, t0, g, -0.4); put(sfx, np.roll(s, int(SR * 0.7)), t0, g * 0.9, 0.4)
+
+def baykus(t0, g=0.05, pan=-0.6):
+    for k, (o, d) in enumerate(((0, 0.35), (0.55, 0.18), (0.8, 0.6))):
+        n = int(SR * d); tt = np.arange(n) / SR
+        f = 380 * (1 - 0.06 * tt / d)
+        s = _formant(np.sin(2 * np.pi * np.cumsum(f) / SR) + 0.3 * np.sin(4 * np.pi * np.cumsum(f) / SR), [(400, 300, 1)])
+        put(sfx, reverb(s * fade(n, 0.06, 0.12), 1.8, 0.45, 2500), t0 + o, g, pan)
+
+def orman_ir(d=2.4, tohum=0):
+    r = np.random.default_rng(tohum); n = int(SR * d); t = np.arange(n) / SR
+    ir = r.standard_normal(n) * np.exp(-t * 6.9 / d)
+    ir = lp(ir, 2500) * 0.6 + lp(ir, 6000) * np.exp(-t * 12) * 0.4     # tiz hızlı sönsün
+    for _ in range(14):   # ağaç gövdelerinden erken yansımalar
+        i = int(SR * r.uniform(0.012, 0.12)); ir[i] += r.uniform(-1, 1) * 3 * np.exp(-i / SR * 8)
+    ir[: int(SR * 0.008)] = 0
+    return ir / np.sqrt((ir ** 2).sum())
+
 # ---- müzik
 drone(0.0, M["recap"], 36.7, 0.13, 300)                      # kanca: Kızıl Ay
 pulse_hits(0.0, M["hook_lunge"], 0.3, 0.26)
@@ -295,19 +470,24 @@ put(sfx, riser(UP0 + 2.4 - (M["upgrade"] + 1.0)), M["upgrade"] + 1.0, 0.35)
 put(sfx, glitch_snd(0.6), UP0 - 0.4, 0.3)
 crackle(UP0, UP0 + 2.4, 18, 0.25)                             # kâğıt parçaları
 put(sfx, impact(2.6, 55), UP0 + 2.45, 0.9); arpeggio(UP0 + 2.5, [523.3, 659.3, 784, 1046.5], 0.06, 0.3, 2.0)
-wind(M["forest"], M["run"], 0.07); wind(M["water"], M["end"], 0.05)
+ruzgar(M["forest"], M["run"], 0.09); ruzgar(M["run"], M["jump"], 0.05); ruzgar(M["water"], M["end"], 0.06)
 rustle(M["scent"] + 1.5, 0.5, 0.2)
 for k in range(6): put(sfx, growl(1.2 + 0.2 * k, 55 + 5 * k), M["pack"] + 0.15 * k + 0.2, 0.25, -0.8 + 0.3 * k)
 put(sfx, alarm(1.0), _C["S01b"][0], 0.07)
 for k in range(4): heartbeat(_C["S01b"][0] - 0.4 + k * 0.8, 0.8)
 put(sfx, whoosh(0.4), w0("K06", 0) - 0.1, 0.4)
-steps(M["run"], M["lunge"] + 0.6, 6.5, 0.2, 0.8)
+adimlar(M["run"], M["lunge"] + 0.1, 0.31, 0.32)
+for k, pn in enumerate((0.45, 0.65)): dortnala_ses(M["run"], M["lunge"], 0.46, 0.16, pn, -k * 0.37)
+dortnala_ses(M["lunge"], M["slash"] - 0.55, 0.42, 0.3, -0.6)
 put(sfx, growl(2.0, 60), M["run"] + 0.4, 0.5, 0.5); put(sfx, snarl(0.6), M["lunge"] + 0.1, 0.9, -0.4)
 put(sfx, whoosh(0.4), M["lunge"] + 0.3, 0.7)
-put(sfx, whoosh(0.3), M["slash"] - 0.12, 1.0); put(sfx, clink(2800), M["slash"], 0.9)
+put(sfx, kesik_suzulme(0.32), M["slash"] - 0.2, 0.9); put(sfx, metal_cinlama(1350, 2.4), M["slash"], 0.45)
+put(sfx, adim(1.4), M["slash"] - 0.1, 0.4)
 put(sfx, impact(1.5, 85), M["slash"] + 0.02, 1.0); put(sfx, yelp(0.6), M["slash"] + 0.1, 0.8, -0.3)
 arpeggio(M["slash"] + 0.2, [784, 1046.5, 1318.5], 0.06, 0.3, 1.2)
-steps(ce("K09") - 0.2, M["jump"] + 1.1, 6, 0.18, 0.8)
+adimlar(ce("K09") - 0.2, M["jump"], 0.3, 0.18)
+adimlar(M["jump"], M["jump"] + 1.27, 0.3, 0.3, -0.3)
+put(sfx, adim(1.6), M["jump"] + 1.27, 0.45, -0.1)
 put(sfx, whoosh(0.5), M["jump"] + 1.25, 0.8)
 SPL = M["jump"] + 1.85
 put(sfx, splash(1.4), SPL, 1.0); put(sfx, impact(1.2, 60), SPL, 0.4)
@@ -320,13 +500,46 @@ put(sfx, growl(1.6, 50), M["hide"] + 1.2, 0.35, 0.5)
 put(sfx, bell(392, 3.5), M["pendant"] + 0.4, 0.18)
 arpeggio(_C["S09"][0] - 0.05, [523.3, 659.3, 784], 0.09, 0.3)
 put(sfx, glitch_snd(0.5), w0("S10", 1) - 0.05, 0.3)
-steps(M["leave"] + 0.2, M["leave"] + 3.0, 2.5, 0.08, 0.6)
+yuruyus_pati(M["leave"] + 0.6, M["leave"] + 3.6, 1.1, 0.1, 0.5, 0.9)
 put(sfx, howl(3.0, 380, 560), M["leave"] + 1.0, 0.12, 0.6)
 put(sfx, impact(2.4, 40), M["look"] + 0.05, 0.8); put(sfx, growl(3.0, 46), M["look"] + 0.4, 0.45)
 put(sfx, bell(130.8, 4.0), _C["S11"][0] - 0.1, 0.35)
 put(sfx, impact(3.0, 38), M["end"] - 0.05, 1.0)
 
+# ---- v3 katmanları
+# müzik: yaylılar, koro, davul, çello
+yaylilar(M["forest"] + 0.5, M["pack"] + 0.5, [110, 164.8, 220, 261.6], 0.05, 1800, 3.0)
+yaylilar(M["pack"], M["run"], [103.8, 155.6, 207.7, 246.9], 0.06, 1400, 1.5)
+for k in range(int((M["think"] - M["pack"]) / 1.0)): taiko(M["pack"] + 0.5 + k * 1.0, 0.18, 52)
+cello_ostinato(M["run"], M["slash"] - 0.2, 0.155, [110, 110, 130.8, 110, 146.8, 110, 130.8, 164.8], 0.07)
+k = 0
+while M["run"] + k * 0.62 < M["slash"] - 0.3:
+    taiko(M["run"] + k * 0.62, 0.32 if k % 2 == 0 else 0.2, 58 if k % 2 == 0 else 72); k += 1
+taiko(M["slash"], 0.6, 46); taiko(M["slash"] + 0.31, 0.3, 52)
+yaylilar(M["slash"] + 0.4, M["jump"], [110, 138.6, 164.8, 220], 0.04, 2400, 0.8)
+taiko(M["alpha"] + 0.2, 0.55, 42)
+koro(M["alpha"] + 0.4, M["hide"] + 1.0, [146.8, 174.6, 220], 0.05)
+yaylilar(M["hide"], M["pendant"], [73.4, 110, 155.6], 0.05, 900, 1.0)
+yaylilar(M["pendant"] + 0.5, M["leave"] + 0.5, [246.9, 293.7, 370, 493.9], 0.03, 3000, 2.5)
+koro(M["look"] + 0.2, M["end"] + 2.0, [130.8, 155.6, 196], 0.06)
+for k in range(8): taiko(M["look"] + 0.05 + k * 0.45, 0.18 + 0.02 * k, 50)
+# ortam: gece orman sesleri
+crickets(M["forest"], M["pack"], 0.025); crickets(M["pendant"], M["look"], 0.018)
+baykus(M["forest"] + 1.8, 0.05, -0.6); baykus(M["pendant"] + 3.5, 0.035, 0.6)
+for k in range(5): rustle(M["forest"] + 1.0 + k * 1.4 + rng.uniform(0, 0.5), 0.4, 0.06)
+# kurtlar: sürü girişinde sinsi patiler, Kızıl Diş'in ağır adımları
+for k, pn in enumerate((-0.6, 0.6, -0.3, 0.3)): yuruyus_pati(M["pack"] + 0.3 * k, M["pack"] + 2.6, 1.1, 0.05, pn, 0.4)
+yuruyus_pati(M["alpha"], M["alpha"] + 2.4, 1.2, 0.14, 0.3, 1.0)
+put(sfx, growl(1.8, 52), M["pack"] + 2.8, 0.25, 0.2)
+
 # ---------------- mix ----------------
+# orman yankısı (send): orman sahnelerinde tam, Sistem/önceki bölümde az
+_t = np.arange(N) / SR
+_yk = 0.35 + 0.65 * np.clip((_t - M["forest"] + 0.5) / 1.0, 0, 1)
+for _buf, _w in ((sfx, 0.35), (music, 0.18)):
+    for ch in range(2):
+        _w_sig = fftconvolve(_buf[:, ch] * _yk, orman_ir(2.4, ch))[:N]
+        _buf[:, ch] += _w_sig * _w
 duck = lp(np.convolve(voice_mask, np.ones(int(0.25 * SR)) / int(0.25 * SR), mode="same"), 5)
 bg = music * (1 - 0.8 * duck)[:, None] + sfx * (1 - 0.7 * duck)[:, None]
 # dialogue first: while anyone speaks, the background is held at least 14 dB under the voice
