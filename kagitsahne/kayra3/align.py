@@ -7,43 +7,18 @@ import subprocess, math, re, json, os
 import numpy as np
 
 VOW = set("aeıioöuüAEIİOÖUÜ")
-SPOKEN = {
-    "S01": "Uyarı. Can kritik.",
-    "S02": "Önceki bölümde...",
-    "G01": "Ağabey... dinle beni. Gece şehir kapıları kapanır.",
-    "G02": "Al bunları. İki kırmızı iksir... Sakın kaybetme.",
-    "S03": "Kırmızı İksir, iki adet... envantere eklendi.",
-    "S04": "Görev bölgesi: Kara Orman. Bölgeden ayrılırsan görev başarısız sayılır.",
-    "K01": "Umay, bekle! Sen kimsin...?",
-    "K02": "Kara Orman... Oyunda burası kurt bölgesiydi.",
-    "K03": "Kurtlar tek gelmez. Sırtını ağaca ver, Kayra.",
-    "K04": "Tamam... sadece bir kurt. Seksen yedinci seviyedeyken bunları tek vuruşta...",
-    "K05": "Üç mü?! Sadece üç hasar mı?",
-    "K06": "Ah! Acıyor... Oyunda acı yoktu!",
-    "K07": "İksir... Umay'ın iksiri!",
-    "S05": "Can yenilendi.",
-    "K08": "Saldırmadan önce geri çekiliyor... Şimdi!",
-    "S06": "Kurt yenildi. Kırk tecrübe puanı.",
-    "S07": "Seviye atladın. Seviye: iki.",
-    "S08": "Eşya düştü: Paslı Kılıç.",
-    "K09": "İşte şimdi... oyun başladı.",
-    "S09": "Gece etkinliği başladı... Kızıl Ay.",
-    "S10": "Canavarların gücü... üç katına çıktı.",
-    "K10": "Bu ses...",
-    "K11": "Bir değil... onlarca.",
-}
-# lines whose take starts with a non-word sound (gasp, laugh, sigh, yawn, scoff, panting)
+from timeline import LINES
+SPOKEN = {k: v[1] for k, v in LINES.items()}
+# lines whose take starts with a non-word sound (gasp, sigh, breath)
 LEAD = set()
-# word timings verified by hand in the audio (laugh / panting overlap the first words)
+# word timings verified by hand on the profile (profil.py): fricative onsets, voiced blocks
 MANUAL = {
- "S03": [("Kırmızı",0.12,0.58),("İksir,",0.58,1.22),("iki",1.30,1.74),("adet...",1.74,2.22),("envantere",2.40,3.18),("eklendi.",3.18,3.58)],
- "G01": [("Ağabey...",0.50,1.15),("dinle",1.24,1.66),("beni.",2.04,2.56),("Gece",3.08,3.30),("şehir",3.32,3.58),("kapıları",3.60,4.04),("kapanır.",4.06,4.62)],
- "G02": [("Al",0.16,0.32),("bunları.",0.32,0.78),("İki",1.22,1.44),("kırmızı",1.44,1.88),("iksir...",1.88,2.40),("Sakın",2.72,3.08),("kaybetme.",3.08,3.78)],
- "K02": [("Kara",0.24,0.60),("Orman...",0.60,1.08),("Oyunda",1.22,1.96),("burası",1.96,2.55),("kurt",2.56,2.85),("bölgesiydi.",2.86,3.54)],
- "K03": [("Kurtlar",0.12,0.60),("tek",0.60,0.86),("gelmez.",0.86,1.44),("Sırtını",1.76,2.30),("ağaca",2.30,2.72),("ver,",2.72,2.94),("Kayra.",2.94,3.56)],
- "K04": [("Tamam...",0.10,0.40),("sadece",0.90,1.44),("bir",1.44,1.64),("kurt.",1.64,2.06),("Seksen",2.52,2.82),("yedinci",2.82,3.32),("seviyedeyken",3.32,3.88),("bunları",3.90,4.56),("tek",4.58,4.70),("vuruşta...",4.70,5.38)],
- "K09": [("İşte",1.10,1.37),("şimdi...",1.37,2.00),("oyun",2.63,2.99),("başladı.",2.99,3.52)],
- "K06": [("Ah!",0.12,0.66),("Acıyor...",1.45,2.45),("Oyunda",2.76,3.30),("acı",3.30,3.70),("yoktu!",3.72,4.12)],
+ "K03": [("Her",0.22,0.50),("şey...",0.50,0.97),("daha",1.46,1.95),("gerçek.",1.95,2.44)],
+ "K07": [("Az",0.12,0.31),("kaldı...",0.31,0.80),("az",1.10,1.27),("kaldı!",1.27,1.95)],
+ "K09": [("Paslı",0.14,0.50),("ama...",0.50,1.00),("iş",1.45,1.68),("görüyor.",1.70,2.30)],
+ "K13": [("Benim",0.18,0.59),("mi...?",0.59,0.85),("Bunu",1.25,1.56),("ilk",1.58,1.74),("kez",1.75,1.98),("görüyorum.",2.00,2.60)],
+ "K14": [("Gidiyorlar...",0.08,0.80)],
+ "S03": [("Gerçeklik",0.23,0.78),("seviyesi",0.78,1.51),("yükseltilsin",1.51,2.08),("mi?",2.10,2.45)],
 }
 # first-word starts measured on the fricative onset in the audio
 FIRST = {}
@@ -151,8 +126,11 @@ def build_all(voice_path):
     return res
 
 if __name__ == "__main__":
-    from timeline import voice_path
+    from timeline import voice_path, RECAP
     res = build_all(voice_path)
+    eski = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "kayra2", "render", "words.json")))
+    for r, b2 in RECAP.items():
+        res[r] = eski[b2[3:]]
     json.dump(res, open("render/words.json", "w"), ensure_ascii=False, indent=0)
     for i, ws in res.items():
         print(i, " ".join(f"{w}@{t0:.2f}" for w, t0, t1 in ws))
