@@ -445,16 +445,35 @@ def _yuz3(c, ifade="sakin", bak=(-0.5, 0.1), agiz="duz", kapali=False, ter=False
             cizgi(c, [(x0, y0), (x1, y1)], (150, 40, 40), 2.6, 0.85)
             cizgi(c, [(x0 + 1, y0 + 2), (x1 + 1, y1 + 2)], (220, 120, 110), 1.2, 0.5)
     if ter:
-        egri(c, [(40, -50), (46, -36), (40, -28), (34, -36)])
-        doldur(c, (180, 214, 240), (60, 90, 130), 1.4, 0.9)
+        egri(c, [(22, -22), (25, -14), (22, -10), (19, -14)])
+        doldur(c, (200, 220, 236), (120, 140, 160), 1.0, 0.55)
 
 
-SAC3 = [(-70, -36), (-82, -62), (-66, -100), (-34, -124), (4, -134), (44, -122), (76, -96), (94, -58),
-        (98, -10), (90, 40), (72, 70), (62, 24), (60, -6), (46, -36), (38, -6), (28, -44), (12, -22),
-        (4, -58), (-14, -30), (-24, -60), (-42, -36), (-50, -66)]
-
-
+# saç: tek parça silüet. Üst kenar yumuşak (Catmull-Rom), alt kenar yüze kıvrılan sivri uçlu perçem.
+SAC_UST = [(-60, -38), (-68, -66), (-62, -94), (-44, -112), (-20, -124), (4, -127), (22, -122), (40, -126),
+           (60, -114), (76, -98), (90, -86), (86, -70), (94, -44), (92, -14), (84, 12), (78, 26)]
+SAC_ALT = [((70, 4), -0.12), ((70, -8), 0.1), ((60, -26), 0.1), ((50, -20), 0.16), ((38, -48), -0.12),
+           ((22, -32), 0.16), ((8, -56), -0.12), ((-8, -28), 0.16), ((-20, -54), -0.12), ((-40, -20), 0.17),
+           ((-46, -50), -0.12), ((-68, -26), 0.16), ((-60, -38), -0.1)]
 SAC_KAY = (0.0, 0.0)
+
+
+def _bomb(c, p1, p2, b):
+    dx, dy = p2[0] - p1[0], p2[1] - p1[1]
+    q = ((p1[0] + p2[0]) / 2 - dy * b, (p1[1] + p2[1]) / 2 + dx * b)
+    c.curve_to(p1[0] + 2 / 3 * (q[0] - p1[0]), p1[1] + 2 / 3 * (q[1] - p1[1]),
+               p2[0] + 2 / 3 * (q[0] - p2[0]), p2[1] + 2 / 3 * (q[1] - p2[1]), p2[0], p2[1])
+
+
+def _sac_yol(c, kay):
+    ust = [kay(*q) for q in SAC_UST]
+    egri(c, ust, kapali=False)
+    p = ust[-1]
+    for q, b in SAC_ALT:
+        q = kay(*q)
+        _bomb(c, p, q, b)
+        p = q
+    c.close_path()
 
 
 def _sac3(c, tt=0.0, ruzgar=0.0):
@@ -463,27 +482,25 @@ def _sac3(c, tt=0.0, ruzgar=0.0):
 
     def kay(x, y):   # ikincil hareket: tepe ve arka uçlar en çok, alın kökü en az kayar
         w = min(1.2, max(0.0, (-y + x * 0.3) / 130.0))
-        return x + sx * w, y + sy * w * 0.6
-    pts = [kay(x + (sall * (1 + y / 120) if y < -60 else 0), y) for x, y in SAC3]
-    # dış kenar yumuşak (taraklı kenar kask gibi duruyordu); perçem uçları sivri kalır
-    bombe = [0.05, 0.04, 0.04, 0.03, 0.03, 0.03, 0.04, 0.04, 0.05, 0.04, -0.1, 0.08, 0.02, -0.1, 0.1, -0.1, 0.1,
-             -0.1, 0.1, -0.1, 0.1, -0.08]
-    kavisli(c, pts, bombe)
-    doldur(c, HAIR, (12, 8, 8), 1.6)
-    # birkaç büyük, kıvrık tutam: silüeti düzensizleştirir
-    for tut in ([(-40, -108), (-30, -134), (-6, -146), (-16, -126)],
-                [(40, -118), (72, -126), (96, -104), (74, -102)],
-                [(90, -40), (112, -24), (106, 4), (94, -8)],
-                [(46, -36), (60, -34), (56, -8), (48, -16)]):   # son: kulağın üstüne düşen favori
-        tut = [kay(x + sall * 0.6, y) for x, y in tut]
-        kavisli(c, tut, 0.2)
-        doldur(c, HAIR, None)
-    # kısa, tepeden dışa akan tel parıltıları
-    for p in [[kay(*q) for q in p] for p in [[(-40, -96), (-56, -76)], [(-16, -112), (-30, -96)], [(14, -116), (6, -98)], [(42, -108), (54, -88)],
-              [(70, -84), (82, -60)], [(84, -36), (88, -8)], [(78, 10), (80, 40)]]]:
-        cizgi(c, p, HAIR_L, 2.2, 0.4)
-    for p in [[(0, -70), (10, -44)], [(-30, -76), (-20, -50)], [(40, -70), (46, -36)], [(64, -60), (70, -20)]]:
-        cizgi(c, p, (10, 6, 6), 1.8, 0.6)
+        return x + sx * w + (sall * (1 + y / 120) if y < -60 else 0), y + sy * w * 0.6
+    kont = (16, 10, 10)
+    _sac_yol(c, kay)
+    doldur(c, HAIR, kont, 1.5)
+    c.save()
+    _sac_yol(c, kay)
+    c.clip()
+    # alt kısım hafif koyu (alın üstünde gölge), tepe yumuşak parlak hilal
+    for lw, a in ((26, 0.12), (14, 0.12)):
+        cizgi(c, [kay(-70, -40), kay(-20, -44), kay(30, -40), kay(70, -10)], (8, 5, 5), lw, a)
+    for lw, a in ((14, 0.10), (8, 0.15), (3.5, 0.22)):
+        cizgi(c, [kay(-52, -92), kay(-22, -112), kay(16, -116), kay(52, -104), kay(74, -84)], HAIR_L, lw, a)
+    # tutam ayrımları: girintiden tepeye doğru kıvrılan koyu çizgiler + yanlarında ince parlak tel
+    for (x, y), (x2, y2) in (((38, -48), (34, -104)), ((8, -56), (8, -112)), ((-20, -54), (-18, -106)),
+                             ((-46, -50), (-40, -98)), ((70, -8), (78, -64))):
+        mid = ((x + x2) / 2 + 6, (y + y2) / 2)
+        cizgi(c, [kay(x, y), kay(*mid), kay(x2, y2)], kont, 1.6, 0.55)
+        cizgi(c, [kay(x - 6, y + 4), kay(mid[0] - 6, mid[1]), kay(x2 - 4, y2 + 8)], HAIR_L, 1.4, 0.25)
+    c.restore()
 
 
 def _sac3_p(c, tt, P):
