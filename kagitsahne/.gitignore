@@ -1,0 +1,6 @@
+__pycache__/
+*.pyc
+*.tmp.mp4
+kayra*/out/
+kayra2/render/*.mp4
+kayra2/render/audio*.wav

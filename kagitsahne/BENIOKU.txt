@@ -1,0 +1,13 @@
+Kağıt Sahne – KAYRA proje klasörü (4 parça)
+
+Dört zip'in hepsini AYNI yere aç; hepsi "kagitsahne" klasörünün içine birleşir:
+  Parça 1: kod, PDF, CLAUDE.md, sesler, küçük çizimler
+  Parça 2: kasaba çizimleri
+  Parça 3: mezar/otobüs/oda çizimleri + Bölüm 1 sesi (audio.flac)
+  Parça 4: Bölüm 1 filigransız video (Bölüm 2'nin "Önceki bölümde" kısmı bunu kullanır)
+Sonra bir kez:  python3 kurulum.py
+
+kayra/   Bölüm 1 (ep5.py)        kayra2/  Bölüm 2 (ep2.py, audio_ep2.py, qa_ep2.py)
+CLAUDE.md  Claude Code'un her oturumda okuduğu kurallar
+Gerekenler: Python 3.11+, ffmpeg (rubberband filtresiyle), pip install pillow numpy scipy reportlab pypdf
+Adım adım üretim: "Kagit Sahne Uretim Kitabi.pdf", bölüm 11.
