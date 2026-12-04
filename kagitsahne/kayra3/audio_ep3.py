@@ -75,6 +75,9 @@ put(sfx, growl(2.0, 60), M["run"] + 0.4, 0.5, 0.5); put(sfx, snarl(0.6), M["lung
 put(sfx, whoosh(0.4), M["lunge"] + 0.3, 0.7)
 put(sfx, kesik_suzulme(0.32), M["slash"] - 0.2, 0.9); put(sfx, metal_cinlama(1350, 2.4), M["slash"], 0.45)
 put(sfx, adim(1.4), M["slash"] - 0.1, 0.4)
+t_on = M["run"] + 1.15                                           # yakından geçen kurt (sağdan sola)
+put(sfx, snarl(0.6), t_on + 0.25, 0.8, 0.6); put(sfx, whoosh(0.5), t_on + 0.35, 0.6, -0.2)
+dortnala_ses(t_on, t_on + 1.3, 0.4, 0.4, 0.2)
 put(sfx, whoosh(0.3), M["slash"] - 0.42, 0.35)                   # kılıcı başının üstüne kaldırış
 put(sfx, et_kesik(0.5), M["slash"], 0.85, -0.3)                   # bıçak kurda girer
 put(sfx, splash(0.5), M["slash"] + 0.05, 0.12, -0.4)              # kan sıçraması

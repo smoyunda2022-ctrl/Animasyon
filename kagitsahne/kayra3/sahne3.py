@@ -18,6 +18,7 @@ from ep3 import (W, H, FPS, M, C, cl, ramp, ease, lerp, fade_in_out, sw, wt0, pa
                  KIRMIZI, MAVI)
 import b3
 import kagit as K
+from kagit import egri, boru, cizgi, elips
 import hacim
 import atmos
 import kayra3 as K3
@@ -181,6 +182,9 @@ def s_suru(t, n):
 
 
 # ---------------------------------------------------------------- kaçış
+ON_KURT = 1.15      # koşu başlangıcından kaç sn sonra yakın kurt geçer
+
+
 def s_kosu(t, n):
     F = ep3.bg_kosu().copy()
     ortam(F, t)
@@ -198,11 +202,20 @@ def s_kosu(t, n):
     i = aktif(t, ["K07"])
     agiz = konus(i, t, "o", "dis") if i else "dis"
     faz = (t - M["run"]) / 0.62
+    on_kurt = None
+    t0 = M["run"] + ON_KURT
+    if t0 <= t < t0 + 1.3:          # bir kurt kameraya çok yakından, Kayra'nın önünden geçer
+        e = ramp(t, t0, t0 + 1.3)
+        on_kurt = (lerp(1600, -900, e ** 1.15), 1860, W3.dortnala((t - t0) / 0.4))
     P = K3.kosu(faz)
     kayra_ciz(F, 500, 1270, 1.02, P, "kararli", agiz, (-0.7, 0.1), False, ter=True, tt=t, hiz=-1300, nefes=0.93)
     x = ((t - M["run"]) * 1300 + 900) % 3200 - 400
     paste(F, govde_spr(90, 1), x, 0)
     paste(F, on_cimen(), (t * 900) % 120 - 60, 0)
+    if on_kurt:
+        kx, ky, KP = on_kurt
+        kurt_ciz(F, kx, ky, 1.5, KP, karanlik=0.3, tt=t, hiz_yok=True, zemin=False)
+        kurt_goz(F, kx, ky, 1.5, KP, False, 1.0, 26)
     yapraklar(F, t, 16, 5.0, 3)        # koşu rüzgârı: yapraklar hızla geriye akar
     on_ortam(F, t * 3)
     kul(F, t, 6, 40, (255, 120, 80), 60)
@@ -358,17 +371,59 @@ def s_kilic(t, n):
 SU_Y = 1090
 
 
+SU_YUKARI = 110   # yüz altyazı bandının (y~1150) üstünde kalsın
+SU_X = 440      # Kayra'nın sudaki yeri (kenardan uzak, yüzü ay ışığında)
+
+
+@functools.lru_cache(None)
+def kok2_spr():
+    """Kıyıdan suya kavis yapan, budaklı, kabuklu kökler (düz boru gibi değil); yüzü örtmez."""
+    import random
+    r = random.Random(13)
+    def f(c):
+        kokler = [  # noktalar: kıyıdan çıkar, kemerlenir, suya dalar
+            ([(-60, 1010), (60, 990), (170, 1010), (250, 1070), (300, 1150)], 52),
+            ([(-60, 1120), (40, 1110), (130, 1140), (190, 1200)], 40),
+            ([(-60, 1210), (60, 1220), (150, 1270)], 34),
+            ([(1140, 1130), (1010, 1110), (900, 1130), (840, 1180)], 30),
+        ]
+        for pts, w in kokler:
+            n = len(pts)
+            egri(c, boru(pts, [w * (1 - 0.55 * i / (n - 1)) for i in range(n)]))
+            c.set_source_rgba(*K.rgb((30, 16, 18)))
+            c.fill()
+            for k in range(4):     # kabuk çizgileri: kök boyunca
+                off = (k - 1.5) * w * 0.18
+                q = [(x, y + off * (1 - 0.5 * i / (n - 1))) for i, (x, y) in enumerate(pts[:-1])]
+                cizgi(c, q, (14, 6, 8), 2.2, 0.7)
+            for i in range(1, n - 1):   # budak ve sarkan kılcal kökler
+                x, y = pts[i]
+                elips(c, x + r.uniform(-8, 8), y - w * 0.15, w * 0.16, w * 0.1)
+                c.set_source_rgba(*K.rgb((16, 8, 10), 0.9)); c.fill()
+                for _ in range(2):
+                    x0 = x + r.uniform(-20, 20)
+                    L = r.uniform(30, 80)
+                    cizgi(c, [(x0, y + w * 0.3), (x0 + r.uniform(-8, 8), y + w * 0.3 + L * 0.5),
+                              (x0 + r.uniform(-12, 12), y + w * 0.3 + L)], (24, 12, 14), 2.4, 0.9)
+    k = K.ciz(f)
+    K.kenar_isigi(k, K.norm((0.6, -1)), 3, (255, 110, 90), 0.8)
+    k = K.doku(k, 71)
+    k = K.ustune(K.dusen_golge(k, 10, 6, 10, 0.5), k)
+    return ep3._kirp(k, 0, 0)
+
+
 def su_ust(F, t):
     paste(F, su_spr(), math.sin(t * 0.9) * 8, math.sin(t * 1.3) * 2)
     ay_yansimasi(F, t, AY_DERE[0])
-    paste(F, kok_spr(), 0, 0)
+    paste(F, kok2_spr(), 0, 0)
 
 
 def kayra_suda(F, t, y, ifade, agiz, kap, bak=(0.7, -0.2)):
     nef = math.sin(t * 2.0)
     P = K3.poz(None, govde=6 + nef, bas=-4, f_omuz=70 + nef * 4, f_dirsek=50, b_omuz=50, b_dirsek=60,
                el_f="gevsek", f_kalca=20, f_diz=40, b_kalca=-10, b_diz=30)
-    kayra_ciz(F, 330, y + math.sin(t * 1.6) * 4, 1.0, P, ifade, agiz, bak, kap, ter=True, tt=t, ay=AY_DERE, zemin=False,
+    kayra_ciz(F, SU_X, y - SU_YUKARI + math.sin(t * 1.6) * 4, 1.0, P, ifade, agiz, bak, kap, ter=True, tt=t, ay=AY_DERE, zemin=False,
+              nokta_isik=(AY_DERE[0], AY_DERE[1], (255, 196, 184), 0.55, 700),     # ay yüzünü yalar
               nefes=None if M["hide"] <= t < M["pendant"] else 2.4,  # "nefes bile alma": buhar durur
               isik=(206, 120, 110))
 
@@ -475,14 +530,14 @@ def s_kizildis(t, n):
     ekle(F, isik_spr(320, (200, 30, 24), 0.8, 1.6), x + 60, 760, 0.6)
     kurt_ciz(F, x, KD_Y, KD_S, P, yara=True, ay=AY_DERE, tt=t)
     kurt_goz(F, x, KD_Y, KD_S, P, False, 0.8 + 0.2 * math.sin(t * 6), 22)
-    ekle(F, gozler_spr(((380, 1000, 0.6, 1), (480, 1030, 0.6, -1)), guc=0.6), 0, 0, ramp(t, al + 0.8, al + 1.4))
+    ekle(F, gozler_spr(((610, 1010, 0.6, 1), (700, 1035, 0.6, -1)), guc=0.6), 0, 0, ramp(t, al + 0.8, al + 1.4))
     atmos.sis(F, t, 980, 1200, (130, 32, 40), 0.28, 12, 4, 120)
     i = aktif(t, ["K11", "K12"])
     if t < hd:
         yy = 1370
         agiz = konus(i, t, "o", "titrek") if i else "titrek"
     else:
-        yy = lerp(1370, 1460, ease(ramp(t, hd + 0.05, hd + 0.9)))
+        yy = lerp(1370, 1520, ease(ramp(t, hd + 0.05, hd + 0.9)))   # ağzı suyun altına dek dalar
         agiz = konus(i, t, "fisilti", "duz", "fisilti") if i else "duz"
     kap = goz_kirp(t, 5) and agiz in ("duz", "titrek")
     kayra_suda(F, t, yy, "korku", agiz, kap)
@@ -529,7 +584,7 @@ def s_final(t, n):
             kurt_goz(F, x, KD_Y, KD_S, P, False, 0.7, 22)
         atmos.sis(F, t, 980, 1200, (130, 32, 40), 0.28, 12, 4, 120)
         i = aktif(t, ["K14"])
-        yy = lerp(1460, 1390, ease(ramp(t, lv + 1.2, lv + 2.0)))
+        yy = lerp(1520, 1390, ease(ramp(t, lv + 1.2, lv + 2.0)))
         agiz = konus(i, t, "fisilti", "duz", "fisilti") if i else "duz"
         ifade = "korku" if t < lv + 1.4 else "sakin"
         kayra_suda(F, t, yy, ifade, agiz, goz_kirp(t, 6) and agiz == "duz")
