@@ -35,6 +35,16 @@ POZ = {
         arka_kol=[(150, 225), (206, 380), (236, 506)],
         el_on="yumruk", el_arka="gevsek", kilic=((-346, 200), (-640, 330)),
     ),
+    "kos": dict(  # koşu: kollar yumruk, öne-arkaya
+        on_kol=[(-166, 222), (-250, 330), (-306, 250)],
+        arka_kol=[(150, 225), (236, 350), (306, 316)],
+        el_on="yumruk", el_arka="yumruk",
+    ),
+    "kos2": dict(
+        on_kol=[(-166, 222), (-210, 380), (-150, 470)],
+        arka_kol=[(150, 225), (120, 380), (40, 420)],
+        el_on="yumruk", el_arka="yumruk",
+    ),
     "dinlen": dict(
         on_kol=[(-152, 222), (-178, 410), (-170, 580)],
         arka_kol=[(150, 225), (174, 410), (160, 570)],
@@ -281,12 +291,15 @@ KAS = {  # (yakın kaş, uzak kaş)
 GOZ_ACIK = {"sok": (32, 13), "korku": (31, 11), "kararli": (24, 13), "sakin": (28, 13)}
 
 
-def _yuz(c, ifade="sok", bak=(-0.6, 0.35), agiz="o", ter=True):
+def _yuz(c, ifade="sok", bak=(-0.6, 0.35), agiz="o", ter=True, kapali=False):
     ry, ir = GOZ_ACIK.get(ifade, (32, 13))
-    # gözler: yakın göz büyük, uzak göz kısalmış
-    _goz(c, -40, 10, 28, ry, bak, ir, ifade)
-    _goz(c, -112, 10, 14, ry * 0.9, bak, ir * 0.62, ifade)
-    if ifade == "kararli":  # kısık üst kapak
+    if kapali:  # göz kırpma: kapalı kapak çizgileri
+        for x, rx in ((-40, 28), (-112, 14)):
+            cizgi(c, [(x - rx, 8), (x, 16), (x + rx, 8)], OUT, 4.5)
+    else:
+        _goz(c, -40, 10, 28, ry, bak, ir, ifade)
+        _goz(c, -112, 10, 14, ry * 0.9, bak, ir * 0.62, ifade)
+    if ifade == "kararli" and not kapali:  # kısık üst kapak
         for x, rx in ((-40, 28), (-112, 14)):
             kavisli(c, [(x - rx - 3, 10 - ry - 6), (x + rx + 3, 10 - ry - 6), (x + rx + 3, 10 - ry * 0.45), (x - rx - 3, 10 - ry * 0.2)], 0.0)
             doldur(c, SKIN, None)
@@ -348,7 +361,8 @@ def _sac(c):
 
 
 # --------------------------------------------------------------- dışa açık
-def kayra_parcalar(ox, oy, s=1.0, poz="sok", bak=(-0.6, 0.35), agiz="o", ifade="sok", ter=True, ters=False):
+def kayra_parcalar(ox, oy, s=1.0, poz="sok", bak=(-0.6, 0.35), agiz="o", ifade="sok", ter=True, ters=False,
+                   kapali=False, w=K.W, h=K.H):
     """Arkadan öne parça katmanları: [(ad, katman, golge_mesafesi)]"""
     P = POZ[poz]
 
@@ -357,7 +371,7 @@ def kayra_parcalar(ox, oy, s=1.0, poz="sok", bak=(-0.6, 0.35), agiz="o", ifade="
             c.translate(ox, oy)
             c.scale(-s if ters else s, s)
             fn(c)
-        return K.ciz(f)
+        return K.ciz(f, w, h)
 
     return [
         ("arka_kol", L(lambda c: _kol(c, P["arka_kol"], P["el_arka"])), 0),
@@ -365,7 +379,7 @@ def kayra_parcalar(ox, oy, s=1.0, poz="sok", bak=(-0.6, 0.35), agiz="o", ifade="
         ("boyun", L(_boyun), 1),
         ("govde", L(_govde), 1),
         ("bas", L(_bas), 1),
-        ("yuz", L(lambda c: _yuz(c, ifade, bak, agiz, ter)), -1),   # -1: gölgelenmez
+        ("yuz", L(lambda c: _yuz(c, ifade, bak, agiz, ter, kapali)), -1),   # -1: gölgelenmez
         ("sac", L(_sac), 1),
         ("on_kol", L(lambda c: _kol(c, P["on_kol"], P["el_on"], bandaj=True, kilic=P.get("kilic"))), 1),
     ]

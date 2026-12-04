@@ -233,7 +233,10 @@ def doku(k, tohum=0, guc=1.0):
     rng = np.random.default_rng(tohum)
     ox, oy = rng.integers(0, 256, 2)
     h, w = k.shape[:2]
-    t = _doku_ana()[oy:oy + h, ox:ox + w]
+    ana = _doku_ana()
+    if h + oy > ana.shape[0] or w + ox > ana.shape[1]:
+        ana = np.tile(ana, (h // ana.shape[0] + 2, w // ana.shape[1] + 2))
+    t = ana[oy:oy + h, ox:ox + w]
     k[..., :3] *= 1 + (t[..., None] - 1) * guc
     return k
 

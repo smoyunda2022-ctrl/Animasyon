@@ -153,7 +153,7 @@ def _bas(c, poz, goz="sari"):
     cizgi(c, [(-290, -118), (-260, -126), (-232, -110)], KONTUR, 4.0)
 
 
-def kurt_parcalar(ox, oy, s=1.0, poz="dur", goz="sari", ters=False, yara=False):
+def kurt_parcalar(ox, oy, s=1.0, poz="dur", goz="sari", ters=False, yara=False, w=K.W, h=K.H):
     P = POZ[poz]
 
     def L(fn):
@@ -162,7 +162,7 @@ def kurt_parcalar(ox, oy, s=1.0, poz="dur", goz="sari", ters=False, yara=False):
             c.scale(-s if ters else s, s)
             c.rotate(P["govde"])
             fn(c)
-        return K.ciz(f)
+        return K.ciz(f, w, h)
 
     def bas(c):
         bx, by, br = P["bas"]

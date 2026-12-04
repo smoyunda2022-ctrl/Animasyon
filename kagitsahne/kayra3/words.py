@@ -1,11 +1,13 @@
 """Word timings (absolute) + helpers for captions and system text reveal."""
 import json, re
-from timeline import CUES, LINES
+import os
+from timeline import CUES, LINES, ALIAS
 
-_W = json.load(open("render/words.json"))
+_W = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "render", "words.json")))
 WORDS = {}
-for i, ws in _W.items():
-    if i in CUES:
+for i in CUES:
+    ws = _W.get(ALIAS.get(i, i))
+    if ws:
         s = CUES[i][0]
         WORDS[i] = [(w, s + a, s + b) for w, a, b in ws]
 

@@ -40,7 +40,7 @@ def fnt(p, s):
 def boya(parcalar, L, L2=None, ortam=(150, 120, 140), rim=(255, 120, 100), rim2=(255, 170, 90),
          cel_koyu=None, ten_ortam=(196, 160, 168), golge=(6, 4, 4, 0.45), cel_gen=24):
     """Parça listesini ışıkla boyayıp tek katmanda birleştirir."""
-    out = K.bos()
+    out = np.zeros_like(parcalar[0][1])
     for ad, k, g in parcalar:
         if g >= 0:
             koyu = (cel_koyu or {}).get(ad, (0.6, 0.56, 0.66))
@@ -651,12 +651,16 @@ def kare_kizildis():
     return im
 
 
-def kare_kolye():
-    """Yakın çekim: Kayra'nın eli sudan kolyeyi çıkarır."""
+@functools.lru_cache(None)
+def kolye_bg():
     t = dere_bg().copy()
     t = ndimage.gaussian_filter(t, (10, 10, 0))  # alan derinliği
     K.ustune(t, ndimage.gaussian_filter(su_katmani(1000), (6, 6, 0)))
+    return t
 
+
+@functools.lru_cache(None)
+def kolye_el():
     def el(c):
         # önkol + bandaj
         on = boru([(300, 2000), (380, 1700), (450, 1430)], [150, 136, 118])
@@ -712,6 +716,13 @@ def kare_kolye():
     K.tonla(k, (214, 170, 176))
     K.kenar_isigi(k, L, 4, (255, 130, 110), 0.9)
     K.doku(k, 80, 0.6)
+    return k
+
+
+def kare_kolye():
+    """Yakın çekim: Kayra'nın eli sudan kolyeyi çıkarır."""
+    t = kolye_bg().copy()
+    k = kolye_el()
     K.yapistir(t, k, (16, 10, 16, 0.5))
     K.ekle(t, K.isilti(560, 1330, 200, (160, 210, 255), 0.35, us=2))
     K.ekle(t, kul_parcacik(12, 26, (255, 150, 120)))
