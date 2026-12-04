@@ -75,6 +75,9 @@ put(sfx, growl(2.0, 60), M["run"] + 0.4, 0.5, 0.5); put(sfx, snarl(0.6), M["lung
 put(sfx, whoosh(0.4), M["lunge"] + 0.3, 0.7)
 put(sfx, kesik_suzulme(0.32), M["slash"] - 0.2, 0.9); put(sfx, metal_cinlama(1350, 2.4), M["slash"], 0.45)
 put(sfx, adim(1.4), M["slash"] - 0.1, 0.4)
+put(sfx, whoosh(0.3), M["slash"] - 0.42, 0.35)                   # kılıcı başının üstüne kaldırış
+put(sfx, et_kesik(0.5), M["slash"], 0.85, -0.3)                   # bıçak kurda girer
+put(sfx, splash(0.5), M["slash"] + 0.05, 0.12, -0.4)              # kan sıçraması
 put(sfx, impact(1.5, 85), M["slash"] + 0.02, 1.0); put(sfx, yelp(0.6), M["slash"] + 0.1, 0.8, -0.3)
 arpeggio(M["slash"] + 0.2, [784, 1046.5, 1318.5], 0.06, 0.3, 1.2)
 adimlar(ce("K09") - 0.2, M["jump"], 0.3, 0.18)

@@ -47,10 +47,15 @@ POZ3 = {
                 f_diz=6, b_diz=8, el_f="acik_yukari", dy=6),
     "korku": dict(govde=8, boyun=6, bas=4, f_omuz=34, f_dirsek=118, b_omuz=20, b_dirsek=96, f_kalca=10,
                   f_diz=22, b_kalca=-10, b_diz=20, el_f="yumruk", el_b="yumruk", dy=26),
-    "kilic": dict(govde=10, boyun=-4, bas=-4, f_omuz=96, f_dirsek=14, b_omuz=-34, b_dirsek=30, f_kalca=26,
-                  f_diz=30, b_kalca=-26, b_diz=10, el_f="yumruk", el_b="gevsek", kilic=104, dy=34),
-    "kilic_hazir": dict(govde=4, f_omuz=40, f_dirsek=40, b_omuz=-10, b_dirsek=20, f_kalca=14, f_diz=18,
-                        b_kalca=-16, b_diz=12, el_f="yumruk", kilic=150, dy=18),
+    # kılıç: iki elle kavranır (iki_el=1 -> arka kol IK ile kabzaya uzanır). kilic = önkola göre bıçak açısı.
+    "kilic_hazir": dict(govde=6, boyun=-2, f_omuz=28, f_dirsek=34, b_omuz=10, b_dirsek=40, f_kalca=22, f_diz=26,
+                        b_kalca=-24, b_diz=14, el_f="yumruk", el_b="yumruk", kilic=78, iki_el=1, dy=24),
+    "kilic_kaldir": dict(govde=-6, boyun=-4, bas=-6, f_omuz=158, f_dirsek=26, b_omuz=120, b_dirsek=40, f_kalca=16,
+                         f_diz=20, b_kalca=-22, b_diz=10, el_f="yumruk", el_b="yumruk", kilic=40, iki_el=1, dy=14),
+    "kilic": dict(govde=20, boyun=-8, bas=-6, f_omuz=44, f_dirsek=6, b_omuz=30, b_dirsek=20, f_kalca=36, f_diz=44,
+                  b_kalca=-36, b_diz=8, el_f="yumruk", el_b="yumruk", kilic=12, iki_el=1, dy=48),
+    "kilic_bak": dict(govde=2, boyun=-2, bas=-8, f_omuz=48, f_dirsek=74, b_omuz=-6, b_dirsek=14, f_kalca=14,
+                      f_diz=16, b_kalca=-16, b_diz=10, el_f="yumruk", el_b="gevsek", kilic=52, iki_el=0, dy=18),
     "egil": dict(govde=34, boyun=10, bas=10, f_omuz=30, f_dirsek=20, b_omuz=10, b_dirsek=30, f_kalca=40,
                  f_diz=70, b_kalca=-6, b_diz=60, dy=90),
 }
@@ -142,7 +147,42 @@ def iskelet(P):
         t2 = t1 - P[f"{t}_diz"]
         j[f"topuk_{t}"] = _ekle(j[f"diz_{t}"], _yon(t2), BALDIR)
         j[f"bacak_aci_{t}"] = (t1, t2)
+    w = float(P.get("iki_el") or 0) if P.get("kilic") is not None else 0.0
+    if w > 0:
+        a2f = j["kol_aci_f"][1]
+        ka = a2f + P["kilic"]
+        hedef = _ekle(_ekle(j["bilek_f"], _yon(a2f), 14), _yon(ka), -KABZA_EL)
+        A1, A2 = _ik(j["omuz_b"], hedef)
+        a1, a2 = j["kol_aci_b"]
+        a1, a2 = a1 + _fark(a1, A1) * w, a2 + _fark(a2, A2) * w
+        j["dirsek_b"] = _ekle(j["omuz_b"], _yon(a1), UST_KOL)
+        j["bilek_b"] = _ekle(j["dirsek_b"], _yon(a2), ON_KOL)
+        j["kol_aci_b"] = (a1, a2)
     return j
+
+
+KABZA_EL = 62   # iki elli kavrayışta arka elin ön elden uzaklığı (kabza boyunca)
+
+
+def _fark(a, b):
+    return (b - a + 180) % 360 - 180
+
+
+def _ik(o, h):
+    """İki kemikli ters kinematik: omuzdan hedefe; dirsek aşağı/dışa kırılır. Açılar _yon sisteminde."""
+    dx, dy = h[0] - o[0], h[1] - o[1]
+    d = min(math.hypot(dx, dy), UST_KOL + ON_KOL - 1)
+    d = max(d, abs(UST_KOL - ON_KOL) + 1)
+    taban = math.degrees(math.atan2(-dx, dy))
+    ic = math.degrees(math.acos((UST_KOL ** 2 + d ** 2 - ON_KOL ** 2) / (2 * UST_KOL * d)))
+    en_iyi = None
+    for sg in (1, -1):
+        a1 = taban + sg * ic
+        e = _ekle(o, _yon(a1), UST_KOL)
+        a2 = math.degrees(math.atan2(-(o[0] + dx * 1 - e[0]), (o[1] + dy - e[1])))
+        if en_iyi is None or e[1] > en_iyi[2][1] + 1e-6:
+            en_iyi = (a1, a2, e)
+    return en_iyi[0], en_iyi[1]
 
 
 # ------------------------------------------------------------ çizim parçaları
@@ -220,7 +260,11 @@ def _kol(c, j, P, t, uzak, bandaj=False):
     doldur(c, TUNIC_D if uzak else TUNIC, OUT, 1.8)
     if P.get("kilic") is not None and t == "f":
         ka = a2 + P["kilic"]
-        K2.kilic_ciz(c, _ekle(b, _yon(a2), 14), _ekle(b, _yon(ka), 430))
+        k0, k1 = _ekle(b, _yon(a2), 14), _ekle(b, _yon(ka), 430)
+        K2.kilic_ciz(c, k0, k1, kabza=110 if (P.get("iki_el") or 0) > 0.3 else 40)
+        kan = P.get("kilic_kan") or 0
+        if kan > 0:
+            _kilic_kan(c, k0, k1, kan)
     c.save()
     c.translate(*b)
     c.rotate(math.radians(-a2))
@@ -230,6 +274,23 @@ def _kol(c, j, P, t, uzak, bandaj=False):
         c.rotate(math.pi)
     K2._el(c, (0, 8), (0, 1), tip)
     c.restore()
+
+
+def _kilic_kan(c, a, b, g):
+    """Kesişten sonra bıçakta kan: uca doğru kalınlaşan koyu şerit + damla."""
+    d = K.norm((b[0] - a[0], b[1] - a[1]))
+    n = (-d[1], d[0])
+    L = math.hypot(b[0] - a[0], b[1] - a[1])
+    P = lambda t, w: (a[0] + d[0] * t + n[0] * w, a[1] + d[1] * t + n[1] * w)
+    kavisli(c, [P(L * 0.42, -6), P(L * 0.7, -9), P(L - 30, -8), P(L - 4, 0), P(L - 30, 7), P(L * 0.62, 6),
+                P(L * 0.5, 3)], 0.12)
+    c.set_source_rgba(*K.rgb((118, 10, 16), 0.88 * g))
+    c.fill()
+    for t0, w0, r in ((0.55, -9, 5), (0.74, 9, 4), (0.86, -10, 6)):
+        elips(c, *P(L * t0, w0), r, r * 1.5)
+        c.set_source_rgba(*K.rgb((104, 8, 14), 0.9 * g))
+        c.fill()
+    cizgi(c, [P(L * 0.5, -2), P(L - 34, -3)], (220, 90, 90), 1.6, 0.5 * g, False)   # ıslak parlama
 
 
 def _govde(c, j, P, tt):
@@ -554,8 +615,10 @@ def kayra3_parcalar(ox, oy, s=1.0, P=None, ifade="sakin", agiz="duz", bak=(-0.5,
         return g
 
     R = lambda r: max(4, r * s)
+    iki = (P.get("iki_el") or 0) > 0.5 and P.get("kilic") is not None
+    arka_kol = ("arka_kol", L(lambda c: _kol(c, j, P, "b", True)), 0 if not iki else 1, R(16))
     return [
-        ("arka_kol", L(lambda c: _kol(c, j, P, "b", True)), 0, R(16)),
+        *([] if iki else [arka_kol]),
         ("arka_bacak", L(lambda c: _bacak(c, j, P, "b", True)), 0, R(22)),
         ("on_bacak", L(lambda c: _bacak(c, j, P, "f", False)), 1, R(22)),
         ("govde", L(lambda c: _govde(c, j, P, tt)), 1, R(40)),
@@ -563,5 +626,6 @@ def kayra3_parcalar(ox, oy, s=1.0, P=None, ifade="sakin", agiz="duz", bak=(-0.5,
         ("bas", L(bas(lambda c: (_bas3(c), _yuz3(c, ifade, bak, agiz, kapali, ter, tt, P.get("yaralar", ()))))),
          1, R(44)),
         ("sac", L(bas(lambda c: _sac3_p(c, tt, P))), 1, R(20)),
+        *([arka_kol] if iki else []),   # iki elle kavrarken uzak kol göğsün önünden kabzaya uzanır
         ("on_kol", L(lambda c: _kol(c, j, P, "f", False, bandaj=True)), 1, R(16)),
     ]

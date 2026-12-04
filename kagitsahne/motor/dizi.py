@@ -536,6 +536,57 @@ def kilic_parilti(F, t, x, y, s, P, ters=False, a=1.0, renk=(255, 206, 196)):
         _leke(F, px, py, 2.5 * s, 34 * s, (255, 236, 228), 0.5 * g)
 
 
+def kan_sicrat(F, t, t0, x, y, yon=(-1.0, -0.3), adet=70, guc=1.0, tohum=3, yer=None):
+    """Kesik anında kan: hızla saçılan damlalar (yerçekimiyle düşer, hıza göre uzar) + kısa kızıl buğu.
+    yon: ana saçılma yönü (birim olması gerekmez). yer: damlaların yere düştüğü y (orada kalıp söner)."""
+    tau0 = t - t0
+    if tau0 < 0 or tau0 > 1.6:
+        return
+    if tau0 < 0.35:   # buğu
+        _leke(F, x, y, 40 + tau0 * 160, 30 + tau0 * 110, (120, 8, 14), 0.5 * guc * (1 - tau0 / 0.35), ekle=False)
+    rng = np.random.default_rng(tohum)
+    yl = math.hypot(*yon) or 1.0
+    ana = math.atan2(yon[1] / yl, yon[0] / yl)
+    gy = 2600.0
+    def ciz(c):
+        c.set_line_cap(K.cairo.LINE_CAP_ROUND)
+        for i in range(adet):
+            aci = ana + rng.normal(0, 0.45)
+            hz = rng.uniform(500, 1500) * guc
+            r = rng.uniform(2.5, 9.0) * (1.3 if i < adet // 6 else 1.0)
+            gec = rng.uniform(0, 0.05)
+            omur = rng.uniform(0.6, 1.3)
+            tau = tau0 - gec
+            if tau <= 0 or tau > omur + 0.4:
+                continue
+            vx, vy = math.cos(aci) * hz, math.sin(aci) * hz
+            px, py = x + vx * tau, y + vy * tau + 0.5 * gy * tau * tau
+            vyn = vy + gy * tau
+            a = 1.0 if tau < omur else max(0.0, 1 - (tau - omur) / 0.4)
+            if yer is not None and py > yer:      # yere değdi: küçük leke olarak kalır
+                tc = (-vy + math.sqrt(max(0.0, vy * vy + 2 * gy * (yer - y)))) / gy
+                lx = x + vx * tc
+                c.save(); c.translate(lx, yer); c.scale(1, 0.35)
+                c.arc(0, 0, r * 1.6, 0, 2 * math.pi); c.restore()
+                c.set_source_rgba(90 / 255, 6 / 255, 10 / 255, 0.8 * a)
+                c.fill()
+                continue
+            sp = math.hypot(vx, vyn)
+            iz = min(70.0, sp * 0.022)
+            ux, uy = vx / sp, vyn / sp
+            c.move_to(px - ux * iz, py - uy * iz)
+            c.line_to(px, py)
+            c.set_source_rgba(112 / 255, 8 / 255, 14 / 255, 0.95 * a)
+            c.set_line_width(r * 2 * min(1.0, 0.45 + 0.55 * (1 - tau / (omur + 0.4))))
+            c.stroke()
+            if r > 6:     # büyük damlada ıslak parlama
+                c.arc(px - ux * 2 - 1.5, py - uy * 2 - 1.5, r * 0.35, 0, 2 * math.pi)
+                c.set_source_rgba(1, 0.55, 0.55, 0.45 * a)
+                c.fill()
+    k = K.ciz(ciz)
+    paste(F, (k, 0, 0), 0, 0)
+
+
 def nefes_buhari(F, t, x, y, s, P, ters=False, ritim=3.0, a=1.0, renk=(214, 186, 190)):
     """Soğuk gecede ağızdan çıkan buhar: her nefes verişte büyüyüp yükselen, sönen bulut."""
     mx, my = K3.nokta(x, y, s, P, "agiz", ters)

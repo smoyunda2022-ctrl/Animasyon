@@ -345,6 +345,15 @@ def metal_cinlama(f0=1350, d=2.4):
     s += hp(rng.standard_normal(n), 4000) * np.exp(-t * 60) * 1.5
     return _norm(s * np.minimum(t / 0.0005, 1), 0.9)
 
+def et_kesik(d=0.5):
+    """Kılıcın ete girişi: kısa ıslak yırtılma + boğuk darbe + sızma."""
+    n = int(SR * d); t = np.arange(n) / SR
+    yirt = bp(rng.standard_normal(n), 1400, 6500) * np.exp(-t * 26) * (1 + 0.6 * np.sin(2 * np.pi * 70 * t))
+    boguk = np.sin(2 * np.pi * np.cumsum(90 * np.exp(-t * 8) + 40) / SR) * np.exp(-t * 14)
+    islak = bp(rng.standard_normal(n), 300, 1800) * np.exp(-t * 9) * (0.5 + 0.5 * np.sin(2 * np.pi * 23 * t) ** 2)
+    return np.tanh((yirt * 0.9 + boguk * 0.8 + islak * 0.5) * 1.5) * np.minimum(t / 0.002, 1)
+
+
 def kesik_suzulme(d=0.35):
     """Kılıç savrulması: yükselen sonra düşen bant (Doppler hissi)."""
     n = int(SR * d); t = np.arange(n) / SR

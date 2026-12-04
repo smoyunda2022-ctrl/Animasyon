@@ -96,7 +96,7 @@ def _el(c, bilek, yon, tip, sol=True):
         doldur(c, SKIN, lw=2.0)
 
 
-def kilic_ciz(c, a, b):
+def kilic_ciz(c, a, b, kabza=40):
     """Paslı kılıç: a = kabza (el), b = uç."""
     d = K.norm((b[0] - a[0], b[1] - a[1]))
     n = (-d[1], d[0])
@@ -112,8 +112,12 @@ def kilic_ciz(c, a, b):
             c.fill()
     egri(c, [P(30, -46), P(44, -46), P(44, 46), P(30, 46)])
     doldur(c, (96, 76, 56), (30, 26, 26), 2.2)
-    egri(c, K.boru([P(-40, 0), P(30, 0)], [20, 20]))
+    egri(c, K.boru([P(-kabza, 0), P(30, 0)], [20, 20]))
     doldur(c, (70, 48, 34), (30, 26, 26), 2.0)
+    for t0 in range(-kabza + 14, 26, 16):    # deri sargı
+        cizgi(c, [P(t0, -10), P(t0 + 8, 10)], (44, 30, 22), 2.0, 0.7, False)
+    daire(c, *P(-kabza - 6, 0), 13)          # topuz
+    doldur(c, (96, 76, 56), (30, 26, 26), 2.0)
 
 
 def _kol(c, pts, el_tip, bandaj=False, kilic=None):

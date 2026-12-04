@@ -23,7 +23,7 @@ import atmos
 import kayra3 as K3
 import kurt3 as W3
 import dizi
-from dizi import (yapraklar, kurt_silueti, boya3, isik3, yay, yer_golgesi, kayra_ciz, kurt_ciz, kurt_goz, ortam, on_ortam, zemin_dokusu,
+from dizi import (kan_sicrat, yapraklar, kurt_silueti, boya3, isik3, yay, yer_golgesi, kayra_ciz, kurt_ciz, kurt_goz, ortam, on_ortam, zemin_dokusu,
                   orman_pus, odak, ay_yansimasi, konus, ui)
 
 # ortak motor (../motor/dizi.py): sinematik kamera yeni dünyada, saat ormana girişten geri sayar
@@ -213,46 +213,124 @@ def s_kosu(t, n):
 
 
 # ---------------------------------------------------------------- kılıç
+KX, KY, KS = 850, 1330, 1.1       # Kayra'nın kılıç sahnesindeki yeri
+KURT_DX = 90                      # kurdun atılırken son kaydığı mesafe (bıçakla buluşsun)
+
+
+def kayra_kilic(te):
+    """Kılıç koreografisi (sahne zamanı te): hazırla -> başın üstüne kaldır -> iki elle aşağı-ileri kes ->
+    takip -> kılıca bak."""
+    sl, lg = M["slash"], M["lunge"]
+    nef = math.sin(te * 2.6)
+    if te < sl - 0.42:
+        P = K3.karis(K3.poz("korku"), K3.poz("kilic_hazir"), ease(ramp(te, lg, lg + 0.45)))
+    elif te < sl - 0.14:
+        P = K3.karis(K3.poz("kilic_hazir"), K3.poz("kilic_kaldir"), ease(ramp(te, sl - 0.42, sl - 0.16)))
+    elif te < sl + 0.03:
+        P = K3.karis(K3.poz("kilic_kaldir"), K3.poz("kilic"), ramp(te, sl - 0.14, sl + 0.03) ** 1.5)
+    elif te < C["K09"][0] - 0.4:
+        P = K3.poz("kilic", govde=20 - 3 * ease(ramp(te, sl + 0.03, sl + 0.6)) + nef * 0.6)
+    else:
+        P = K3.karis(K3.poz("kilic"), K3.poz("kilic_bak", govde=2 + nef), ease(ramp(te, C["K09"][0] - 0.4, C["K09"][0] + 0.3)))
+    P["kilic_kan"] = ramp(te, sl - 0.02, sl + 0.05)
+    return P
+
+
+def kesik_izi(F, te):
+    """Bıçağın son ~0.1 sn'de taradığı alan: sıcak beyaz, sönen yelpaze (gerçek hareket izi)."""
+    sl = M["slash"]
+    if not sl - 0.14 <= te < sl + 0.14:
+        return
+    fade = 1 - ramp(te, sl + 0.02, sl + 0.14)
+    orn = []
+    for k in range(7):
+        tk = max(sl - 0.14, te - k * 0.01)
+        P = kayra_kilic(tk)
+        hx, hy = K3.nokta(KX, KY, KS, P, "kilic_kabza")
+        ux, uy = K3.nokta(KX, KY, KS, P, "kilic_uc")
+        orn.append(((hx + (ux - hx) * 0.55, hy + (uy - hy) * 0.55), (ux, uy)))
+
+    def ciz(c):
+        for k in range(len(orn) - 1):
+            (m0, u0), (m1, u1) = orn[k], orn[k + 1]
+            c.move_to(*m0); c.line_to(*u0); c.line_to(*u1); c.line_to(*m1); c.close_path()
+            c.set_source_rgba(1, 0.9, 0.82, 0.22 * (1 - k / 6) ** 1.5 * fade)
+            c.fill()
+    paste(F, (K.ciz(ciz), 0, 0), 0, 0)
+
+
+def _vurus_noktasi():
+    P = kayra_kilic(M["slash"])
+    hx, hy = K3.nokta(KX, KY, KS, P, "kilic_kabza")
+    ux, uy = K3.nokta(KX, KY, KS, P, "kilic_uc")
+    return hx + (ux - hx) * 0.5, hy + (uy - hy) * 0.5
+
+
+def kurt_yarasi(F, te, x, y, a):
+    """Kurdun omzunda kılıcın açtığı kesik: kurtla birlikte savrulur, kan sızar."""
+    sl = M["slash"]
+    vx, vy = _vurus_noktasi()
+    ox, oy = vx - (40 + KURT_DX), vy - (1420 - 190)      # vuruş anında kurda göre konum
+    cx, cy = x + ox, y + oy
+    g = a * ramp(te, sl, sl + 0.04)
+
+    def ciz(c):
+        c.set_line_cap(K.cairo.LINE_CAP_ROUND)
+        c.move_to(cx - 46, cy - 22); c.curve_to(cx - 15, cy - 8, cx + 10, cy + 4, cx + 44, cy + 26)
+        c.set_source_rgba(0.42, 0.02, 0.05, 0.95 * g); c.set_line_width(13); c.stroke()
+        c.move_to(cx - 40, cy - 20); c.curve_to(cx - 12, cy - 8, cx + 10, cy + 3, cx + 38, cy + 20)
+        c.set_source_rgba(0.85, 0.18, 0.2, 0.8 * g); c.set_line_width(3.5); c.stroke()
+        for k, (dx, L) in enumerate(((-24, 34), (-2, 50), (20, 30))):   # sızan kan
+            u = min(1.0, (te - sl) / 0.5)
+            c.move_to(cx + dx, cy - 10 + dx * 0.5); c.line_to(cx + dx + 2, cy - 10 + dx * 0.5 + L * u)
+            c.set_source_rgba(0.45, 0.03, 0.06, 0.9 * g); c.set_line_width(6 - k); c.stroke()
+    paste(F, (K.ciz(ciz), 0, 0), 0, 0)
+
+
 def s_kilic(t, n):
     F = odak(2.0).copy()
     ortam(F, t)
     ekle(F, gozler_spr(((120, 1230, 0.7, 1), (960, 1250, 0.8, 0))), 0, 0)
     sl, lg = M["slash"], M["lunge"]
-    # kurt: soldan dörtnala gelir, atılır, kılıçla savrulur
-    if t < sl + 0.1:
-        e1 = ramp(t, lg, sl - 0.55)
-        e1 = 1 - (1 - e1) ** 2          # hızla görünür olur, sonra atılmaya hazırlanır
-        x = lerp(-640, 40, e1) + lerp(0, 90, ramp(t, sl - 0.55, sl))
-        y = 1420 - 160 * math.sin(math.pi * ramp(t, sl - 0.55, sl + 0.25)) * (t > sl - 0.55)
-        P = W3.dortnala(t / 0.42) if t < sl - 0.55 else W3.poz("atil")
+    # vuruş anı: kısa duraklama (hit-stop) sonra yetişir; ses/altyazı gerçek zamanda kalır
+    te = sl + 0.24 * ((t - sl) / 0.24) ** 2 if sl <= t < sl + 0.24 else t
+    # kurt: soldan dörtnala gelir, atılır, kılıç onu havada keser ve geri savurur
+    if te < sl + 0.02:
+        e1 = ramp(te, lg, sl - 0.55)
+        e1 = 1 - (1 - e1) ** 2
+        x = lerp(-640, 40, e1) + lerp(0, KURT_DX, ramp(te, sl - 0.55, sl))
+        y = 1420 - 190 * math.sin(math.pi * 0.5 * ramp(te, sl - 0.55, sl)) * (te > sl - 0.55)
+        P = W3.dortnala(te / 0.42) if te < sl - 0.55 else W3.poz("atil")
         a = 1.0
     else:
-        e = ease(ramp(t, sl + 0.1, sl + 0.8))
-        x, y = lerp(110, -520, e), 1260 - 140 * math.sin(math.pi * e * 0.6)
-        P = W3.poz("atil", govde=lerp(-10, 40, e), cene=1.0)
-        a = 1 - ramp(t, sl + 0.5, sl + 0.85)
-    kurt_ciz(F, x, y, 1.0, P, ters=True, a=a, golge=(14, 10, 12, 0.5), tt=t,
-             zemin=None if t < sl - 0.55 else False)
+        e = ease(ramp(te, sl + 0.02, sl + 0.8))
+        x, y = lerp(40 + KURT_DX, -560, e), 1230 - 120 * math.sin(math.pi * e * 0.6) + 260 * e * e
+        P = W3.poz("atil", govde=lerp(-10, 50, e), cene=1.0)
+        a = 1 - ramp(te, sl + 0.45, sl + 0.8)
+    kurt_ciz(F, x, y, 1.0, P, ters=True, a=a, golge=(14, 10, 12, 0.5), tt=te,
+             zemin=None if te < sl - 0.55 else False)
     if a > 0.3:
         kurt_goz(F, x, y, 1.0, P, True, 0.8 * a, 20)
+    if te >= sl and a > 0:
+        kurt_yarasi(F, te, x, y, a)
     # Kayra
     i = aktif(t, ["K08", "K09"])
-    nef = math.sin(t * 2.6)
-    if t < sl - 0.12:
-        P = K3.karis(K3.poz("korku"), K3.poz("kilic_hazir"), ease(ramp(t, lg, lg + 0.5)))
+    P = kayra_kilic(te)
+    if te < sl - 0.14:
         ifade, agiz = "kararli", (konus(i, t, "bagir", "dis") if i else "dis")
-    elif t < C["K09"][0] - 0.4:
-        P = K3.karis(K3.poz("kilic_hazir"), K3.poz("kilic"), ease(ramp(t, sl - 0.12, sl + 0.02)))
+    elif te < C["K09"][0] - 0.4:
         ifade, agiz = "kararli", "dis"
     else:
-        P = K3.karis(K3.poz("kilic"), K3.poz("kilic_hazir", kilic=170, govde=2 + nef), ease(ramp(t, C["K09"][0] - 0.4, C["K09"][0] + 0.3)))
         ifade, agiz = "sakin", (konus(i, t, "o", "duz") if i else "duz")
     kap = goz_kirp(t, 3) and agiz == "duz"
-    kayra_ciz(F, 720, 1330, 1.1, P, ifade, agiz, (-0.8, 0.1), kap, tt=t, nefes=1.3)
-    if sl <= t < sl + 0.35:
-        paste(F, iz_spr(), 40, 60, 1 - ramp(t, sl + 0.1, sl + 0.35))
-    if sl <= t < sl + 0.8:
-        ekle(F, isik_spr(240, (255, 230, 180), 0.7, 2.5), 300, 1200, 1 - ramp(t, sl, sl + 0.8))
+    bak = (-0.8, 0.1) if te < C["K09"][0] - 0.4 else (-0.4, -0.6)     # sonra kılıca bakar
+    kayra_ciz(F, KX, KY, KS, P, ifade, agiz, bak, kap, tt=te, nefes=1.3)
+    kesik_izi(F, te)
+    vx, vy = _vurus_noktasi()                                      # bıçağın kurda değdiği yer
+    kan_sicrat(F, te, sl, vx, vy, (-0.45, -1.0), 90, 1.0, 5, yer=1840)
+    kan_sicrat(F, te, sl + 0.03, vx + 10, vy + 10, (0.5, -0.7), 40, 0.8, 9, yer=1840)
+    if sl <= te < sl + 0.6:
+        ekle(F, isik_spr(240, (255, 230, 180), 0.7, 2.5), vx, vy, 0.8 * (1 - ramp(te, sl, sl + 0.6)))
     paste(F, on_cimen(), 0, 0)
     yapraklar(F, t, 10, 1.2, 4)
     on_ortam(F, t)
@@ -261,7 +339,7 @@ def s_kilic(t, n):
     dx, dy = sarsinti(t, sl, 0.5, 28)
     z = 1.0 + 0.08 * (1 - ramp(t, sl, sl + 0.4)) * (t >= sl) + 0.03 * ramp(t, lg, sl) * (t < sl)
     im = kamera(im, z, 450, 1050, dx + math.sin(t) * 4, dy)
-    im = flas(im, 0.65 * fade_in_out(t, sl, sl + 0.04, 0.06))
+    im = flas(im, 0.14 * fade_in_out(t, sl, sl + 0.02, 0.04))
     im = im.convert("RGBA")
     if sl + 0.05 <= t < sl + 1.9:
         aa = ramp(t, sl + 0.05, sl + 0.15) * (1 - ramp(t, sl + 1.5, sl + 1.9))
