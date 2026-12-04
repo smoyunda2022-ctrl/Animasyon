@@ -100,7 +100,10 @@ dizi.AYAR.update(bolum=BOLUM, seviye=2, can=(50, 50), sayac_ad="KIZIL AY", can_t
                  sinema=[(0.0, M["recap"]), (M["trap"], M["end"])],
                  tanitim=dict(kapak_t=STRIKE + 0.05, alt_baslik="ZAYIF NOKTA",
                               kanca=("Seviye 2'ye karşı Seviye 9.", "Tek bir can kaldı."),
-                              fragman=[(0.0, M["recap"]), (M["swipe"], M["think"]), (M["taunt"], M["rage"])],
+                              fragman=[(0.0, M["recap"]),                                   # kurt suya iner + boss
+                                       (M["swipe"], C["K04"][0] + C["K04"][1] + 0.3),       # pençe, kanama
+                                       (M["bite"], C["S06"][0] + C["S06"][1] + 0.3),        # kalkan kırılır, can 1
+                                       (M["taunt"], C["S07"][0] + C["S07"][1] + 0.4)],      # kritik vuruş
                               fragman_yazi=("Seviye 2 vs Seviye 9", "Kalan can: 1")))
 
 
