@@ -34,6 +34,15 @@ POZ = {
     "uluma": dict(cene=0.75, boyun=-62, bas=-58, govde=-8, dy=-6, aku=30, aka=-44, kuyruk=10, kuyruk2=20),
     "atil": dict(cene=1.0, boyun=-6, bas=2, govde=-10, dy=-40, ofu=60, ofa=40, ofp=10, ofu2=50, ofa2=36, ofp2=8,
                  aku=-40, aka=-30, akp=-20, aku2=-34, aka2=-28, akp2=-18, kuyruk=-62, kuyruk2=-30),
+    # boss hareketleri (B4): pençe = arka ayaklara basıp yakın ön ayağı yukarıdan savurur; ısır = alçak hamle
+    "pence_hazir": dict(cene=0.7, boyun=-10, bas=14, govde=-32, dy=-50, ofu=175, ofa=-70, ofp=-60,
+                        ofu2=90, ofa2=-50, ofp2=-30, aku=40, aka=-60, akp=14, aku2=34, aka2=-56, kuyruk=-10),
+    "pence": dict(cene=0.9, boyun=0, bas=14, govde=8, dy=20, ofu=58, ofa=4, ofp=-20, ofu2=30, ofa2=10,
+                  aku=34, aka=-56, akp=12, aku2=28, aka2=-50, kuyruk=-20),
+    "isir": dict(cene=1.0, boyun=18, bas=-4, govde=6, dy=40, ofu=70, ofa=24, ofp=-10, ofu2=48, ofa2=20,
+                 aku=-26, aka=-24, akp=-14, aku2=-20, aka2=-24, akp2=-12, kuyruk=-50, kuyruk2=-24),
+    "geri_cekil": dict(cene=0.3, boyun=-10, bas=20, govde=10, dy=46, ofu=-6, ofa=10, aku=60, aka=-80, akp=24,
+                       aku2=54, aka2=-74, kuyruk=40, kuyruk2=30),   # sinmiş, kuyruk bacak arası (korku)
 }
 
 

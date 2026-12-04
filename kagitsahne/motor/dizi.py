@@ -927,3 +927,174 @@ def cli(argv=None):
             tanitim.kapak()
         if argv[1] in ("fragman", "tanitim"):
             tanitim.fragman()
+
+
+# ================================================================ B4 efektleri
+def kalkan(F, t, t0, t_kir, x, y, r=260, renk=(120, 220, 255)):
+    """Umay'ın kolyesi: Kayra'nın etrafında kubbe kalkan (t0'da açılır), t_kir'da kırılır (parçalar saçılır)."""
+    if t < t0 or t > t_kir + 1.2:
+        return
+    cr, cg, cb = (v / 255 for v in renk)
+    rng = random.Random(7)
+    if t < t_kir:
+        acil = ease(ramp(t, t0, t0 + 0.35))
+        rr = r * (0.3 + 0.7 * acil)
+        nab = 0.85 + 0.15 * math.sin((t - t0) * 9)
+        titre = ramp(t, t_kir - 0.5, t_kir)        # kırılmadan önce titrer
+        def ciz(c):
+            for k in range(3):
+                g = K.cairo.RadialGradient(x, y, rr * 0.2, x, y, rr)
+                g.add_color_stop_rgba(0, cr, cg, cb, 0.0)
+                g.add_color_stop_rgba(0.82, cr, cg, cb, 0.10 * nab)
+                g.add_color_stop_rgba(1, cr, cg, cb, 0.45 * nab)
+                c.arc(x, y, rr, 0, 2 * math.pi); c.set_source(g); c.fill(); break
+            # altıgen ağ (kubbe dokusu)
+            c.set_line_width(2)
+            for i in range(-6, 7):
+                for j in range(-6, 7):
+                    hx, hy = x + i * 64 + (j % 2) * 32, y + j * 56
+                    d = math.hypot(hx - x, hy - y)
+                    if d > rr - 20:
+                        continue
+                    al = 0.18 * nab * (d / rr) ** 2 * (1 + 2 * titre * (rng.random() > 0.6))
+                    for q in range(7):
+                        a_ = math.pi / 3 * q + math.pi / 6
+                        px, py = hx + 30 * math.cos(a_), hy + 30 * math.sin(a_)
+                        (c.move_to if q == 0 else c.line_to)(px, py)
+                    c.set_source_rgba(cr, cg, cb, al); c.stroke()
+            # çatlaklar
+            if titre > 0:
+                c.set_line_width(3)
+                for k in range(int(2 + 8 * titre)):
+                    a_ = rng.uniform(0, 2 * math.pi)
+                    px, py = x + rr * math.cos(a_), y + rr * math.sin(a_)
+                    c.move_to(px, py)
+                    for _ in range(4):
+                        px += (x - px) * 0.22 + rng.uniform(-24, 24)
+                        py += (y - py) * 0.22 + rng.uniform(-24, 24)
+                        c.line_to(px, py)
+                    c.set_source_rgba(1, 1, 1, 0.8 * titre); c.stroke()
+        k = K.ciz(ciz)
+        F[..., :3] += k[..., :3] * 1.0
+        ekle(F, isik_spr(int(r * 0.9), renk, 0.35), x, y, acil * nab)
+        return
+    tau = t - t_kir     # kırılma: cam parçaları dışa uçar, ışık söner
+    def ciz(c):
+        for i in range(46):
+            a_ = rng.uniform(0, 2 * math.pi)
+            hz = rng.uniform(500, 1300)
+            px = x + math.cos(a_) * (r * 0.9 + hz * tau)
+            py = y + math.sin(a_) * (r * 0.9 + hz * tau) + 900 * tau * tau
+            s_ = rng.uniform(10, 28)
+            don = rng.uniform(-8, 8) * tau
+            al = max(0.0, 1 - tau / 1.0)
+            c.save(); c.translate(px, py); c.rotate(a_ + don)
+            c.move_to(-s_, -s_ * 0.3); c.line_to(s_ * 0.6, -s_ * 0.5); c.line_to(s_ * 0.2, s_ * 0.7); c.close_path()
+            c.set_source_rgba(cr, cg, cb, 0.6 * al); c.fill_preserve()
+            c.set_source_rgba(1, 1, 1, 0.8 * al); c.set_line_width(1.5); c.stroke()
+            c.restore()
+    k = K.ciz(ciz)
+    F[..., :3] += k[..., :3]
+    ekle(F, isik_spr(int(r * 1.3), renk, 0.6), x, y, max(0.0, 1 - tau / 0.35) * 1.4)
+
+
+@functools.lru_cache(None)
+def kutuk_spr(uz=900, kal=120, egim=-4.0):
+    """Derenin üstüne devrilmiş ağaç gövdesi (kağıt dokulu, yosunlu). Merkez hizalı sprite."""
+    w, h = uz + 120, kal * 3
+    def ciz(c):
+        c.translate(w / 2, h / 2); c.rotate(math.radians(egim))
+        c.move_to(-uz / 2, -kal / 2)
+        for i in range(13):
+            c.line_to(-uz / 2 + uz * i / 12, -kal / 2 + 6 * math.sin(i * 1.7))
+        c.curve_to(uz / 2 + 30, -kal / 2, uz / 2 + 30, kal / 2, uz / 2, kal / 2)
+        c.line_to(-uz / 2, kal / 2)
+        c.curve_to(-uz / 2 - 26, kal / 2, -uz / 2 - 26, -kal / 2, -uz / 2, -kal / 2)
+        g = K.cairo.LinearGradient(0, -kal / 2, 0, kal / 2)
+        g.add_color_stop_rgb(0, 0.30, 0.22, 0.18); g.add_color_stop_rgb(0.4, 0.22, 0.15, 0.12)
+        g.add_color_stop_rgb(1, 0.08, 0.05, 0.05)
+        c.set_source(g); c.fill()
+        r = random.Random(4)
+        c.set_line_width(2)
+        for i in range(22):         # kabuk çizgileri
+            x0 = r.uniform(-uz / 2, uz / 2 - 80); yy = r.uniform(-kal / 2 + 10, kal / 2 - 10)
+            c.move_to(x0, yy); c.curve_to(x0 + 30, yy - 4, x0 + 60, yy + 4, x0 + r.uniform(60, 140), yy)
+            c.set_source_rgba(0.05, 0.03, 0.03, 0.55); c.stroke()
+        for i in range(30):         # yosun
+            c.arc(r.uniform(-uz / 2, uz / 2), -kal / 2 + r.uniform(-4, 10), r.uniform(5, 14), 0, 2 * math.pi)
+            c.set_source_rgba(0.14, 0.22, 0.10, 0.8); c.fill()
+        # kesik uç: halkalar
+        c.save(); c.translate(uz / 2 + 8, 0); c.scale(0.32, 1)
+        for k in range(5, 0, -1):
+            c.arc(0, 0, kal / 2 * k / 5, 0, 2 * math.pi)
+            c.set_source_rgb(0.42 - k * 0.04, 0.32 - k * 0.04, 0.24 - k * 0.03); c.fill()
+        c.restore()
+        # kırık dallar
+        for bx, ba, bl in ((-uz * 0.3, -60, 120), (uz * 0.1, -110, 90), (uz * 0.32, -70, 70)):
+            c.move_to(bx, -kal / 2 + 6)
+            c.line_to(bx + bl * math.cos(math.radians(ba)), -kal / 2 + bl * math.sin(math.radians(ba)))
+            c.set_line_width(12); c.set_source_rgb(0.16, 0.11, 0.09); c.stroke()
+    k = K.ciz(ciz, w, h)
+    return (k, -w // 2, -h // 2)
+
+
+def hata_avcisi(F, t, x, y, s=1.0, a=1.0, tohum=0, ters=False):
+    """Hata Avcısı: uzun, yüzsüz, yırtık kağıttan siluet; kenarları dijital kırıklarla titrer,
+    yüzünün yerinde beyaz boşluk. a: görünürlük (sisin içinden belirir)."""
+    if a <= 0.01:
+        return
+    fr = int(t * 12)
+    rng = random.Random(tohum * 1000 + fr)
+    yon = -1 if ters else 1
+    def ciz(c):
+        c.translate(x, y); c.scale(s * yon, s)
+        # gövde: boyu ~ 1.6 Kayra, omuzları dar, kolları yere kadar uzun
+        pts = [(0, -1180), (70, -1120), (86, -1010), (150, -930), (190, -620), (210, -120), (240, 0),
+               (150, -40), (120, -400), (90, -300), (70, 0), (-70, 0), (-90, -300), (-120, -400),
+               (-150, -40), (-240, 0), (-210, -120), (-190, -620), (-150, -930), (-86, -1010), (-70, -1120)]
+        c.move_to(*pts[0])
+        for i in range(1, len(pts) + 1):
+            p0, p1 = pts[i - 1], pts[i % len(pts)]
+            for k in range(1, 5):      # yırtık kenar: kısa zikzak
+                f = k / 4
+                jx = rng.uniform(-9, 9) if k < 4 else 0
+                c.line_to(p0[0] + (p1[0] - p0[0]) * f + jx, p0[1] + (p1[1] - p0[1]) * f + rng.uniform(-6, 6))
+        c.close_path()
+        c.set_source_rgba(0.04, 0.03, 0.05, 0.97); c.fill()
+        # yüz: düz beyaz kağıt oval (yüzsüz), hafif titrer
+        c.save(); c.translate(rng.uniform(-2, 2), -1040); c.scale(0.72, 1)
+        c.arc(0, 0, 70, 0, 2 * math.pi); c.restore()
+        c.set_source_rgba(0.95, 0.94, 0.9, 1); c.fill()
+        # gövdede silinmiş (beyaz) kare parçalar
+        for i in range(10):
+            qx, qy = rng.uniform(-150, 150), rng.uniform(-900, -50)
+            q = rng.uniform(6, 26)
+            c.rectangle(qx, qy, q * rng.uniform(1, 3), q)
+            c.set_source_rgba(1, 1, 1, rng.uniform(0.3, 0.9)); c.fill()
+    k = K.ciz(ciz)
+    # glitch: yatay bant kaydırma + RGB ayrışması
+    for _ in range(5):
+        y0 = int(y - rng.uniform(0, 1150 * s)); hh = rng.randrange(6, 40)
+        y0 = max(0, min(H - hh, y0))
+        k[y0:y0 + hh] = np.roll(k[y0:y0 + hh], rng.randrange(-30, 30), axis=1)
+    paste(F, (k, 0, 0), 0, 0, a)
+    kr = np.roll(k[..., 3], 7, axis=1) - k[..., 3]
+    F[..., 0] += np.clip(kr, 0, 1) * 0.6 * a
+    F[..., 2] += np.clip(-kr, 0, 1) * 0.5 * a
+
+
+_KLIP = {}
+
+
+def onceki_klip(yol, t_kaynak):
+    """Önceki bölümün videosundan tek kare (recap). RGB float32 0..1 dizi döner (H, W, 3)."""
+    import cv2
+    cap = _KLIP.get(yol)
+    if cap is None:
+        cap = _KLIP[yol] = cv2.VideoCapture(yol)
+    cap.set(cv2.CAP_PROP_POS_MSEC, t_kaynak * 1000.0)
+    ok, fr = cap.read()
+    if not ok:
+        return np.zeros((H, W, 3), np.float32)
+    fr = cv2.cvtColor(cv2.resize(fr, (W, H)), cv2.COLOR_BGR2RGB)
+    return fr.astype(np.float32) / 255.0

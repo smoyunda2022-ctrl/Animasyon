@@ -56,6 +56,13 @@ POZ3 = {
                   b_kalca=-36, b_diz=8, el_f="yumruk", el_b="yumruk", kilic=12, iki_el=1, dy=48),
     "kilic_bak": dict(govde=2, boyun=-2, bas=-8, f_omuz=48, f_dirsek=74, b_omuz=-6, b_dirsek=14, f_kalca=14,
                       f_diz=16, b_kalca=-16, b_diz=10, el_f="yumruk", el_b="gevsek", kilic=52, iki_el=0, dy=18),
+    # darbe / düşme / kalkma (B4)
+    "savrul": dict(govde=-30, boyun=-14, bas=-12, f_omuz=80, f_dirsek=40, b_omuz=-60, b_dirsek=30, f_kalca=46,
+                   f_diz=36, b_kalca=14, b_diz=70, el_f="acik_yukari", dy=-10),
+    "diz": dict(govde=14, boyun=6, bas=6, f_omuz=36, f_dirsek=40, b_omuz=-10, b_dirsek=60, f_kalca=78,
+                f_diz=84, b_kalca=-6, b_diz=88, b_ayak=40, el_f="yumruk", dy=250),
+    "diz_kilic": dict(govde=20, boyun=4, bas=0, f_omuz=46, f_dirsek=20, b_omuz=-14, b_dirsek=40, f_kalca=78,
+                      f_diz=84, b_kalca=-6, b_diz=88, b_ayak=40, el_f="yumruk", kilic=-58, dy=250),  # kılıca dayanır
     "egil": dict(govde=34, boyun=10, bas=10, f_omuz=30, f_dirsek=20, b_omuz=10, b_dirsek=30, f_kalca=40,
                  f_diz=70, b_kalca=-6, b_diz=60, dy=90),
 }
