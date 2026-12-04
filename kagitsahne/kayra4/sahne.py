@@ -104,7 +104,7 @@ dizi.AYAR.update(bolum=BOLUM, seviye=2, can=(50, 50), sayac_ad="KIZIL AY", can_t
                               fragman=[(0.0, M["recap"]),                                   # kurt suya iner + boss
                                        (M["swipe"], C["S06"][0] + C["S06"][1] + 0.3),       # pençe -> kalkan kırılır, can 1
                                        (M["taunt"], C["S07"][0] + C["S07"][1] + 0.4, "serbest")],  # kritik vuruş
-                              fragman_yazi=("Seviye 2 vs Seviye 9", "Kalan can: 1"), yazi_sure=2.5))
+                              fragman_yazi=("", "")))
 
 
 # ---------------------------------------------------------------- yardımcılar

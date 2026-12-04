@@ -146,10 +146,17 @@ def fragman():
     birlesik = os.path.join(tmp, "birlesik.mp4")
     subprocess.run(["ffmpeg", "-y", "-v", "error", "-f", "concat", "-safe", "0", "-i", lst, "-c", "copy", birlesik],
                    check=True)
-    yazi = os.path.join(tmp, "yazi.png")
-    _yazi_png(A["fragman_yazi"], yazi)
     sure = sum(d for _, d in parcalar)
     out = os.path.join(REND, f"KAYRA_B{bolum}_fragman.mp4")
+    if not any(A.get("fragman_yazi") or ()):
+        # soğuk açılışlı bölümlerde kanca zaten videonun içinde: üst yazı yok
+        subprocess.run(["ffmpeg", "-y", "-v", "error", "-i", birlesik, "-af", "loudnorm=I=-15:TP=-1.5:LRA=11",
+                        "-c:v", "libx264", "-crf", "20", "-preset", "medium", "-c:a", "aac", "-b:a", "192k",
+                        "-movflags", "+faststart", out], check=True)
+        print(os.path.basename(out), f"hazır ({sure:.1f} sn)")
+        return out
+    yazi = os.path.join(tmp, "yazi.png")
+    _yazi_png(A["fragman_yazi"], yazi)
     # yazi_sure: kanca yazısı yalnız ilk N sn (altındaki paneller sonra görünsün); yoksa kart öncesine dek
     ys = A.get("yazi_sure") or (sure - 2.6)
     subprocess.run(["ffmpeg", "-y", "-v", "error", "-i", birlesik, "-loop", "1", "-t", f"{ys + 0.4:.2f}", "-i", yazi,
