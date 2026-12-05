@@ -99,6 +99,20 @@ def _yazi_png(satirlar, yol):
     lay.save(yol)
 
 
+def _profil_png(yol):
+    """Yanıp sönen çağrı: 'Bölümün tamamı profilde' (altyazı bandının altında, güvenli alanda)."""
+    lay = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    d = ImageDraw.Draw(lay)
+    txt = "Bölümün tamamı profilde"
+    f = fnt(FB, 54)
+    w = f.getlength(txt) + 80
+    y = 1330
+    d.rounded_rectangle([W / 2 - w / 2, y - 52, W / 2 + w / 2, y + 52], 26, fill=(170, 20, 30, 235),
+                        outline=(255, 220, 200, 255), width=4)
+    d.text((W / 2, y), txt, font=f, fill=(255, 255, 255, 255), anchor="mm", stroke_width=3, stroke_fill=(60, 0, 0))
+    lay.save(yol)
+
+
 def _son_kart(yol):
     img = Image.new("RGBA", (W, H), (8, 2, 4, 255))
     g = Image.new("RGBA", (W, H), (0, 0, 0, 0))
@@ -106,9 +120,7 @@ def _son_kart(yol):
     img.alpha_composite(g.filter(ImageFilter.GaussianBlur(120)))
     _baslik(img, dizi.AYAR["bolum"], dizi.AYAR["tanitim"]["alt_baslik"])
     d = ImageDraw.Draw(img)
-    d.text((W / 2, 1000), "Bu akşam 21:00", font=fnt(FB, 80), fill=(255, 210, 120), anchor="mm",
-           stroke_width=5, stroke_fill=(30, 10, 8))
-    d.text((W / 2, 1110), "@kagitsahne", font=fnt(FB, 56), fill=(235, 235, 245), anchor="mm",
+    d.text((W / 2, 1060), "@kagitsahne", font=fnt(FB, 56), fill=(235, 235, 245), anchor="mm",
            stroke_width=4, stroke_fill=(20, 6, 6))
     img.convert("RGB").save(yol)
 
@@ -148,21 +160,25 @@ def fragman():
                    check=True)
     sure = sum(d for _, d in parcalar)
     out = os.path.join(REND, f"KAYRA_B{bolum}_fragman.mp4")
-    if not any(A.get("fragman_yazi") or ()):
-        # soğuk açılışlı bölümlerde kanca zaten videonun içinde: üst yazı yok
-        subprocess.run(["ffmpeg", "-y", "-v", "error", "-i", birlesik, "-af", "loudnorm=I=-15:TP=-1.5:LRA=11",
-                        "-c:v", "libx264", "-crf", "20", "-preset", "medium", "-c:a", "aac", "-b:a", "192k",
-                        "-movflags", "+faststart", out], check=True)
-        print(os.path.basename(out), f"hazır ({sure:.1f} sn)")
-        return out
-    yazi = os.path.join(tmp, "yazi.png")
-    _yazi_png(A["fragman_yazi"], yazi)
-    # yazi_sure: kanca yazısı yalnız ilk N sn (altındaki paneller sonra görünsün); yoksa kart öncesine dek
-    ys = A.get("yazi_sure") or (sure - 2.6)
-    subprocess.run(["ffmpeg", "-y", "-v", "error", "-i", birlesik, "-loop", "1", "-t", f"{ys + 0.4:.2f}", "-i", yazi,
-                    "-filter_complex",
-                    f"[1:v]format=rgba,fade=t=out:st={ys - 0.3:.2f}:d=0.3:alpha=1[y];"
-                    f"[0:v][y]overlay=0:0:eof_action=pass:enable='lt(t,{ys:.2f})'[v]", "-map", "[v]", "-map", "0:a",
+    # "Bölümün tamamı profilde": 10. saniyeden sonra yanıp söner (sona kadar)
+    profil = os.path.join(tmp, "profil.png")
+    _profil_png(profil)
+    pt = A.get("profil_t", 10.0)
+    girdi = ["-i", birlesik, "-loop", "1", "-t", f"{sure:.2f}", "-i", profil]
+    fz = f"[1:v]format=rgba[p];"
+    yanip = f"gte(t,{pt:.2f})*lt(mod(t-{pt:.2f},1.0),0.7)"
+    if any(A.get("fragman_yazi") or ()):
+        yazi = os.path.join(tmp, "yazi.png")
+        _yazi_png(A["fragman_yazi"], yazi)
+        # yazi_sure: kanca yazısı yalnız ilk N sn; yoksa kart öncesine dek
+        ys = A.get("yazi_sure") or (sure - 2.6)
+        girdi += ["-loop", "1", "-t", f"{ys + 0.4:.2f}", "-i", yazi]
+        fz += (f"[2:v]format=rgba,fade=t=out:st={ys - 0.3:.2f}:d=0.3:alpha=1[y];"
+               f"[0:v][y]overlay=0:0:eof_action=pass:enable='lt(t,{ys:.2f})'[a];")
+    else:
+        fz += "[0:v]null[a];"
+    fz += f"[a][p]overlay=0:0:eof_action=pass:enable='{yanip}'[v]"
+    subprocess.run(["ffmpeg", "-y", "-v", "error"] + girdi + ["-filter_complex", fz, "-map", "[v]", "-map", "0:a",
                     "-af", "loudnorm=I=-15:TP=-1.5:LRA=11", "-c:v", "libx264", "-crf", "20", "-preset", "medium",
                     "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart", out], check=True)
     print(os.path.basename(out), f"hazır ({sure:.1f} sn)")
