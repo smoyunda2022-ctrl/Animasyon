@@ -498,6 +498,96 @@ def akarsu(t0, t1, g, pan=0.0):
     put(sfx, s, t0, g, pan - 0.2); put(sfx, s[::-1], t0, g * 0.8, pan + 0.2)
 
 
+# ---------------- sinematik (B5) ----------------
+def braam(d=3.0, f=43.65, g=1.0):
+    """Sinematik 'BRAAM': kalın pirinç benzeri alçak vuruş (testere yığını + sert atak + doyum)."""
+    n = int(SR * d); t = np.arange(n) / SR
+    s = sum(saw(f * m, n, det) * a for m, a, det in [(1, 1, 0), (1, 0.8, 0.006), (1, 0.8, -0.006), (2, 0.6, 0.003),
+                                                       (1.5, 0.35, 0), (0.5, 0.9, 0)])
+    acik = 300 + 2200 * np.exp(-t * 2.2)            # filtre açılıp kapanır (pirinç 'bıraam')
+    out = np.zeros(n); blk = 2048
+    for k in range(0, n, blk):
+        out[k:k + blk] = lp(s[max(0, k - 512):k + blk], float(acik[k]))[-len(s[k:k + blk]):]
+    out = np.tanh(out * 2.2) * env(n, 0.01, d * 0.45)
+    return out * g * 0.5
+
+
+def sub_drop(d=2.0, f0=90, f1=28):
+    """Alçak frekans düşüşü (gerilim çözülme / zaman atlaması)."""
+    n = int(SR * d); t = np.arange(n) / SR
+    f = f1 + (f0 - f1) * np.exp(-t * 2.5)
+    return np.sin(2 * np.pi * np.cumsum(f) / SR) * env(n, 0.005, d * 0.5) * 0.9
+
+
+def shepard(t0, t1, g=0.04, taban=110):
+    """Sonsuz yükselen ton (Shepard): kovalamaca gerilimi hiç çözülmez."""
+    n = int((t1 - t0) * SR); t = np.arange(n) / SR
+    s = np.zeros(n); hiz = 0.12
+    for k in range(6):
+        oct_ = (k + t * hiz) % 6
+        f = taban * 2 ** oct_
+        a = np.exp(-((oct_ - 3) / 1.3) ** 2)
+        s += np.sin(2 * np.pi * np.cumsum(f) / SR) * a
+    s = s / 3 * fade(n, 1.0, 0.6) * g
+    put(music, s, t0, 1, -0.3); put(music, s, t0 + 0.011, 1, 0.3)
+
+
+def veri_cizirti(d=1.0, yogun=1.0):
+    """Dijital veri cızırtısı: bit kırma + hızlı tonal çırpıntı (silinme / arayüz çöküşü)."""
+    n = int(SR * d); t = np.arange(n) / SR
+    x = rng.standard_normal(n)
+    hold = rng.integers(4, 40)
+    x = np.repeat(x[::hold], hold)[:n]
+    x = np.round(x * 2) / 2
+    ton = np.sign(np.sin(2 * np.pi * np.cumsum(800 + 2400 * (rng.random(n // 2205 + 1).repeat(2205)[:n])) / SR))
+    kapi = (rng.random(n // 1100 + 1).repeat(1100)[:n] < 0.55 * yogun)
+    return hp(x * 0.5 + ton * 0.35, 300) * kapi * fade(n, 0.01, 0.08) * 0.6
+
+
+def saat_tiki(t0, t1, aralik=0.5, g=0.12, f=2600):
+    """Gerilim saati: tik-tak (aralik küçüldükçe hızlanır)."""
+    t, k = t0, 0
+    while t < t1:
+        n = int(0.03 * SR); tt = np.arange(n) / SR
+        s = np.sin(2 * np.pi * (f if k % 2 == 0 else f * 0.8) * tt) * np.exp(-tt * 300)
+        put(sfx, s, t, g, 0.15 if k % 2 else -0.15); t += aralik; k += 1
+
+
+def yagmur_katman(t0, t1, g, yakin=0.5):
+    """Yağmur: uzak hışırtı + yakın damla çıtırtıları (gerçekçi)."""
+    n = int((t1 - t0) * SR)
+    for ch, pan in ((0, -0.5), (1, 0.5)):
+        x = bp(rng.standard_normal(n), 1200, 7000) * 0.35 + lp(rng.standard_normal(n), 500) * 0.25
+        dam = np.zeros(n)
+        for _ in range(int((t1 - t0) * 70 * yakin)):
+            i = rng.integers(0, n - 400); m = rng.integers(60, 300)
+            dam[i:i + m] += rng.standard_normal(m) * np.exp(-np.arange(m) / (m / 5)) * rng.uniform(0.3, 1)
+        x += hp(dam, 1800) * 0.5
+        put(sfx, x * fade(n, 1.2, 1.0), t0, g, pan)
+
+
+def gok_gurultusu(t0, g=0.5, pan=0.0):
+    """Yakın şimşek: çatırtı + uzun gürleme."""
+    put(sfx, hp(rng.standard_normal(int(0.25 * SR)), 1500) * env(int(0.25 * SR), 0.001, 0.05), t0, g * 0.7, pan)
+    put(sfx, thunder(4.0), t0 + 0.08, g, pan)
+
+
+def ters_cash(d=1.2):
+    """Ters zil/cash (reverse cymbal): kesme öncesi emiş."""
+    n = int(SR * d); t = np.arange(n) / SR
+    x = hp(rng.standard_normal(n), 3000) * np.exp(-t * 3)
+    return x[::-1] * 0.6
+
+
+def kristal(fs=(1318.5, 1760, 2637), d=2.0):
+    """Büyülü şifa: parlak kristal arpej."""
+    n = int(SR * d); out = np.zeros(n)
+    for k, f in enumerate(fs * 2):
+        i = int(k * 0.07 * SR); m = n - i; tt = np.arange(m) / SR
+        out[i:] += np.sin(2 * np.pi * f * (1 + 0.5 * (k >= len(fs))) * tt) * np.exp(-tt * 2.5) * 0.3
+    return reverb(out, 1.8, 0.4, 7000)[:n]
+
+
 # ---------------- miks ----------------
 def miksle(cikti, yanki=None, yanki_sfx=0.35, yanki_muzik=0.18):
     """yanki: N uzunluğunda 0..1 dizi (orman yankısı gönderme miktarı) ya da None (her yerde 1)."""

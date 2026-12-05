@@ -69,7 +69,10 @@ TEMIZ = False  # True: ui() yalnız görüntüyü döndürür (kapak kareleri)
 
 def sure_str(t):
     if AYAR.get("saat_t"):
-        s = int(max(0, AYAR["saat_t"](t)))
+        v = AYAR["saat_t"](t)
+        if v is None:          # sayaç yok (görev süresiz)
+            return "--:--:--"
+        s = int(max(0, v))
     else:
         h, m_, s_ = AYAR["saat"]
         s = h * 3600 + m_ * 60 + s_ - int(max(0.0, t - AYAR["saat_basi"]))
@@ -130,7 +133,9 @@ def ui(im, t, hud=True, hud_t=None, panel=None, sinematik=None):
         can = int(AYAR["can_t"](th)) if AYAR.get("can_t") else None
         eld = AYAR["eld_t"](th) if AYAR.get("eld_t") else None
         durum = tuple(AYAR["durum_t"](th)) if AYAR.get("durum_t") else ()
-        comp(im, hud_lay(sure_str(th), can, eld, durum, AYAR.get("sayac_ad", "KALAN SÜRE")),
+        sa = AYAR.get("sayac_ad", "KALAN SÜRE")
+        sa = sa(th) if callable(sa) else sa
+        comp(im, hud_lay(sure_str(th), can, eld, durum, sa),
              1.0 if hud is True else hud)
         bt = AYAR["boss_t"](th) if AYAR.get("boss_t") else None
         if bt:
@@ -1128,7 +1133,7 @@ def onceki_klip(yol, t_kaynak):
 
 
 # ================================================================ soğuk açılış (kanca)
-def soguk_acilis(t, n, kare_fn, k0, k1, sure, buyuk, alt, can=None, renk=(255, 60, 60)):
+def soguk_acilis(t, n, kare_fn, k0, k1, sure, buyuk, alt, can=None, renk=(255, 60, 60), cubuk=None):
     """Bölümün en sert anı videonun ilk saniyelerinde: kaynak sahne k0..k1 arası sure'ye yayılır (ağır çekim),
     üstte dev RPG yazısı (buyuk, alt) ve isteğe bağlı boşalan dev can çubuğu (can=(baş, son, max)).
     kare_fn(tk, n) arayüzsüz kare döndürmeli (TEMIZ ile çağrılır)."""
@@ -1172,6 +1177,14 @@ def soguk_acilis(t, n, kare_fn, k0, k1, sure, buyuk, alt, can=None, renk=(255, 6
         d.rounded_rectangle([x0, y0, x1, y0 + 34], 10, fill=(20, 4, 6, 230), outline=(255, 90, 80, 255), width=3)
         d.rounded_rectangle([x0 + 4, y0 + 4, x0 + 4 + (x1 - x0 - 8) * max(f, 0.012), y0 + 30], 8, fill=(230, 40, 40, 255))
         d.text((W / 2, y0 + 17), f"{max(1, round(f * cm))} / {cm}", font=fnt(FM, 22), fill=(255, 255, 255, 255),
+               anchor="mm", stroke_width=2, stroke_fill=(0, 0, 0, 255))
+    if cubuk:      # genel ilerleme çubuğu: (v0, v1, vmax, "SİLİNİYOR %{}", (r, g, b))
+        v0, v1, vm, fmt, cr = cubuk
+        v = lerp(v0, v1, ease(ramp(t, 0.1, 0.9)))
+        x0, x1, y0 = 140, 940, 790
+        d.rounded_rectangle([x0, y0, x1, y0 + 34], 10, fill=(20, 4, 10, 230), outline=cr + (255,), width=3)
+        d.rounded_rectangle([x0 + 4, y0 + 4, x0 + 4 + (x1 - x0 - 8) * max(v / vm, 0.012), y0 + 30], 8, fill=cr + (255,))
+        d.text((W / 2, y0 + 17), fmt.format(int(round(v))), font=fnt(FM, 22), fill=(255, 255, 255, 255),
                anchor="mm", stroke_width=2, stroke_fill=(0, 0, 0, 255))
     im.alpha_composite(lay)
     im.alpha_composite(_wm(), (65, 282))
