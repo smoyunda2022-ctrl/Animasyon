@@ -455,7 +455,7 @@ def s_iksir(t, n):
     ex, ey = K3.nokta(ux, uy, us, P, "el_f", ters=True)
     gor = ease(ramp(t, s02 + 0.5, s02 + 0.9))
     dolu = 1 - ease(ramp(t, ICME, SIFA - 0.1))
-    if gor > 0:
+    if gor > 0.05:
         aci_x, aci_y = ex + 10, ey - 70
         b5.iksir_ciz(F, aci_x, aci_y, 0.7 * gor, round(dolu * 10) / 10, gor, t)
     if s02 + 0.5 <= t < s02 + 1.2:      # envanter halkası
