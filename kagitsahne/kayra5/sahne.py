@@ -109,9 +109,13 @@ dizi.AYAR.update(bolum=BOLUM, seviye=2, can=(50, 50), sayac_ad=sayac_ad, can_t=c
                  durum_t=durum_t, saat_t=saat_t, boss_t=boss_t,
                  sinema=[(M["hook"], M["end"])],
                  rozet=(0.0, M["hook"] + 3.0),
-                 tanitim=dict(kapak_t=None, alt_baslik="SON İKSİR",
+                 tanitim=dict(kapak_t=YAKALA + 0.5, alt_baslik="SON İKSİR",
                               kanca=("Oyuncu siliniyor.", "Yüzde seksen yedi."),
-                              fragman=[], fragman_yazi=("", "")))
+                              fragman=[(0.0, M["once"], "serbest"),                                   # soğuk açılış
+                                       (C["S04"][0] - 0.2, C["K04"][0] + C["K04"][1] + 0.1, "serbest"),  # uyarı + "Ne o şey?!"
+                                       (C["S05"][0] - 0.2, C["S06"][0] + C["S06"][1] + 0.15, "serbest"),  # kovalama
+                                       (C["S08"][0] - 0.2, C["K06"][0] + C["K06"][1] + 0.15, "serbest")],  # arayüz çöker, kör
+                              fragman_yazi=("", "")))
 
 
 # ---------------------------------------------------------------- yardımcılar (B4'ten)

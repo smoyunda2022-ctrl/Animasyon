@@ -14,6 +14,8 @@ LEAD = set()
 # word timings verified by hand on the profile (profil.py): fricative onsets, voiced blocks
 MANUAL = {
  # "K03": [("Her",0.22,0.50),("şey...",0.50,0.97)],   # elle doğrulanmış kelime zamanları (sn, satır başına göre)
+ # B5 S04: ş 1.20-1.28 (yaklaşıyor), "Ka" sesli 1.84-1.96, ç 2.04-2.20
+ "S04": [("Bilinmeyen",0.08,0.58),("varlık",0.60,0.88),("yaklaşıyor.",0.90,1.66),("Kaç.",1.84,2.24)],
  # B5 K09: "Pe" patlaması 0.24, k 0.52; "dahaki" h 0.88; "sefere" f 2.12-2.24
  "K09": [("Peki...",0.20,0.60),("bir",0.68,0.84),("dahaki",0.84,1.15),("sefere.",1.74,2.70)],
  # B5 K10: "gerçekten" ç sürtünmesi 1.52-1.60, -ten t 1.72-1.82, son "bitti" tt 2.12 / 2.28
