@@ -596,11 +596,12 @@ def miksle(cikti, yanki=None, yanki_sfx=0.35, yanki_muzik=0.18):
     for _buf, _w in ((sfx, yanki_sfx), (music, yanki_muzik)):
         for ch in range(2):
             _buf[:, ch] += fftconvolve(_buf[:, ch] * yk, orman_ir(2.4, ch))[:N] * _w
-    duck = lp(np.convolve(voice_mask, np.ones(int(0.25 * SR)) / int(0.25 * SR), mode="same"), 5)
+    from scipy.ndimage import uniform_filter1d
+    duck = lp(uniform_filter1d(voice_mask.astype(float), int(0.25 * SR), mode="constant"), 5)   # = kutu ortalaması (hızlı)
     bg = music * (1 - 0.8 * duck)[:, None] + sfx * (1 - 0.7 * duck)[:, None]
 
     def envl(x, w=2205):
-        p = np.convolve((x ** 2).mean(1) if x.ndim > 1 else x ** 2, np.ones(w) / w, mode="same"); return np.sqrt(p)
+        p = uniform_filter1d((x ** 2).mean(1) if x.ndim > 1 else x ** 2, w, mode="constant"); return np.sqrt(np.maximum(p, 0))
     ve, be = envl(vox), envl(bg)
     g = np.ones(N)
     spk = ve > 0.01

@@ -89,9 +89,10 @@ def zaman_atlama(t, t0, t1, s0, s1):
 
 
 @functools.lru_cache(maxsize=32)
-def hud_lay(sure, can=None, eld=None, durum=(), sayac_ad="KALAN SÜRE"):
+def hud_lay(sure, can=None, eld=None, durum=(), sayac_ad="KALAN SÜRE", enerji=None):
     im = Image.new("RGBA", (W, H), (0, 0, 0, 0))
-    b3.hud(im, AYAR["can"][0] if can is None else can, AYAR["can"][1], AYAR["seviye"], sure, sayac_ad, eld, durum)
+    b3.hud(im, AYAR["can"][0] if can is None else can, AYAR["can"][1], AYAR["seviye"], sure, sayac_ad, eld, durum,
+           enerji=enerji)
     return im
 
 
@@ -135,7 +136,8 @@ def ui(im, t, hud=True, hud_t=None, panel=None, sinematik=None):
         durum = tuple(AYAR["durum_t"](th)) if AYAR.get("durum_t") else ()
         sa = AYAR.get("sayac_ad", "KALAN SÜRE")
         sa = sa(th) if callable(sa) else sa
-        comp(im, hud_lay(sure_str(th), can, eld, durum, sa),
+        en = (int(AYAR["enerji_t"](th)), AYAR.get("enerji_max", 50)) if AYAR.get("enerji_t") else None
+        comp(im, hud_lay(sure_str(th), can, eld, durum, sa, en),
              1.0 if hud is True else hud)
         bt = AYAR["boss_t"](th) if AYAR.get("boss_t") else None
         if bt:
@@ -176,7 +178,48 @@ def rozet(im, t):
         comp(im, _rozet_lay(), a, (960 - 300, 280))
 
 
-CAPS = [(txt, a, b) for i in C if i.startswith(("K", "G")) and i in WORDS for txt, a, b in phrase_chunks(i)]
+_SAYI = {"iki": 2, "üç": 3, "dört": 4, "beş": 5, "altı": 6, "yedi": 7, "sekiz": 8, "dokuz": 9, "on": 10,
+         "yirmi": 20, "otuz": 30, "kırk": 40, "elli": 50, "altmış": 60, "yetmiş": 70, "seksen": 80, "doksan": 90,
+         "yüz": 100, "bin": 1000}
+
+
+def rakamla(metin):
+    """Altyazıda söylenen sayılar rakamla yazılır: 'on beş Eld' -> '15 Eld' (tek başına 'bir' dokunulmaz)."""
+    import re
+    out, buf = [], []
+
+    def bosalt():
+        if not buf:
+            return
+        top, ara = 0, 0
+        for w, v in buf:
+            if v == 1000:
+                top += max(ara, 1) * 1000; ara = 0
+            elif v == 100:
+                ara = max(ara, 1) * 100
+            else:
+                ara += v
+        out.append(str(top + ara) + buf[-1][0][len(re.match(r"\w+", buf[-1][0]).group(0)):])
+        buf.clear()
+
+    for w in metin.split(" "):
+        m = re.match(r"(\w+)(\W*)$", w)
+        k = m.group(1).lower() if m else None
+        v = _SAYI.get(k) if k else None
+        if v is None and k == "bir" and buf:
+            v = 1
+        if v is not None:
+            buf.append((w, v))
+            if m.group(2):
+                bosalt()
+        else:
+            bosalt()
+            out.append(w)
+    bosalt()
+    return " ".join(out)
+
+
+CAPS = [(rakamla(txt), a, b) for i in C if i.startswith(("K", "G")) and i in WORDS for txt, a, b in phrase_chunks(i)]
 _YAY = {}
 _AY_YAN = None
 

@@ -290,10 +290,12 @@ def filigran(im):
     im.alpha_composite(wm, (65, 282))
 
 
-DURUM_RENK = {"KANAMA": (220, 40, 50), "ÜŞÜME": (90, 170, 255), "ZEHİR": (120, 200, 60), "SERSEMLEME": (230, 190, 60)}
+DURUM_RENK = {"KANAMA": (220, 40, 50), "ÜŞÜME": (90, 170, 255), "ZEHİR": (120, 200, 60), "SERSEMLEME": (230, 190, 60),
+              "YORGUN": (200, 160, 90), "TOK": (110, 210, 110)}
 
 
-def hud(im, can=50, can_max=50, sv=2, sure="23:11:20", sayac_ad="KALAN SÜRE", eld=None, durum=(), sayac_renk=None):
+def hud(im, can=50, can_max=50, sv=2, sure="23:11:20", sayac_ad="KALAN SÜRE", eld=None, durum=(), sayac_renk=None,
+        enerji=None):
     """HUD y 372-454 (kural). Sol: isim/seviye/can (+ durum ikonları, Eld), sağ: sayaç (kalan süre / Kızıl Ay)."""
     lay = Image.new("RGBA", im.size, (0, 0, 0, 0))
     d = ImageDraw.Draw(lay)
@@ -320,9 +322,14 @@ def hud(im, can=50, can_max=50, sv=2, sure="23:11:20", sayac_ad="KALAN SÜRE", e
         f = 0.0
     d.rounded_rectangle([bx0, by, bx0 + (bx1 - bx0) * f, by + 16], 6, fill=col + (255,))
     d.text((412, 412), f"{can}/{can_max}", font=fnt(FM, 22), fill=(240, 240, 240, 255))
-    sr = sayac_renk or (ALTIN if sayac_ad == "KALAN SÜRE" else (255, 90, 80))
+    if enerji is not None:     # enerji: can çubuğunun altında ince sarı çubuk
+        ev, em = enerji
+        d.rounded_rectangle([bx0 - 2, 441, bx1 + 2, 451], 4, fill=(0, 0, 0, 230))
+        d.rounded_rectangle([bx0, 443, bx0 + (bx1 - bx0) * max(0.0, ev / em), 449], 3, fill=(240, 200, 70, 255))
+        d.text((412, 446), f"EN {ev}/{em}", font=fnt(FM, 13), fill=(240, 215, 120, 255), anchor="lm")
+    sr = sayac_renk or (ALTIN if sayac_ad in ("KALAN SÜRE", "SAAT") else (255, 90, 80))
     d.rounded_rectangle([720, 372, 960, 454], 14, fill=(10, 8, 14, 200),
-                        outline=(GOLD if sayac_ad == "KALAN SÜRE" else sr) + (230,), width=2)
+                        outline=(GOLD if sayac_ad in ("KALAN SÜRE", "SAAT") else sr) + (230,), width=2)
     d.text((840, 394), sayac_ad, font=fnt(FB, 20), fill=sr + (255,), anchor="mm")
     d.text((840, 428), sure, font=fnt(FM, 34), fill=(245, 240, 230, 255), anchor="mm")
     im.alpha_composite(lay)
