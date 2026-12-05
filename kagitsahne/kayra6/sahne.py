@@ -338,7 +338,7 @@ def han_genis(F, t, kayra_fn=None, haric_hanci=False):
 # ---------------------------------------------------------------- 0) soğuk açılış
 def s_soguk(t, n):
     return dizi.soguk_acilis(t, n, s_oda, C["K06"][0] + 0.05, C["K06"][0] + 0.85, M["once"], "KAYRA: SİLİNDİ",
-                             "", renk=(255, 70, 70), cubuk=(0, 100, 100, "KAYIT SORGUSU  %{}", KIRMIZI),
+                             "", renk=(255, 70, 70), cubuk=(45, 100, 100, "KAYIT SORGUSU  %{}", KIRMIZI),
                              odak=(440, 700, 1.25), yazi_y=470, cubuk_y=1190, gecis="beyaz")
 
 
@@ -396,7 +396,7 @@ def s_kapi(t, n):
         im = kamera(im, 1.0 + 0.04 * ramp(t, GATE_YAKIN, M["dis"]), 520, 900)
     im = dizi.geri_sar(im, t, HOOK, "1 SAAT ÖNCE")
     im = ui(im, t)
-    im = yuzen_yazi(im, t, GOREV_AN, 540, 640, "✓ GÖREV TAMAMLANDI", ALTIN, 54, "Şehre dön", 1.9)
+    im = yuzen_yazi(im, t, GOREV_AN, 785, 900, "✓ GÖREV TAMAMLANDI", ALTIN, 30, "Şehre dön", 1.9)
     return im
 
 
@@ -1007,7 +1007,7 @@ def s_yansima(t, n):
     P["govde"] = 6
     P["bas"] = lerp(0, -4, don)
     bak = (lerp(-0.85, 0.0, don), lerp(0.0, 0.05, don))
-    kayra_ciz(L, 470, 640, 1.65, P, "sakin" if don > 0.5 else "sok", "duz", bak, False, ters=False,
+    kayra_ciz(L, 345, 850, 1.65, P, "sakin" if don > 0.5 else "sok", "duz", bak, False, ters=False,
               tt=t, zemin=False, golge=None, karanlik=0.0, isik=(150, 180, 255), parilti=False)
     gx0, gy0, gx1, gy1 = [int(v) for v in (*w((612, 482)), *w((968, 978)))]
     mask = np.zeros((H, W, 1), np.float32)
@@ -1020,12 +1020,12 @@ def s_yansima(t, n):
     L[..., :3] *= np.array((0.55, 0.7, 1.0), np.float32)
     F[..., :3] = F[..., :3] * (1 - L[..., 3:4] * mask * al) + L[..., :3] * mask * al
     if don > 0.6:                     # gözlerde soluk kırmızı ışık
-        gx, gy = K3.nokta(470, 640, 1.65, P, "goz", False)
+        gx, gy = K3.nokta(345, 850, 1.65, P, "goz", False)
         ekle(F, isik_spr(40, (255, 40, 40), 0.9), gx, gy, 0.6 * (don - 0.6) / 0.4 * (0.8 + 0.2 * math.sin(t * 20)))
     # gerçek Kayra: sol ön planda karanlık siluet, ürperir
     P2 = K3.poz("dinlen", **OTUR)
     P2["govde"] = 8 - 6 * ease(ramp(u, 1.9, 2.3))
-    kayra_ciz(F, -40, 1000, 2.4, P2, "sok", "titrek", (0.9, 0.0), False, ters=True, tt=t, zemin=False,
+    kayra_ciz(F, -90, 1480, 2.4, P2, "sok", "titrek", (0.9, 0.0), False, ters=True, tt=t, zemin=False,
               karanlik=0.72, isik=(110, 130, 200), ay=(1000, 400))
     F[..., 0] *= 0.82
     F[..., 2] *= 1.12

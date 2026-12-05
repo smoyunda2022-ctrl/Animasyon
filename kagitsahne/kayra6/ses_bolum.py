@@ -250,3 +250,4 @@ put(music, piano_note(110, 3.0), END + 0.2, 0.1)
 
 # ---- miks
 ses.miksle(os.path.join("render", "audio.wav"))
+duck, GAIN = ses.duck, ses.GAIN

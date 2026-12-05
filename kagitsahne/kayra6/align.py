@@ -17,6 +17,9 @@ MANUAL = {
     "S03": [("Varlık", 0.98, 1.36), ("kayıtlı", 1.60, 1.92), ("değil.", 1.94, 2.32)],
     "S01": [("Kayıt", 0.11, 0.40), ("bulundu.", 0.42, 0.80), ("Oyuncu:", 1.41, 1.90), ("Kayra.", 2.26, 2.70),
             ("Durum:", 3.12, 3.55), ("Silindi.", 3.68, 4.25)],
+    "G01": [("Afiyet", 1.30, 1.74), ("olsun,", 1.74, 2.14), ("delikanlı.", 2.27, 2.89)],
+    "G02": [("Yine", 0.07, 0.36), ("mi", 0.36, 0.44), ("sen?", 0.44, 0.80), ("Odan", 1.30, 1.62),
+            ("hazır,", 1.62, 2.02), ("her", 2.14, 2.30), ("zamanki", 2.30, 2.75), ("gibi.", 2.75, 3.10)],
  # "K03": [("Her",0.22,0.50),("şey...",0.50,0.97)],   # elle doğrulanmış kelime zamanları (sn, satır başına göre)
 }
 # first-word starts measured on the fricative onset in the audio
