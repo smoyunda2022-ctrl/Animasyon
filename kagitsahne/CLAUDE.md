@@ -14,6 +14,8 @@ başka araç veya hazır görsel yok. Seslendirmeyi kullanıcı ElevenLabs'te ya
 6. qa_ep*.py ÇALIŞTIR + videoyu baştan sona 1 sn arayla tara. Geçmeyen bir şey varsa GÖNDERME.
 
 ## Değişmez kurallar
+- Süreklilik: replik/plan yazmadan ÖNCE önceki bölümlerin SENARYO.md ve timeline.py'sini oku. Para birimi **Eld**
+  (Kayra B4 sonunda 200 Eld aldı; han odası 1 gece = 10 Eld). Seslendirilen sayı panelde rakamla: "Bağ: 1/3", "200 → 190 Eld".
 - Kare 1080x1920, 30 fps. Güvenli alan x 65-960, y 270-1248.
 - y 270-352 yalnızca @kagitsahne filigranı (65,282, %80). HUD y 372-454. Altyazı merkez y 1150.
 - Panel açıkken karakter küçük çerçevelenir; panel yüzü kapatmaz.
