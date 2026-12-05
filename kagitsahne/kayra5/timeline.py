@@ -82,10 +82,11 @@ def build():
         marks[n] = t
 
     # 0) soğuk açılış: Avcı'nın eli Kayra'nın yüzünde, OYUNCU SİLİNİYOR %87 + "... önce" kartı
-    mark("cold"); wait(1.5); mark("once"); wait(0.7)
+    # (siyah kart yok: soğuk açılış beyaz geri sarma flaşıyla doğrudan kancaya geçer)
+    mark("cold"); wait(2.0); mark("once"); mark("hook")
     # 1) kanca: B4'ün son karesi; Avcı bir anda yaklaşır -> son iksir
-    mark("hook"); wait(0.5); say("K01", 0.0); say("S02", 0.3); say("K02", 0.3)
-    mark("drink"); wait(1.0); say("S03", 0.0); say("K03", 0.3)
+    say("K01", 0.15); say("S02", 0.2); say("K02", 0.2)
+    mark("drink"); wait(0.7); say("S03", 0.0); say("K03", 0.3)
     # 2) Avcı ışınlanır, sistem kaç der
     mark("warn"); wait(0.3); say("S04", 0.0); say("K04", 0.2); wait(0.3)
     # 3) kovalamaca: yağmur başlar, kamera arkadan

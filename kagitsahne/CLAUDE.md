@@ -21,8 +21,10 @@ başka araç veya hazır görsel yok. Seslendirmeyi kullanıcı ElevenLabs'te ya
 - Uzun sistem mesajını tek satıra yığma (kayınca panel boş kalır); iki ayrı satır ver.
 - Konuşma her an müzik+efektten en az 12 dB yüksek. Miks -15 LUFS.
 - Hiçbir sahnede 10 sn'den uzun "yazı okuma" yok. "Önceki bölümde" yalnız önceki bölümün EN önemli 1-2 anı, 6-9 sn.
-- Soğuk açılış (her bölüm): ilk 1,5 sn bölümün en şok anı `dizi.soguk_acilis` (ağır çekim + büyük RPG yazısı +
-  can çubuğu + tek sistem sesi, `ses_bolum.sistem_parca`), ardından `dizi.once_karti` ("2 DAKİKA ÖNCE" vb.), sonra kanca.
+- Soğuk açılış (her bölüm): ilk 2 sn bölümün en şok anı `dizi.soguk_acilis` (yüze yakın `odak`, ağır çekim + büyük RPG
+  yazısı + çubuk + tek sistem sesi 0. sn'de, `ses_bolum.sistem_parca`). İLK KARE = Reels önizlemesi: net, flaşsız,
+  yazı tam görünür. SİYAH KART YOK: `gecis="beyaz"` + kanca sahnesinde `dizi.geri_sar(im, t, M["hook"], "1 DAKİKA ÖNCE")`.
+- İlk 10 sn: B4'te izleyicinin %70'i burada çıktı. Sakin an yok, her 1-2 sn'de kesme (geniş/yakın), ilk replik ~0,15 sn'de.
 - Rozet: başta sağ üstte küçük kırmızı "BÖLÜM n" (`AYAR["rozet"]=(t0,t1)`, x 660-960, y 280-340). Filigran satırındaki tek istisna.
 - Fragman sonunda "Bu akşam 21:00" YOK (yalnız başlık + @kagitsahne). 10. sn'den sonra yanıp sönen "Bölümün tamamı profilde" bandı (y ~1330).
 - Fragman: ilk kare aydınlık ve aksiyonlu + büyük kanca yazısı (soğuk açılış varsa onunki yeter, `fragman_yazi` boş), 15-18 sn (bitiş kartı 2 sn dahil), kesim cümle ortasına denk gelmez.

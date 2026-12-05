@@ -1133,7 +1133,8 @@ def onceki_klip(yol, t_kaynak):
 
 
 # ================================================================ soğuk açılış (kanca)
-def soguk_acilis(t, n, kare_fn, k0, k1, sure, buyuk, alt, can=None, renk=(255, 60, 60), cubuk=None):
+def soguk_acilis(t, n, kare_fn, k0, k1, sure, buyuk, alt, can=None, renk=(255, 60, 60), cubuk=None,
+                 odak=None, yazi_y=600, cubuk_y=790, gecis="siyah"):
     """Bölümün en sert anı videonun ilk saniyelerinde: kaynak sahne k0..k1 arası sure'ye yayılır (ağır çekim),
     üstte dev RPG yazısı (buyuk, alt) ve isteğe bağlı boşalan dev can çubuğu (can=(baş, son, max)).
     kare_fn(tk, n) arayüzsüz kare döndürmeli (TEMIZ ile çağrılır)."""
@@ -1145,8 +1146,9 @@ def soguk_acilis(t, n, kare_fn, k0, k1, sure, buyuk, alt, can=None, renk=(255, 6
         im = kare_fn(tk, n).convert("RGB")
     finally:
         TEMIZ = eski
-    im = kamera(im, 1.0 + 0.06 * e, 540, 900, *sarsinti(t, 0.0, 0.5, 22))
-    im = flas(im, 0.45 * (1 - ramp(t, 0.0, 0.18)), renk)
+    # İlk kare = Reels önizlemesi: net, flaşsız, yazı tam görünür (odak=(cx, cy, z) yüze yakın plan)
+    oz, ocx, ocy = (odak[2], odak[0], odak[1]) if odak else (1.0, 540, 900)
+    im = kamera(im, oz * (1.0 + 0.06 * e), ocx, ocy, *sarsinti(t, 0.25, 0.5, 22))
     im = im.convert("RGBA")
     lay = Image.new("RGBA", (W, H), (0, 0, 0, 0))
     d = ImageDraw.Draw(lay)
@@ -1159,16 +1161,16 @@ def soguk_acilis(t, n, kare_fn, k0, k1, sure, buyuk, alt, can=None, renk=(255, 6
     kir.putalpha(vg)
     lay.alpha_composite(kir)
     # dev yazı: hızla büyüyerek oturur
-    p = ease(ramp(t, 0.05, 0.3))
+    p = 1.0          # yazı ilk karede tam görünür (kaydırmadan önce okunsun)
     s0 = 128
     while fnt(FB, s0).getlength(buyuk) > 860 and s0 > 60:     # güvenli alan (x 65-960) içinde kalsın
         s0 -= 4
-    sb = int(s0 * (1.35 - 0.35 * p))
-    a = int(255 * p)
-    d.text((W / 2, 600), buyuk, font=fnt(FB, sb), fill=renk + (a,), anchor="mm", stroke_width=8,
+    sb = int(s0 * (1.0 + 0.06 * (1 - ease(ramp(t, 0.25, 0.45)))))
+    a = 255
+    d.text((W / 2, yazi_y), buyuk, font=fnt(FB, sb), fill=renk + (a,), anchor="mm", stroke_width=8,
            stroke_fill=(30, 0, 0, a))
-    a2 = int(255 * ramp(t, 0.35, 0.6))
-    d.text((W / 2, 720), alt, font=fnt(FB, 62), fill=(255, 245, 235, a2), anchor="mm", stroke_width=5,
+    a2 = 255
+    d.text((W / 2, yazi_y + 120), alt, font=fnt(FB, 62), fill=(255, 245, 235, a2), anchor="mm", stroke_width=5,
            stroke_fill=(30, 0, 0, a2))
     if can:
         c0, c1, cm = can
@@ -1181,7 +1183,7 @@ def soguk_acilis(t, n, kare_fn, k0, k1, sure, buyuk, alt, can=None, renk=(255, 6
     if cubuk:      # genel ilerleme çubuğu: (v0, v1, vmax, "SİLİNİYOR %{}", (r, g, b))
         v0, v1, vm, fmt, cr = cubuk
         v = lerp(v0, v1, ease(ramp(t, 0.1, 0.9)))
-        x0, x1, y0 = 140, 940, 790
+        x0, x1, y0 = 140, 940, cubuk_y
         d.rounded_rectangle([x0, y0, x1, y0 + 34], 10, fill=(20, 4, 10, 230), outline=cr + (255,), width=3)
         d.rounded_rectangle([x0 + 4, y0 + 4, x0 + 4 + (x1 - x0 - 8) * max(v / vm, 0.012), y0 + 30], 8, fill=cr + (255,))
         d.text((W / 2, y0 + 17), fmt.format(int(round(v))), font=fnt(FM, 22), fill=(255, 255, 255, 255),
@@ -1190,9 +1192,32 @@ def soguk_acilis(t, n, kare_fn, k0, k1, sure, buyuk, alt, can=None, renk=(255, 6
     im.alpha_composite(_wm(), (65, 282))
     rozet(im, t)
     im = im.convert("RGB")
-    if int(t * 20) % 6 == 0 and t < sure * 0.6:
+    if int(t * 20) % 6 == 0 and 0.4 < t < sure * 0.75:
         im = glitch(im, int(t * 20), 0.6)
+    if gecis == "beyaz":     # siyah kart yerine geri sarma flaşı -> doğrudan sahneye
+        return flas(im, 0.85 * ramp(t, sure - 0.15, sure), (255, 255, 255))
     return flas(im, ramp(t, sure - 0.12, sure), (0, 0, 0))
+
+
+def geri_sar(im, t, t0, metin="1 DAKİKA ÖNCE", sure=1.6):
+    """Siyah kart yerine: sahnenin üstünde beyaz flaştan çıkış + VHS geri sarma çizgileri + küçük zaman yazısı."""
+    if not (t0 <= t < t0 + sure):
+        return im
+    u = t - t0
+    im = flas(im.convert("RGB"), 0.85 * (1 - ramp(u, 0.0, 0.25)), (255, 255, 255))
+    if u < 0.45:
+        im = glitch(im, int(t * 30), 0.5 * (1 - u / 0.45))
+    im = im.convert("RGBA")
+    lay = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    d = ImageDraw.Draw(lay)
+    a = int(255 * fade_in_out(t, t0, t0 + sure, 0.12))
+    for k in range(4):                                   # kayan tarama çizgileri
+        y = int((t * 900 + k * 470) % H)
+        d.rectangle([0, y, W, y + 6], fill=(255, 255, 255, int(a * 0.25)))
+    d.text((W / 2, 520), "◀◀ " + metin, font=fnt(FB, 58), fill=(255, 255, 255, a), anchor="mm",
+           stroke_width=5, stroke_fill=(0, 0, 0, a))
+    im.alpha_composite(lay)
+    return im.convert("RGB")
 
 
 def once_karti(t, t0, t1, metin="2 DAKİKA ÖNCE"):

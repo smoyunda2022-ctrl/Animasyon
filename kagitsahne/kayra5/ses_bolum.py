@@ -82,7 +82,7 @@ put(sfx, impact(1.6, 50), 0.0, 0.45)
 put(sfx, veri_cizirti(1.4, 1.0), 0.05, 0.12)
 put(sfx, glitch_snd(0.6), 0.0, 0.25)
 heartbeat(0.2, 1.0); heartbeat(0.95, 1.1)
-sistem_parca("S01", WORDS["S01"][1][1] - C["S01"][0] - 0.05, WORDS["S01"][2][2] - C["S01"][0] + 0.12, 0.2)      # "Oyuncu siliniyor."
+sistem_parca("S01", WORDS["S01"][1][1] - C["S01"][0] - 0.05, WORDS["S01"][2][2] - C["S01"][0] + 0.12, 0.05)     # "Oyuncu siliniyor."
 put(sfx, ters_cash(0.5), M["once"] - 0.5, 0.25)
 put(sfx, tape_stop(0.6), M["once"] - 0.15, 0.3)
 put(sfx, whoosh(0.6), H - 0.45, 0.25)

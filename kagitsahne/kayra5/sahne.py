@@ -312,6 +312,8 @@ def avci_kol(F, ox, oy, s, hx, hy, a=1.0, t=0.0, ters=False):
 
 def ui_bozuk(im, t, guc, panel=None):
     """Arayüz çöker: HUD şeritlere bölünür, kayar, düşer ve söner (guc 0..1)."""
+    if dizi.TEMIZ:
+        return im.convert("RGB") if hasattr(im, "convert") else im
     if guc <= 0.01:
         return ui(im, t, panel=panel)
     im = ui(im, t, hud=False, panel=panel)
@@ -381,8 +383,9 @@ def ilerleme_panel(t, i, baslik, ust, deger, vmax, fmt, renk, son=None, y=620):
 
 # ---------------------------------------------------------------- 0) soğuk açılış
 def s_soguk(t, n):
-    return dizi.soguk_acilis(t, n, s_yakala, YUZDE_AN - 0.6, YUZDE_AN + 0.2, M["once"], "OYUNCU SİLİNİYOR",
-                             "ÖLÜM KALICIDIR.", renk=(235, 225, 255), cubuk=(40, 87, 100, "SİLİNME  %{}", MOR))
+    return dizi.soguk_acilis(t, n, s_yakala, SIL0 + 1.1, SIL0 + 1.9, M["once"], "OYUNCU SİLİNİYOR",
+                             "ÖLÜM KALICIDIR.", renk=(235, 225, 255), cubuk=(40, 87, 100, "SİLİNME  %{}", MOR),
+                             odak=(470, 800, 1.5), yazi_y=520, cubuk_y=1190, gecis="beyaz")
 
 
 def s_once(t, n):
@@ -399,6 +402,9 @@ def avci_konum(t, liste):
         if t >= e[0]:
             k = e
     return k[1:], k[0]
+
+
+YAKIN_K01 = (M["hook"] + 0.9, C["K01"][0] + 1.95)      # "Hayır... daha" yakın, "ölemem" geniş (Avcı görünür)
 
 
 def s_iksir(t, n):
@@ -426,7 +432,10 @@ def s_iksir(t, n):
         dizi.kul(F, t, 11, 30)
         im = post(F, n)
         z = 1.0 + 0.08 * ease(ramp(t, h, s02)) if t < s02 else 1.04
-        im = kamera(im, z, 560, 900, *sarsinti(t, AVCI_DERE[1][0], 0.4, 18))
+        cx, cy = 560, 900
+        if YAKIN_K01[0] <= t < YAKIN_K01[1]:      # kanca: ilk 10 sn'de sık kesme -> yüze yakın plan
+            z, cx, cy = 1.6 + 0.05 * ramp(t, *YAKIN_K01), 470, 950
+        im = kamera(im, z, cx, cy, *sarsinti(t, AVCI_DERE[1][0], 0.4, 18))
         if abs(t - AVCI_DERE[1][0]) < 0.25:
             im = glitch(im, int(t * 30), 1.2)
         im = vflas(im, t, SIFA, 0.35, 0.4, (120, 255, 200)) if t >= SIFA else im
@@ -434,7 +443,7 @@ def s_iksir(t, n):
         im = dusuk_can(im, t, 1 - ramp(t, SIFA, SIFA + 0.6))
         pl = panel("S03", t, 600, "◆  CAN YENİLENDİ  ◆", (("Can yenilendi.", 44, (225, 255, 235)),
                                                          ("Elli bölü elli.", 52, (120, 255, 160))), YESIL, 220)
-        return ui(im, t, panel=pl)
+        return dizi.geri_sar(ui(im, t, panel=pl), t, M["hook"])
     # yakın plan: elde iksir
     F = dere_bulanik().copy()
     atmos.huzme(F, t, AY_DERE[0], AY_DERE[1], guc=0.2)
@@ -843,7 +852,6 @@ def s_bitis(t, n):
 
 dizi.SAHNE[:] = [
     (0.0, M["once"], s_soguk),
-    (M["once"], M["hook"], s_once),
     (M["hook"], M["warn"], s_iksir),
     (M["warn"], M["chase"], s_uyari),
     (M["chase"], M["jump"], s_kovala),
