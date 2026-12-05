@@ -121,7 +121,9 @@ yaylilar(KOS, M["catch"], [146.8, 155.6, 220], 0.025, 2600, 0.6)                
 adimlar(KOS + 0.1, M["jump"] + 0.3, 0.31, 0.32, 0.0, 1.1)
 for k in range(int((M["jump"] - KOS) / 0.62)): put(sfx, splash(0.25), KOS + 0.15 + k * 0.62, 0.07)   # su birikintileri
 nefes_bolge(KOS, M["jump"], 0.62, 0.15, 1.4)
-put(sfx, whoosh(0.7), DONUS - 0.2, 0.3)                                                    # sağa kıvrılış
+DONUS_AN = C["S05"][0] + C["S05"][1] + 0.25
+put(sfx, whoosh(0.7), DONUS_AN - 0.3, 0.42)                                                 # çatalda sağa savruluş
+put(sfx, bp(rng.standard_normal(int(0.35 * ses.SR)), 300, 2500) * fade(int(0.35 * ses.SR), 0.02, 0.25) * 0.5, DONUS_AN - 0.1, 0.22)   # çamurda kayma
 put(sfx, glitch_snd(0.3), KOS + 2.0, 0.15, 0.5); put(sfx, glitch_snd(0.3), KOS + 8.6, 0.12, -0.4)
 put(sfx, chime([1318.5, 1760], 1.0), C["S05"][0] - 0.1, 0.1)
 put(sfx, alarm(0.5), C["S06"][0] - 0.1, 0.08)

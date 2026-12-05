@@ -132,6 +132,9 @@ def fragman():
     A = dizi.AYAR["tanitim"]
     bolum = dizi.AYAR["bolum"]
     kaynak = os.path.join(REND, f"KAYRA_B{bolum}.mp4")
+    hiz = dizi.AYAR.get("hiz", 1.0)
+    if hiz != 1.0:                       # zaman damgaları 1x kopyaya göre; parçalar hiz kat hızlandırılır
+        kaynak = kaynak.replace(".mp4", "_1x.mp4")
     tmp = os.path.join(REND, "fragman_tmp")
     os.makedirs(tmp, exist_ok=True)
     parcalar = []
@@ -143,10 +146,11 @@ def fragman():
             a = A["fragman"][0][0]    # ilk parça: aydınlık aksiyon karesinden başlar (ayarda seçilir)
         out = os.path.join(tmp, f"p{k}.mp4")
         subprocess.run(["ffmpeg", "-y", "-v", "error", "-ss", f"{a:.3f}", "-to", f"{b:.3f}", "-i", kaynak,
-                        "-af", f"afade=t=in:d=0.04,afade=t=out:st={b - a - 0.08:.3f}:d=0.08",
+                        "-vf", f"setpts=PTS/{hiz}",
+                        "-af", f"atempo={hiz},afade=t=in:d=0.04,afade=t=out:st={(b - a) / hiz - 0.08:.3f}:d=0.08",
                         "-c:v", "libx264", "-preset", "medium", "-crf", "20", "-r", str(FPS), "-c:a", "aac",
                         "-ar", "48000", "-ac", "2", out], check=True)
-        parcalar.append((out, b - a))
+        parcalar.append((out, (b - a) / hiz))
     son = os.path.join(tmp, "son.png")
     _son_kart(son)
     sv = os.path.join(tmp, "son.mp4")

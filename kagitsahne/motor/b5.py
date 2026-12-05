@@ -47,48 +47,83 @@ def kayra_arka(F, t, x, y, s, faz, mod="kos", egil=0.0, isik=(0.62, 0.5, 0.52), 
     isik: genel renk çarpanı (gece), kenar: ay karşı ışığı rengi çarpanı (omuz/saç kenarı)."""
     w = 2 * math.pi * faz
     gen = {"kos": 1.0, "yuru": 0.45, "dur": 0.0}[mod]
-    bob = -(34 if mod == "kos" else 12) * abs(math.sin(w)) * (gen > 0)
-    yalpa = 7 * math.sin(w) * gen               # gövde sağa sola yalpalar
+    # yürüyüş mekaniği: her bacak için duruş (yerde) / salınım (havada) evresi
+    duty, L, HL = {"kos": (0.38, 95.0, 250.0), "yuru": (0.62, 62.0, 70.0), "dur": (1.0, 0.0, 0.0)}[mod]
+    bacak = []
+    for i, off in ((-1, 0.0), (1, 0.5)):
+        p_ = (faz + off) % 1.0
+        if mod == "dur":
+            d, h, top, bk = 0.0, 0.0, 0.0, 0.05
+        elif p_ < duty:                                 # duruş: ayak yerde, gövde ilerledikçe geriye kayar
+            q = p_ / duty
+            d, h = L * (1 - 2 * q), 0.0
+            top = max(0.0, (q - 0.65) / 0.35) * 0.8      # itiş: topuk kalkar
+            bk = (0.32 if mod == "kos" else 0.12) * math.sin(math.pi * q) + 0.05   # yük alırken diz esner
+        else:                                           # salınım: ayak kalkar, öne taşınır
+            q = (p_ - duty) / (1 - duty)
+            e_ = 0.5 - 0.5 * math.cos(math.pi * q)
+            d, h = -L + 2 * L * e_, HL * math.sin(math.pi * q) ** 1.2
+            top = max(0.0, 1 - q * 1.6)
+            bk = 0.25 + 0.75 * math.sin(math.pi * min(1.0, q * 1.25))
+        bacak.append((i, d, h, top, bk))
+    # ağırlık aktarımı: gövde duruştaki bacağın üstüne kayar; dikey sekme her adımda iki kez
+    fz = 2 * math.pi * (faz - duty / 2)
+    yan = -(5 if mod == "kos" else 11) * math.cos(fz) * (gen > 0)
+    if mod == "kos":
+        bob = 22 * math.cos(2 * fz) - 14                 # duruşta çöker, uçuşta yükselir
+    elif mod == "yuru":
+        bob = -9 * math.cos(2 * fz)                      # duruş ortasında en yüksek
+    else:
+        bob = 3 * math.sin(t * 2.2)                      # nefes
+    yalpa = (2.2 if mod == "kos" else 3.0) * math.cos(fz) * (gen > 0)   # kalça eğimi
     eg = egil
     m = isik
 
     def ciz(c):
         c.translate(x, y)
         c.scale(s, s)
-        # yer gölgesi
-        c.save(); c.scale(1, 0.18); daire(c, 0, 0, 170); c.restore()
+        # yer gölgesi (gövde havadayken küçülür)
+        gk = 1 - 0.12 * max(0.0, -bob) / 30
+        c.save(); c.translate(yan * 0.5, 0); c.scale(gk, 0.18 * gk); daire(c, 0, 0, 170); c.restore()
         c.set_source_rgba(0, 0, 0, 0.45); c.fill()
-        c.translate(0, bob + 230 * eg)
-        c.rotate(math.radians(yalpa * 0.3))
+        c.translate(yan, bob + 230 * eg)
+        c.rotate(math.radians(yalpa))
         sy = 1 - 0.28 * eg                        # eğilince gövde kısalır (öne eğik)
 
-        # ---- bacaklar
-        for i, off in ((-1, 0.0), (1, math.pi)):
-            kalk = max(0.0, math.sin(w + off)) * gen        # 1: ayak havada (geri, kameraya doğru)
-            hx, hy = i * 46, -500 * sy + 230 * eg * 0
-            ax = i * (58 - 14 * kalk)
-            ay = -300 * kalk - 30 * kalk * kalk
-            kx = i * (64 + 10 * kalk)
-            ky = (hy + ay) / 2 - 40 - 60 * kalk
-            # uyluk + baldır
-            for (p0, p1, g0, g1, renk) in (((hx, hy), (kx, ky), 66, 56, PANTS), ((kx, ky), (ax, ay), 56, 44, PANTS)):
+        # ---- bacaklar (önce öndeki = uzaktaki bacak; kameraya yakın olan üstte)
+        for i, d, h, top, bk in sorted(bacak, key=lambda b_: -b_[1]):
+            hx, hy = i * 46, -500 * sy
+            sf = 1 - d * 0.0016                         # uzak ayak küçülür
+            ax = i * 58 - yan - i * 6 * bk
+            ay = -d * 0.85 - h - yan * 0                # ileri = ekranda yukarı
+            # diz: bükülünce öne gider (yukarı) ve hafif dışa açılır
+            kx = (hx + ax) / 2 + i * (10 + 16 * bk)
+            ky = (hy + ay) / 2 - 70 * bk - 10
+            for (p0, p1, g0, g1, renk) in (((hx, hy), (kx, ky), 66, 56, PANTS), ((kx, ky), (ax, ay), 56 * sf, 44 * sf, PANTS)):
                 egri(c, K.boru([p0, ((p0[0] + p1[0]) / 2, (p0[1] + p1[1]) / 2), p1], [g0, (g0 + g1) / 2, g1]))
                 gr = K.cairo.LinearGradient(p0[0] - 40, 0, p0[0] + 40, 0)
                 gr.add_color_stop_rgba(0, *_c(renk, (m[0] * 0.75, m[1] * 0.75, m[2] * 0.75), a))
                 gr.add_color_stop_rgba(0.5, *_c(renk, m, a))
                 gr.add_color_stop_rgba(1, *_c(renk, (m[0] * 0.6, m[1] * 0.6, m[2] * 0.6), a))
                 c.set_source(gr); c.fill()
-            # çizme: havadaki ayağın tabanı görünür (koyu, iri)
-            c.save(); c.translate(ax, ay + 10)
-            if kalk > 0.15:
-                elips(c, 0, 0, 38 + 10 * kalk, 30 + 14 * kalk)
+            # diz arkası kırışığı
+            if bk > 0.3:
+                c.move_to(kx - 26, ky + 8); c.curve_to(kx - 8, ky + 18, kx + 8, ky + 18, kx + 26, ky + 8)
+                c.set_line_width(4); c.set_source_rgba(*_c((40, 30, 24), m, 0.6 * a)); c.stroke()
+            # çizme: topuk kalkınca taban görünür, yerdeyken konç + ökçe
+            c.save(); c.translate(ax, ay + 10); c.scale(sf, sf)
+            c.rectangle(-30, -62, 60, 64)
+            c.set_source_rgba(*_c(BOOT, m, a)); c.fill()
+            if top > 0.1:
+                elips(c, 0, 4 - 8 * top, 34 + 4 * top, 14 + 26 * top)
                 c.set_source_rgba(*_c((40, 28, 22), m, a)); c.fill()
-                elips(c, 0, -2, 30 + 8 * kalk, 20 + 10 * kalk)
+                elips(c, 0, 2 - 8 * top, 26, 8 + 16 * top)
                 c.set_source_rgba(*_c((62, 44, 32), m, a)); c.fill()
+                if h > 20:                              # ıslak tabandan damlayan su
+                    c.arc(0, 14 + 6 * math.sin(t * 13 + i), 3, 0, 2 * math.pi)
+                    c.set_source_rgba(0.8, 0.75, 0.8, 0.5 * a); c.fill()
             else:
-                c.rectangle(-30, -60, 60, 70)
-                c.set_source_rgba(*_c(BOOT, m, a)); c.fill()
-                elips(c, 0, 8, 36, 14)
+                elips(c, 0, 4, 36, 14)
                 c.set_source_rgba(*_c((40, 28, 22), m, a)); c.fill()
             c.restore()
 
@@ -97,7 +132,8 @@ def kayra_arka(F, t, x, y, s, faz, mod="kos", egil=0.0, isik=(0.62, 0.5, 0.52), 
         # ---- kollar: öndeki (kameradan uzak) gövdenin arkasında kalır
         kollar = []
         for i, off in ((-1, math.pi), (1, 0.0)):
-            sal = math.sin(w + off) * gen               # +1: kol geride (kameraya doğru)
+            dd = [b_[1] for b_ in bacak if b_[0] == i][0]
+            sal = (dd / L if L else 0.0) * (1.0 if mod == "kos" else 0.8)   # aynı taraf bacak öndeyse kol geride
             o = (i * 118, sh_y + 20)
             if mod == "dur" or gen == 0:
                 d_ = (i * 140, sh_y + 230); e_ = (i * 140, sh_y + 430)
@@ -128,6 +164,7 @@ def kayra_arka(F, t, x, y, s, faz, mod="kos", egil=0.0, isik=(0.62, 0.5, 0.52), 
                 c.rectangle(bx - 22, by - 40, 44, 10)
                 c.set_source_rgba(*_c(BRASS, m, a)); c.fill()
 
+        c.rotate(math.radians(-yalpa * 1.6))          # omuz hattı kalçaya ters döner
         for k_ in kollar:
             if k_[0] < 0:
                 kol(*k_)
@@ -161,7 +198,7 @@ def kayra_arka(F, t, x, y, s, faz, mod="kos", egil=0.0, isik=(0.62, 0.5, 0.52), 
                 kol(*k_)
 
         # ---- boyun + baş (arkadan: saç)
-        by_ = sh_y - 110 + 40 * eg
+        by_ = sh_y - 110 + 40 * eg + (14 if mod == "yuru" else 0) - 0.4 * bob
         c.rectangle(-30, sh_y - 60, 60, 70)
         c.set_source_rgba(*_c(SKIN, (m[0] * 0.75, m[1] * 0.75, m[2] * 0.75), a)); c.fill()
         for i in (-1, 1):       # kulaklar
@@ -262,7 +299,7 @@ def _cam_ciz(c, x, yb, h, w, renk, tohum):
     c.set_source_rgba(*renk); c.fill()
 
 
-def koridor(t, yol, kiv=0.0, beyaz_k=0.0, sis=(110, 26, 30), ayr=None, acik=0.0):
+def koridor(t, yol, kiv=0.0, beyaz_k=0.0, sis=(110, 26, 30), ayr=None, acik=0.0, catal=None):
     """Kameraya doğru akan orman. yol: alınan yol (birim; hız * zaman). kiv: yol kıvrımı.
     acik: 0..1 ormandan çıkış (ağaçlar seyrekleşir, ufuk açılır). -> float RGBA kare."""
     F = gok(beyaz_k)
@@ -280,14 +317,40 @@ def koridor(t, yol, kiv=0.0, beyaz_k=0.0, sis=(110, 26, 30), ayr=None, acik=0.0)
         g.add_color_stop_rgb(1, *(zemin_r / 255 * 0.7))
         c.set_source(g); c.fill()
         # yol (açık renk şerit), uzaktan yakına dilimler
+        zson = (catal + 2.2) if (catal is not None and catal > 0.4) else 99.0
         for zi in range(60, 0, -1):
             z0, z1 = 0.55 + zi * 0.45, 0.55 + (zi - 1) * 0.45
+            if z1 > zson:
+                continue
+            z0 = min(z0, zson)
             xa0, ya0 = _proj(-0.95, z0, kiv); xb0, _ = _proj(0.95, z0, kiv)
             xa1, ya1 = _proj(-0.95, z1, kiv); xb1, _ = _proj(0.95, z1, kiv)
             c.move_to(xa0, ya0); c.line_to(xb0, ya0); c.line_to(xb1, ya1); c.line_to(xa1, ya1); c.close_path()
             f = min(1, z0 / 26)
             col = (zemin_r * 1.9) * (1 - f) + sis_r * 0.6 * f
             c.set_source_rgb(*(np.clip(col, 0, 255) / 255)); c.fill()
+            for rx in (-0.42, 0.42):                       # tekerlek/ayak izi çamur oluğu
+                pa = [_proj(rx - 0.07, z0, kiv), _proj(rx + 0.07, z0, kiv), _proj(rx + 0.07, z1, kiv), _proj(rx - 0.07, z1, kiv)]
+                c.move_to(*pa[0])
+                for q in pa[1:]:
+                    c.line_to(*q)
+                c.close_path()
+                c.set_source_rgba(*(np.clip(col * 0.62, 0, 255) / 255), 0.8); c.fill()
+        # yaprak / çakıl dokusu (yolla birlikte akar)
+        r = random.Random(9)
+        for k in range(160):
+            z = BOY - ((r.uniform(0, BOY) + yol) % BOY) + 0.5
+            if z > zson:
+                continue
+            X = r.uniform(-1.0, 1.0)
+            sx, sy = _proj(X, z, kiv)
+            if sy > H + 20:
+                continue
+            rr = r.uniform(0.02, 0.05) * FOK / z
+            elips(c, sx, sy, rr, rr * 0.4, r.uniform(-0.6, 0.6))
+            tonr = r.choice(((70, 30, 24), (24, 10, 12), (110, 50, 40)))
+            col = np.array(tonr) * (1 - beyaz_k) + np.array((40, 46, 60)) * beyaz_k
+            c.set_source_rgba(*(np.clip(col, 0, 255) / 255), 0.7 * min(1, 9 / z)); c.fill()
         # yolda akan su birikintileri / taşlar (hız hissi)
         r = random.Random(5)
         for k in range(26):
@@ -301,32 +364,144 @@ def koridor(t, yol, kiv=0.0, beyaz_k=0.0, sis=(110, 26, 30), ayr=None, acik=0.0)
             parlak = r.random() < 0.5
             col = (kenar_r * 0.35 + 20) if parlak else zemin_r * 0.6
             c.set_source_rgba(*(np.clip(col, 0, 255) / 255), 0.55 if parlak else 0.8); c.fill()
-        # ağaçlar: iki yanda, uzaktan yakına
-        agac = []
+        # sağa çatal: ana yol ilerde devrik ağaçla kapanır, sağa açılan patika (catal = çatalın uzaklığı)
+        if catal is not None and catal > 0.4:
+            zc = catal
+            for zi in range(14, 0, -1):
+                za, zb = zc + zi * 0.14, zc + (zi - 1) * 0.14
+                pa = [_proj(0.9, za, kiv), _proj(9.0, za, kiv), _proj(9.0, zb, kiv), _proj(0.9, zb, kiv)]
+                c.move_to(*pa[0])
+                for q in pa[1:]:
+                    c.line_to(*q)
+                c.close_path()
+                f = min(1, zb / 26)
+                col = (zemin_r * 1.9) * (1 - f) + sis_r * 0.6 * f
+                c.set_source_rgb(*(np.clip(col, 0, 255) / 255)); c.fill()
+        # orman nesneleri: uzak ağaç katmanı, ağaçlar, çalılar, kayalar, otlar, devrik kütük -> derinliğe göre
+        nes = []
         r = random.Random(11)
-        for k in range(30):
+        for k in range(44):
             tar = r.uniform(0, BOY)
             yan = -1 if k % 2 else 1
             X = yan * r.uniform(1.6, 4.2)
             if acik > 0 and r.random() < acik:
                 continue
             z = BOY - ((tar + yol) % BOY) + 0.35
-            agac.append((z, X, r.uniform(5.5, 8.5), r.uniform(1.6, 2.6), k))
-        for z, X, hb, wb, k in sorted(agac, reverse=True):
+            nes.append((z, "agac", X, r.uniform(5.5, 8.5), r.uniform(1.6, 2.6), k))
+        r = random.Random(23)
+        for k in range(46):                               # ikinci sıra: daha geride, sık orman duvarı
+            tar = r.uniform(0, BOY)
+            yan = -1 if k % 2 else 1
+            X = yan * r.uniform(4.4, 9.5)
+            if acik > 0 and r.random() < acik * 1.1:
+                continue
+            z = BOY - ((tar + yol * 0.97) % BOY) + 1.0
+            nes.append((z, "agac", X, r.uniform(6.5, 10.0), r.uniform(1.8, 3.0), 100 + k))
+        r = random.Random(31)
+        for k in range(72):                               # yol kenarı çalıları
+            tar = r.uniform(0, BOY)
+            yan = -1 if k % 2 else 1
+            z = BOY - ((tar + yol) % BOY) + 0.3
+            nes.append((z, "cali", yan * r.uniform(1.05, 1.7), r.uniform(0.28, 0.55), r.uniform(0.35, 0.7), 200 + k))
+        r = random.Random(37)
+        for k in range(70):                               # ot öbekleri
+            tar = r.uniform(0, BOY)
+            yan = -1 if k % 2 else 1
+            z = BOY - ((tar + yol) % BOY) + 0.3
+            nes.append((z, "ot", yan * r.uniform(0.85, 1.15), r.uniform(0.12, 0.22), 0, 300 + k))
+        r = random.Random(41)
+        for k in range(12):                               # kayalar
+            tar = r.uniform(0, BOY)
+            yan = -1 if k % 2 else 1
+            z = BOY - ((tar + yol) % BOY) + 0.3
+            nes.append((z, "kaya", yan * r.uniform(1.0, 1.5), r.uniform(0.12, 0.25), 0, 400 + k))
+        if catal is not None and catal > 0.4:
+            zc = catal
+            nes = [o for o in nes if not (o[2] > 0.5 and zc - 0.6 < o[0] < zc + 2.6)]   # sağ taraf açılır
+            nes = [o for o in nes if not (o[1] != "agac" and o[0] > zc + 1.9 and abs(o[2]) < 1.8)]
+            nes.append((zc + 2.1, "kutuk", 0.0, 0.0, 0.0, 500))
+            r = random.Random(47)
+            for k in range(9):                            # kapanan yolun ardında sık ağaç
+                nes.append((zc + 2.8 + k * 0.5, "agac", r.uniform(-1.3, 1.3), r.uniform(6, 8.5), r.uniform(1.8, 2.6), 510 + k))
+        for z, tur, X, hb, wb, k in sorted(nes, key=lambda o: -o[0]):
+            if z < 0.3:
+                continue
             sx, sy = _proj(X, z, kiv)
+            if sy > H + 400:
+                continue
             sc = FOK / z
             f = min(1.0, (z / 24) ** 1.2)
             col = np.array((14, 6, 10)) * (1 - f) + sis_r * 0.55 * f
             if beyaz_k:
                 col = col * (1 - beyaz_k) + (np.array((8, 10, 16)) * (1 - f) + sis_r * 0.55 * f) * beyaz_k
             renk = tuple(np.clip(col, 0, 255) / 255) + (1.0,)
-            _cam_ciz(c, sx, sy, hb * sc, wb * sc, renk, k)
-            # yakın ağaçlarda ay kenar ışığı (sol kenar)
-            if z < 10:
-                c.move_to(sx - wb * sc * 0.48, sy - hb * sc * 0.15)
-                c.line_to(sx - wb * sc * 0.08, sy - hb * sc * 0.95)
-                c.set_line_width(max(1.5, sc * 0.02))
-                c.set_source_rgba(*(kenar_r / 255), 0.25 * (1 - z / 10)); c.stroke()
+            kn = (kenar_r / 255)
+            ka = 0.3 * max(0.0, 1 - z / 12)
+            if tur == "agac":
+                _cam_ciz(c, sx, sy, hb * sc, wb * sc, renk, k)
+                if z < 10:                                # ay kenar ışığı + kabuk çizgileri
+                    c.move_to(sx - wb * sc * 0.48, sy - hb * sc * 0.15)
+                    c.line_to(sx - wb * sc * 0.08, sy - hb * sc * 0.95)
+                    c.set_line_width(max(1.5, sc * 0.02))
+                    c.set_source_rgba(*kn, 0.25 * (1 - z / 10)); c.stroke()
+                    rk = random.Random(k)
+                    for j in range(3):                    # kökler
+                        dx = rk.uniform(-1, 1) * wb * sc * 0.12
+                        c.move_to(sx + dx * 0.3, sy - hb * sc * 0.04)
+                        c.curve_to(sx + dx, sy, sx + dx * 2.2, sy + 0.02 * sc, sx + dx * 3, sy + 0.03 * sc)
+                        c.set_line_width(max(1.0, sc * 0.03))
+                        c.set_source_rgba(*renk); c.stroke()
+            elif tur == "cali":
+                rk = random.Random(k)
+                for j in range(5):
+                    ox = rk.uniform(-0.5, 0.5) * wb * sc
+                    rr = rk.uniform(0.5, 0.9) * hb * sc * 0.6
+                    elips(c, sx + ox, sy - rr * 0.8, rr, rr * 0.85)
+                    c.set_source_rgba(*renk); c.fill()
+                    if ka > 0.02:                          # üst kenar ışığı
+                        c.arc(sx + ox, sy - rr * 0.8, rr * 0.92, math.pi * 1.1, math.pi * 1.55)
+                        c.set_line_width(max(1.0, sc * 0.012))
+                        c.set_source_rgba(*kn, ka); c.stroke()
+            elif tur == "ot":
+                rk = random.Random(k)
+                for j in range(7):
+                    bx = sx + rk.uniform(-0.12, 0.12) * sc
+                    hh = rk.uniform(0.6, 1.0) * hb * sc
+                    eg = rk.uniform(-0.5, 0.5) * hh + math.sin(t * 3 + k) * hh * 0.06
+                    c.move_to(bx - 0.006 * sc, sy)
+                    c.curve_to(bx, sy - hh * 0.5, bx + eg * 0.6, sy - hh * 0.8, bx + eg, sy - hh)
+                    c.curve_to(bx + eg * 0.5, sy - hh * 0.7, bx + 0.006 * sc, sy - hh * 0.4, bx + 0.008 * sc, sy)
+                    c.close_path()
+                    c.set_source_rgba(*renk); c.fill()
+            elif tur == "kaya":
+                rk = random.Random(k)
+                rx, ry = hb * sc, hb * sc * rk.uniform(0.5, 0.75)
+                pts = [(sx + math.cos(a_) * rx * rk.uniform(0.8, 1.1), sy - ry * 0.4 + math.sin(a_) * ry * rk.uniform(0.8, 1.1))
+                       for a_ in np.linspace(math.pi, 2 * math.pi, 7)] + [(sx + rx, sy), (sx - rx, sy)]
+                K.kavisli(c, pts, 0.1)
+                c.set_source_rgba(*(np.clip(col * 1.6 + 8, 0, 255) / 255)); c.fill()
+                c.arc(sx, sy - ry * 0.3, rx * 0.85, math.pi * 1.15, math.pi * 1.5)
+                c.set_line_width(max(1.0, sc * 0.012))
+                c.set_source_rgba(*kn, ka * 1.5); c.stroke()
+            elif tur == "kutuk":                          # yolu kapatan devrik ağaç + dallar
+                xa_, ya_ = _proj(-2.6, z, kiv); xb_, yb_ = _proj(1.1, z, kiv)
+                kal = 0.62 * sc
+                c.move_to(xa_, ya_ - kal * 0.3); c.line_to(xb_, yb_ - kal * 1.2)
+                c.line_to(xb_, yb_ - kal * 0.1); c.line_to(xa_, ya_ + kal * 0.5); c.close_path()
+                c.set_source_rgba(*(np.clip(col * 1.3 + 6, 0, 255) / 255)); c.fill()
+                elips(c, xb_, yb_ - kal * 0.65, kal * 0.22, kal * 0.55)     # kesik uç
+                c.set_source_rgba(*(np.clip(kenar_r * 0.35 + 30, 0, 255) / 255)); c.fill()
+                rk = random.Random(k)
+                for j in range(6):
+                    u_ = rk.uniform(0.05, 0.85)
+                    bx, by = xa_ + (xb_ - xa_) * u_, ya_ + (yb_ - ya_) * u_ - kal * 0.5
+                    c.move_to(bx, by)
+                    c.line_to(bx + rk.uniform(-0.3, 0.3) * sc, by - rk.uniform(0.3, 0.7) * sc)
+                    c.set_line_width(max(2.0, sc * 0.04))
+                    c.set_source_rgba(*renk); c.stroke()
+                c.move_to(xa_, ya_ - kal * 0.3); c.line_to(xb_, yb_ - kal * 1.2)
+                c.set_line_width(max(1.5, sc * 0.015))
+                c.set_source_rgba(*kn, 0.35); c.stroke()
     k = K.ciz(ciz)
     K.ustune(F, k)
     # ufukta sis bandı

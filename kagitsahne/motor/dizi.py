@@ -916,6 +916,59 @@ def yagmur(F, t, guc=0.5, renk=(200, 170, 180)):
         F[..., :3] += (d * guc * g)[..., None] * c
 
 
+def yagmur_seki(F, t, y0, y1, guc=1.0, ufuk=None, xa=(0, W), adet=140, renk=(235, 215, 225), tohum=7, xfn=None):
+    """Yere düşen damlalar: genişleyen küçük halka + sıçrayan taç damlacıkları (perspektif: ufka yakın küçük).
+    y0..y1 zemin bandı, ufuk: kaçış y'si (boyut ölçeği), xfn(y) -> (xmin, xmax) zemin genişliği."""
+    if guc <= 0.01:
+        return
+    uf = (y0 - 60) if ufuk is None else ufuk
+    rc = tuple(v / 255 for v in renk)
+
+    def ciz(c):
+        for i in range(adet):
+            r0 = random.Random(tohum * 7919 + i)
+            per = r0.uniform(0.28, 0.5)
+            u = (t + r0.uniform(0, per)) / per
+            dongu, e = int(u), u - int(u)
+            omur = 0.6                                   # halkanın yaşadığı oran
+            if e > omur:
+                continue
+            e = e / omur
+            r = random.Random(tohum * 104729 + i * 9973 + dongu)
+            y = y0 + (y1 - y0) * r.random() ** 0.8
+            if xfn:
+                xm0, xm1 = xfn(y)
+            else:
+                xm0, xm1 = xa
+            x = r.uniform(xm0, xm1)
+            k = max(0.08, (y - uf) / max(1.0, H - uf))     # perspektif
+            rm = 4 + 42 * k
+            rr = rm * (0.25 + 0.75 * e ** 0.55)
+            a = guc * (1 - e) ** 1.6
+            # halka (yatay elips)
+            K.elips(c, x, y, rr, rr * 0.28)
+            c.set_line_width(max(0.8, 2.4 * k))
+            c.set_source_rgba(*rc, 0.9 * a); c.stroke()
+            if e < 0.5 and rm > 6:                       # ikinci iç halka
+                K.elips(c, x, y, rr * 0.5, rr * 0.14)
+                c.set_line_width(max(0.6, 1.4 * k))
+                c.set_source_rgba(*rc, 0.5 * a); c.stroke()
+            # taç: 3-4 damlacık yukarı sıçrar ve düşer
+            if e < 0.45:
+                q = e / 0.45
+                for j in range(3 + (i % 2)):
+                    ang = math.pi * (0.15 + 0.7 * (j + 0.5) / (3 + (i % 2))) + r.uniform(-0.15, 0.15)
+                    dx = math.cos(ang) * rm * 0.9 * q
+                    dy = -math.sin(ang) * rm * 1.1 * (4 * q * (1 - q))
+                    K.elips(c, x + dx, y + dy, max(0.7, 1.8 * k), max(0.7, 2.2 * k))
+                    c.set_source_rgba(*rc, 0.85 * a); c.fill()
+            # çarpma anında küçük parlak nokta
+            if e < 0.12:
+                K.elips(c, x, y - 1, max(1.0, 3 * k), max(0.8, 1.5 * k))
+                c.set_source_rgba(1, 1, 1, 0.8 * a); c.fill()
+    K.ustune(F, K.ciz(ciz))
+
+
 # ------------------------------------------------------------ akış
 def ntot():
     return int(round(TOTAL * FPS))
@@ -934,9 +987,16 @@ def son():
     cikti = os.path.join(REND, f"KAYRA_B{AYAR['bolum']}.mp4")
     subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", a, "-af", "loudnorm=I=-15:TP=-1.5:LRA=11",
                     "-ar", "48000", an], check=True)
+    hiz = AYAR.get("hiz", 1.0)
+    ham = cikti.replace(".mp4", "_1x.mp4") if hiz != 1.0 else cikti
     subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", v, "-i", an, "-map", "0:v", "-map", "1:a",
                     "-c:v", "copy", "-c:a", "aac", "-b:a", "192k", "-shortest", "-movflags", "+faststart",
-                    cikti], check=True)
+                    ham], check=True)
+    if hiz != 1.0:     # izleyici temposu: tüm bölüm hiz kat hızlı (ses perdesi korunur). QA _1x dosyasında koşar.
+        subprocess.run(["ffmpeg", "-y", "-loglevel", "error", "-i", ham, "-filter_complex",
+                        f"[0:v]setpts=PTS/{hiz}[v];[0:a]atempo={hiz}[a]", "-map", "[v]", "-map", "[a]", "-r", str(FPS),
+                        "-c:v", "libx264", "-preset", "medium", "-crf", "17", "-pix_fmt", "yuv420p",
+                        "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart", cikti], check=True)
     print(os.path.basename(cikti), "hazır")
 
 
@@ -1169,8 +1229,8 @@ def soguk_acilis(t, n, kare_fn, k0, k1, sure, buyuk, alt, can=None, renk=(255, 6
     a = 255
     d.text((W / 2, yazi_y), buyuk, font=fnt(FB, sb), fill=renk + (a,), anchor="mm", stroke_width=8,
            stroke_fill=(30, 0, 0, a))
-    a2 = 255
-    d.text((W / 2, yazi_y + 120), alt, font=fnt(FB, 62), fill=(255, 245, 235, a2), anchor="mm", stroke_width=5,
+    a2 = 255 if alt else 0
+    d.text((W / 2, yazi_y + 120), alt or " ", font=fnt(FB, 62), fill=(255, 245, 235, a2), anchor="mm", stroke_width=5,
            stroke_fill=(30, 0, 0, a2))
     if can:
         c0, c1, cm = can

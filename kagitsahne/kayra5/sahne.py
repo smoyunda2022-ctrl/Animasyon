@@ -16,6 +16,7 @@ import random
 import sys
 
 import numpy as np
+from scipy import ndimage
 from PIL import Image, ImageDraw
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -105,7 +106,7 @@ def boss_t(t):
     return ("BİLİNMEYEN VARLIK", "??", 999, 999, None, 0, a)
 
 
-dizi.AYAR.update(bolum=BOLUM, seviye=2, can=(50, 50), sayac_ad=sayac_ad, can_t=can_t, eld_t=eld_t,
+dizi.AYAR.update(bolum=BOLUM, hiz=1.1, seviye=2, can=(50, 50), sayac_ad=sayac_ad, can_t=can_t, eld_t=eld_t,
                  durum_t=durum_t, saat_t=saat_t, boss_t=boss_t,
                  sinema=[(M["hook"], M["end"])],
                  rozet=(0.0, M["hook"] + 3.0),
@@ -384,7 +385,7 @@ def ilerleme_panel(t, i, baslik, ust, deger, vmax, fmt, renk, son=None, y=620):
 # ---------------------------------------------------------------- 0) soğuk açılış
 def s_soguk(t, n):
     return dizi.soguk_acilis(t, n, s_yakala, SIL0 + 1.1, SIL0 + 1.9, M["once"], "OYUNCU SİLİNİYOR",
-                             "ÖLÜM KALICIDIR.", renk=(235, 225, 255), cubuk=(40, 87, 100, "SİLİNME  %{}", MOR),
+                             "", renk=(235, 225, 255), cubuk=(40, 87, 100, "SİLİNME  %{}", MOR),
                              odak=(470, 800, 1.5), yazi_y=520, cubuk_y=1190, gecis="beyaz")
 
 
@@ -527,18 +528,50 @@ def s_uyari(t, n):
 HIZ = 7.0      # koridorda koşu hızı (birim / sn)
 
 
+DONUS_AN = C["S05"][0] + C["S05"][1] + 0.25      # çatala varış: ana yol devrik ağaçla kapalı, sağa dönülür
+WHIP = (DONUS_AN - 0.16, DONUS_AN + 0.22)         # dönüşte hızlı yatay kamera savruluşu
+
+
 def kiv_t(t):
-    """Yolun kıvrımı: 'Sağa dön' -> yol sağa kıvrılır, sonra düzelir."""
-    return 1.6 * ease(ramp(t, DONUS - 0.2, DONUS + 0.6)) * (1 - ease(ramp(t, DONUS + 1.6, DONUS + 2.6)))
+    """Yolda hafif doğal kıvrım (dönüş artık gerçek çatalla yapılıyor)."""
+    return 0.22 * math.sin((t - KOS) * 0.8)
+
+
+def kovala_zemin(t, yol, kiv):
+    """Çatala kadar: önde kapalı yol + sağa patika. Sonrası: yeni koridor. Arada savrulmalı geçiş."""
+    def once(tt):
+        return b5.koridor(tt, yol, kiv, catal=max(0.45, 1.0 + HIZ * (DONUS_AN - tt)))
+
+    def sonra():
+        return b5.koridor(t, yol + 13.0, kiv)
+    if t < WHIP[0]:
+        return once(t)
+    if t >= WHIP[1]:
+        return sonra()
+    e = ease(ramp(t, *WHIP))
+    A, B = once(min(t, DONUS_AN)), sonra()
+    sh = int(e * W)
+    F = np.empty_like(A)
+    F[:, :W - sh] = A[:, sh:]
+    F[:, W - sh:] = B[:, :sh]
+    bl = int(10 + 120 * math.sin(math.pi * e))
+    return ndimage.uniform_filter1d(F, bl, axis=1)
+
+
+def yer_x(y):
+    """Koridorda zemin genişliği (yol + kenarlar) -> yağmur sekmesi alanı."""
+    k = max(0.0, y - b5.VY)
+    return 540 - 1.9 * k, 540 + 1.9 * k
 
 
 def s_kovala(t, n):
     tk = t - KOS
     yol = HIZ * tk
     kiv = kiv_t(t)
-    F = b5.koridor(t, yol, kiv)
+    F = kovala_zemin(t, yol, kiv)
+    dizi.yagmur_seki(F, t, b5.VY + 25, H, 0.9 * ramp(t, KOS, KOS + 0.8), ufuk=b5.VY, xfn=yer_x, adet=170)
     # Avcı yol kenarında belirip kaybolur (ışınlanma)
-    for t0, sx, sy, sc, sure in ((KOS + 2.0, 760, 1010, 0.22, 0.7), (EGIL - 0.6, 170, 1500, 0.72, 1.0),
+    for t0, sx, sy, sc, sure in ((KOS + 1.2, 330, 1010, 0.22, 0.7), (EGIL - 0.6, 170, 1500, 0.72, 1.0),
                                  (KOS + 8.6, 380, 980, 0.2, 0.7)):
         if t0 <= t < t0 + sure:
             a = 0.95 if int((t - t0) * 20) % 4 else 0.3
@@ -548,14 +581,16 @@ def s_kovala(t, n):
         e = ramp(t, EGIL - 0.35, EGIL + 0.3)
         avci_kol(F, 170, 1500, 0.72, lerp(300, 1150, e), lerp(1000, 920, e), 1.0, t)
     egil = ease(ramp(t, EGIL - 0.35, EGIL - 0.1)) * (1 - ease(ramp(t, EGIL + 0.25, EGIL + 0.6)))
-    kx = 540 + 40 * math.sin(tk * 2.1) - 60 * kiv
+    # dönüş: çatala yaklaşırken sağa kayar, savrulmada merkeze döner
+    don = ease(ramp(t, DONUS_AN - 0.9, WHIP[0])) * (1 - ease(ramp(t, WHIP[0], WHIP[1] + 0.3)))
+    kx = 540 + 30 * math.sin(tk * 2.1) - 60 * kiv + 150 * don
     b5.kayra_arka(F, t, kx, 1690, 0.74, tk / 0.62, "kos", egil)
     yagmur(F, t, 0.55 * ramp(t, KOS, KOS + 0.8))
     im = post(F, n)
     # kamera: koşu sallantısı + dönüşte yatış
     bob = 10 * math.sin(tk * 2 * math.pi / 0.31)
-    im = kamera(im, 1.06, 540 + 30 * kiv, 1000 + bob, *sarsinti(t, EGIL, 0.4, 20))
-    yat = -3.5 * kiv + 0.8 * math.sin(tk * 3)
+    im = kamera(im, 1.06, 540 + 30 * kiv + 60 * don, 1000 + bob, *sarsinti(t, EGIL, 0.4, 20))
+    yat = -3.5 * kiv + 0.8 * math.sin(tk * 3) - 7.0 * math.sin(math.pi * ramp(t, WHIP[0] - 0.25, WHIP[1] + 0.15))
     if abs(yat) > 0.05:
         im = im.rotate(yat, resample=Image.BILINEAR, center=(540, 1100))
         im = kamera(im, 1.06, 540, 960)
@@ -590,6 +625,7 @@ def s_atla(t, n):
     u0, u1 = yerel(ATLA0 - M["jump"]) - 0.12, yerel(ATLA1 - M["jump"]) + 0.05
     dx0 = kxx - 120 + 1100 * ((u0 + u1) / 2 - u)     # derenin sol kıyısı (ekran): atlayışın ortasında Kayra'nın altında
     F = b5.yan_akis(t, kay, 0.0, dere=(dx0, dx0 + 240))
+    dizi.yagmur_seki(F, t, 1336, 1500, 0.9, ufuk=1000, adet=110)
     if u0 <= u < u1:
         e = (u - u0) / (u1 - u0)
         P = K3.karis(K3.kosu(0.25), K3.poz("kilic_kaldir", f_kalca=70, f_diz=90, b_kalca=-40, b_diz=30), 0.55)
@@ -637,8 +673,12 @@ def kurt_saldiri(F, t):
     kurt_goz(F, x, y, 0.78, P, False, 0.8, 22 * 0.78 / 0.72)
 
 
+ACIK_YER = dict(ufuk=1150, xa=(90, 990), adet=130)
+
+
 def s_yakala(t, n):
     F = aciklik_bg().copy()
+    dizi.yagmur_seki(F, t, 1300, 1900, 0.85, **ACIK_YER)
     atmos.huzme(F, t, 720, 600, guc=0.14)
     # Avcı
     if t < SALDIR + 0.05:
@@ -741,6 +781,7 @@ def s_yakala(t, n):
 # ---------------------------------------------------------------- 5) ehlileştirme
 def s_ehli(t, n):
     F = aciklik_bg().copy()
+    dizi.yagmur_seki(F, t, 1300, 1900, 0.8, **ACIK_YER)
     atmos.huzme(F, t, 720, 600, guc=0.16)
     tm, lv = M["tame"], GIT
     # kurt: yaralı, alçakta; koklar; sonra geri çekilip ormana gider
@@ -797,6 +838,7 @@ def s_atlama(t, n):
     beyaz = ease(ramp(t, AY0, AY1))
     F = aciklik_bg().copy()
     atmos.huzme(F, t, 720, 600, guc=0.14 * (1 - beyaz))
+    dizi.yagmur_seki(F, t, 1300, 1900, 0.8, renk=(225, 225, 240), **ACIK_YER)
     # Kayra ağacın dibinde oturur, yağmur
     i = aktif(t, ["K10"])
     P = K3.poz("diz", govde=20, boyun=10, bas=12, f_omuz=30, f_dirsek=60)
@@ -838,6 +880,7 @@ def s_sehir(t, n):
     tc = t - M["city"]
     F = b5.koridor(t, 1.2 * tc + 40, 0.0, beyaz_k=1.0, acik=0.75)
     KG.ustune(F, b5.sehir_spr().copy())
+    dizi.yagmur_seki(F, t, b5.VY + 25, H, 0.7, ufuk=b5.VY, xfn=yer_x, adet=130, renk=(215, 225, 245))
     b5.kayra_arka(F, t, 540, 1720, 0.7, tc / 1.1, "yuru", isik=(0.55, 0.6, 0.72), kenar=(0.8, 0.9, 1.2))
     yagmur(F, t, 0.35, (200, 205, 230))
     im = post(F, n)
