@@ -1,0 +1,43 @@
+SİSTEM – Bölüm 5 (dosya adı: B5_S01.mp3 ...)
+
+S01
+[soğuk, bozuk] Uyarı. Oyuncu siliniyor. Yüzde seksen yedi.
+
+S02
+[sakin] Envanter. Umay'ın iksiri. Son adet.
+
+S03
+[sakin] Can yenilendi. Elli bölü elli.
+
+S04
+[acil] Bilinmeyen varlık yaklaşıyor. Kaç.
+
+S05
+[acil] Sağa dön.
+
+S06
+[acil] Eğil!
+
+S07
+[acil] Kuzeye koş. Dereyi geç.
+
+S08
+[bozuk, kesik kesik] Hata. Hata. Arayüz çöküyor.
+
+S09
+[bozuk] Bağlantı... yeniden kuruluyor.
+
+S10
+[sakin] Kızıl Diş savaşa katıldı.
+
+S11
+[sakin] Ehlileştirme fırsatı. Elini uzat.
+
+S12
+[sakin] Ehlileştirme başarısız. İlerleme: bir bölü üç.
+
+S13
+[sakin] Hayatta kalma görevi tamamlandı. Yirmi dört saat.
+
+S14
+[sakin] Kızıl Ay sona erdi. Yeni görev: Şehre dön.
