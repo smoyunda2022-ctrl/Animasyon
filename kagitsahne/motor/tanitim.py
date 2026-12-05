@@ -99,6 +99,9 @@ def _yazi_png(satirlar, yol):
     lay.save(yol)
 
 
+KART = 2.0      # bitiş kartı süresi (sn)
+
+
 def _profil_png(yol):
     """Yanıp sönen çağrı: 'Bölümün tamamı profilde' (altyazı bandının altında, güvenli alanda)."""
     lay = Image.new("RGBA", (W, H), (0, 0, 0, 0))
@@ -147,10 +150,10 @@ def fragman():
     son = os.path.join(tmp, "son.png")
     _son_kart(son)
     sv = os.path.join(tmp, "son.mp4")
-    subprocess.run(["ffmpeg", "-y", "-v", "error", "-loop", "1", "-t", "2.6", "-i", son, "-f", "lavfi", "-t", "2.6",
+    subprocess.run(["ffmpeg", "-y", "-v", "error", "-loop", "1", "-t", f"{KART}", "-i", son, "-f", "lavfi", "-t", f"{KART}",
                     "-i", "anullsrc=r=48000:cl=stereo", "-vf", "fade=t=in:d=0.3", "-c:v", "libx264", "-pix_fmt",
                     "yuv420p", "-r", str(FPS), "-c:a", "aac", "-shortest", sv], check=True)
-    parcalar.append((sv, 2.6))
+    parcalar.append((sv, KART))
     lst = os.path.join(tmp, "liste.txt")
     with open(lst, "w") as f:
         for p, _ in parcalar:
@@ -171,7 +174,7 @@ def fragman():
         yazi = os.path.join(tmp, "yazi.png")
         _yazi_png(A["fragman_yazi"], yazi)
         # yazi_sure: kanca yazısı yalnız ilk N sn; yoksa kart öncesine dek
-        ys = A.get("yazi_sure") or (sure - 2.6)
+        ys = A.get("yazi_sure") or (sure - KART)
         girdi += ["-loop", "1", "-t", f"{ys + 0.4:.2f}", "-i", yazi]
         fz += (f"[2:v]format=rgba,fade=t=out:st={ys - 0.3:.2f}:d=0.3:alpha=1[y];"
                f"[0:v][y]overlay=0:0:eof_action=pass:enable='lt(t,{ys:.2f})'[a];")
@@ -182,7 +185,7 @@ def fragman():
                     "-af", "loudnorm=I=-15:TP=-1.5:LRA=11", "-c:v", "libx264", "-crf", "20", "-preset", "medium",
                     "-c:a", "aac", "-b:a", "192k", "-movflags", "+faststart", out], check=True)
     print(os.path.basename(out), f"hazır ({sure:.1f} sn)")
-    lo, hi = A.get("sure_aralik", (20, 40))
+    lo, hi = A.get("sure_aralik", (15, 18))
     if not lo <= sure <= hi:
         print(f"UYARI: fragman {lo}-{hi} sn dışında")
     return out

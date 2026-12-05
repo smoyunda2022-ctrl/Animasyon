@@ -103,7 +103,7 @@ dizi.AYAR.update(bolum=BOLUM, seviye=2, can=(50, 50), sayac_ad="KIZIL AY", can_t
                               kanca=("Seviye 2'ye karşı Seviye 9.", "Tek bir can kaldı."),
                               fragman=[(0.0, C["S01"][0] + C["S01"][1] + 0.3, "serbest"),                 # soğuk açılış + boss uyarısı
                                        (C["S05"][0] + C["S05"][1] - 0.3, C["S06"][0] + C["S06"][1] + 0.3, "serbest"),  # kalkan kırılır
-                                       (M["charge"] - 0.2, C["S07"][0] + C["S07"][1] + 0.4, "serbest")],  # kritik vuruş
+                                       (M["charge"], C["S07"][0] + C["S07"][1] + 0.4, "serbest")],  # kritik vuruş
                               fragman_yazi=("", "")))
 
 
