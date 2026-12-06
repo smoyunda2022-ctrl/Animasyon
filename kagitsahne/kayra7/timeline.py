@@ -10,11 +10,24 @@ import subprocess
 HERE = os.path.dirname(os.path.abspath(__file__))
 BOLUM = 7
 
-# kod: (konuşan, metin)   konuşan: K = Kayra, S = Sistem, G = diğer karakter
+# kod: (konuşan, metin)   konuşan: K = Kayra, S = Sistem, G = Hancı Salim, U = Umay
 LINES = {
-    "S01": ("S", "Uyarı. Gece etkinliği başladı."),
-    "K01": ("K", "Yine mi bu orman..."),
-    "K02": ("K", "Bu sefer hazırlıklıyım."),
+    "K01": ("K", "Doksan dört mü? İlk gün yüzdü..."),
+    "K02": ("K", "Benim... sandığım mı?"),
+    "K03": ("K", "Seksen yedi... Benim eski seviyem."),
+    "K04": ("K", "Bunu okuyorsan... ben başaramadım. Mezarlığa git."),
+    "K05": ("K", "Bu... benim el yazım."),
+    "K06": ("K", "Beş yüz mü? Bende yüz seksen beş var."),
+    "K07": ("K", "Umay... mezarlıktaki kim?"),
+    "S01": ("S", "Senkronizasyon: yüzde doksan dört."),
+    "S02": ("S", "Kilit şifresi gerekli."),
+    "S03": ("S", "Kilit açıldı."),
+    "S04": ("S", "Yeni görev: Kolyeyi onar. Beş yüz Eld."),
+    "S05": ("S", "Senkronizasyon: yüzde doksan üç."),
+    "G01": ("G", "Günaydın delikanlı! Bu da geçen sefer bıraktığın sandık."),
+    "U01": ("U", "Ağabey! Kolyen... kırılmış!"),
+    "U02": ("U", "Tamiri beş yüz Eld. Tamir olmadan o seni yine bulur."),
+    "U03": ("U", "Seni... kendi ellerimle gömdüm, ağabey."),
 }
 # Aynı kaydın ikinci kez kullanımı: {"S01b": "S01"}
 ALIAS = {}
@@ -62,12 +75,22 @@ def build():
         marks[n] = t
 
     # 1) kanca: ilk 3 saniye aksiyon / tehlike
-    mark("hook"); wait(0.2); say("S01", 0.0); wait(0.4)
-    # 2) sahne
-    mark("forest"); wait(0.5); say("K01", 0.0); wait(0.4)
-    say("K02", 0.0); wait(0.6)
-    # 3) bitiş kartı
-    mark("end"); wait(3.4)
+    # 0) soğuk açılış: vitrin camında yansıma durur (S05 %93) + geri sarma
+    mark("cold"); wait(2.0); mark("once"); mark("hook")
+    # 1) han odası, sabah: lavabo + ayna
+    wait(0.3); say("S01", 0.0); say("K01", 0.3); wait(0.6)
+    # 2) tezgâh: Salim sandığı getirir, kilit
+    mark("tezgah"); say("G01", 0.0); say("K02", 0.3)
+    mark("kilit"); say("S02", 0.2); say("K03", 0.3); mark("acil"); say("S03", 0.3); wait(0.8)
+    # 3) günlük
+    mark("gunluk"); say("K04", 0.4); mark("elyazi"); say("K05", 0.4); wait(0.6)
+    # 4) sokak: Umay
+    mark("sokak"); say("U01", 0.8); say("U02", 0.3); say("K06", 0.4); say("S04", 0.3)
+    mark("harita"); say("K07", 0.6); wait(0.6); say("U03", 0.0); wait(0.8)
+    # 5) vitrin: yansıma durur
+    mark("vitrin"); wait(1.2); mark("don"); say("S05", 0.6); wait(1.5)
+    # 6) gizem kartı
+    mark("end"); wait(6.4)
     mark("total")
     return cues, marks
 

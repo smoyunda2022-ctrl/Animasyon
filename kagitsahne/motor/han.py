@@ -124,6 +124,10 @@ KISILER = {
                      giysi2=(230, 190, 90), gobek=0.0, omuz=0.95),
     "hanci":    dict(ten=(222, 160, 124), sac=(70, 50, 40), stil="kel", sakal="biyik_kalin", giysi=(196, 176, 140),
                      giysi2=(110, 76, 50), gobek=1.0, omuz=1.2, onluk=(226, 218, 196)),
+    # Umay (B2 paleti): sarı örgülü saç, çil, mavi göz, yeşil elbise + beyaz önlük
+    "umay":     dict(ten=(236, 196, 164), sac=(226, 186, 110), stil="orgu", sakal="yok", giysi=(92, 128, 104),
+                     giysi2=(236, 228, 206), gobek=0.0, omuz=0.8, kadin=True, etek=(92, 128, 104),
+                     onluk=(236, 228, 206), cil=True, goz_renk=(80, 120, 150), kurdele=(180, 60, 70)),
 }
 
 
@@ -280,6 +284,18 @@ def _kafa(c, k, P, sis, isik):
         fill(c, sac)
     if stil == "topuz":
         elips(c, -48, -46, 26, 24); fill(c, sac)
+    if stil == "orgu":
+        sal = P.get("orgu_dx", 0.0)
+        for j in range(7):              # omuzdan sarkan örgü (boğum boğum)
+            q = j / 6
+            bx = -44 - 10 * q + sal * q * q
+            by = -6 + 26 * j
+            elips(c, bx, by, 17 - 4 * q, 16); fill(c, sac, lw=1.6)
+            c.move_to(bx - 12, by - 6); c.curve_to(bx - 2, by + 2, bx + 6, by + 2, bx + 12, by - 8)
+            c.set_source_rgba(*rgba(kar(sac, 0.7))); c.set_line_width(1.6); c.stroke()
+        bx = -54 + sal
+        c.rectangle(bx - 12, 168, 24, 12); fill(c, mix(k.get("kurdele", (180, 60, 70)), SIS, sis), lw=1.4)
+        elips(c, bx, 196, 9, 16); fill(c, sac, lw=1.4)
     # boyun
     c.rectangle(-18, 40, 34, 46); fill(c, ten_d, None)
     # kafa
@@ -305,14 +321,31 @@ def _kafa(c, k, P, sis, isik):
         c.set_source_rgba(*rgba(kar(ten, 0.55))); c.set_line_width(2.2); c.stroke()
     # göz
     g = P.get("goz", 1.0)
-    if g > 0.3:
+    if g > 0.3 and k.get("goz_renk"):
+        elips(c, 30, -6, 8, 7 * g); fill(c, (250, 246, 240), None)
+        daire(c, 33, -6, 4.6); c.set_source_rgba(*rgba(k["goz_renk"])); c.fill()
+        daire(c, 33.5, -6, 2.2); c.set_source_rgba(*rgba((20, 16, 14))); c.fill()
+        daire(c, 31.5, -8, 1.3); c.set_source_rgba(1, 1, 1, 0.95); c.fill()
+        c.move_to(22, -12); c.curve_to(28, -15, 36, -14, 40, -10)          # kirpik
+        c.set_source_rgba(*rgba((40, 28, 22))); c.set_line_width(2.2); c.stroke()
+    elif g > 0.3:
         elips(c, 30, -6, 7, 6 * g); fill(c, (250, 246, 240), None)
         daire(c, 33, -6, 3.6); c.set_source_rgba(*rgba((40, 28, 22))); c.fill()
     else:
         c.move_to(24, -5); c.line_to(37, -4)
         c.set_source_rgba(*rgba((40, 28, 22))); c.set_line_width(2.4); c.stroke()
-    c.move_to(20, -20); c.curve_to(28, -26, 36, -25, 42, -20)       # kaş
+    ke = P.get("kas_endise", 0.0)
+    c.move_to(20, -20 + 2 * ke); c.curve_to(28, -26 - 2 * ke, 36, -25 - 4 * ke, 42, -20 - 6 * ke)       # kaş
     c.set_source_rgba(*rgba(kar(sac, 0.8) if stil != "kel" else kar(ten, 0.5))); c.set_line_width(4); c.stroke()
+    if k.get("cil"):
+        for cx_, cy_ in ((20, 10), (28, 14), (36, 11), (24, 18), (32, 19), (14, 15)):
+            daire(c, cx_, cy_, 1.6); c.set_source_rgba(*rgba((200, 140, 110), 0.9)); c.fill()
+        elips(c, 26, 22, 12, 6); c.set_source_rgba(*rgba((240, 160, 150), 0.45)); c.fill()
+    gy = P.get("gozyasi", 0.0)
+    if gy > 0:
+        c.move_to(36, -1); c.curve_to(40, 14, 38, 20 + 30 * gy, 34, 26 + 40 * gy)
+        c.set_source_rgba(0.7, 0.88, 1.0, 0.85); c.set_line_width(3.2); c.stroke()
+        elips(c, 31, -1, 8, 3); c.set_source_rgba(0.75, 0.9, 1.0, 0.6 * min(1, gy * 2)); c.fill()
     # kulak
     elips(c, -8, 4, 11, 16); fill(c, ten_d, lw=1.6)
     # sakal / bıyık
@@ -338,7 +371,7 @@ def _kafa(c, k, P, sis, isik):
         c.move_to(-52, 4); c.curve_to(-60, -60, 10, -96, 48, -40)
         c.curve_to(30, -50, 0, -46, -16, -34); c.curve_to(-26, -20, -36, -4, -52, 4); c.close_path()
         fill(c, sac)
-    elif stil == "uzun" or stil == "topuz":
+    elif stil == "uzun" or stil == "topuz" or stil == "orgu":
         c.move_to(-52, 10); c.curve_to(-60, -64, 14, -98, 50, -36)
         c.curve_to(26, -48, -4, -40, -20, -30); c.curve_to(-30, -10, -38, 10, -52, 10); c.close_path()
         fill(c, sac)
@@ -394,6 +427,17 @@ def _govde(c, k, P, sis, isik, ayakta):
     # kemer
     c.move_to(-56, -60); c.curve_to(0, -50, 40, -50, 56 + gb * 0.7, -64)
     c.set_source_rgba(*rgba(g2)); c.set_line_width(14); c.stroke()
+    if k.get("etek"):
+        ec = mix(k["etek"], SIS, sis)
+        dal = P.get("etek_dx", 0.0)
+        hem = 130 if ayakta else 30
+        c.move_to(-58, -70); c.curve_to(-70, -10, -86 + dal, hem - 30, -96 + dal, hem)
+        c.curve_to(-30, hem + 14, 50, hem + 14, 110 + dal, hem)
+        c.curve_to(96 + dal, hem - 40, 70, -20, 58, -70); c.close_path()
+        fill(c, ec, lw=2.2, golge=(-90, 110))
+        for xx in (-50, -10, 30, 70):
+            c.move_to(xx * 0.6, -50); c.curve_to(xx * 0.8, 0, xx + dal * 0.5, hem - 40, xx * 1.1 + dal, hem + 6)
+            c.set_source_rgba(0, 0, 0, 0.12); c.set_line_width(2.4); c.stroke()
     if k.get("onluk"):
         oc = mix(k["onluk"], SIS, sis)
         c.move_to(20, -190); c.curve_to(56 + gb, -170, 70 + gb, -60, 64 + gb * 0.6, 90 if ayakta else 20)

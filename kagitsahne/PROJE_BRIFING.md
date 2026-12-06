@@ -25,7 +25,7 @@
 - Branch: `claude/zip-python-setup-f30zcq`'ya commit + push (PR açma). Render çıktıları git dışı (.gitignore).
 - huggingface / ağ ortamı değişikliği önerme (faster_whisper modeli proxy'de 403 verdi; hizalama elle yapılır).
 
-## 3. Hikâye (B1-B6) ve sezon planı
+## 3. Hikâye (B1-B7) ve sezon planı
 | Bölüm | Ad | Özet |
 |---|---|---|
 | B1 | (Giriş) | "Oyuncu Kayra... hayatını kaybetti." Otobüs/oda geri dönüşü: seviye 87 efsane oyuncu, gece 3'te "bir zindan daha". Eldoria'da seviye 1 uyanır, yeniden doğma noktası yok (ölüm kalıcı). Başlangıç sandığının yerinde **kendi adının yazdığı mezar taşı**. Umay: "Ağabey...? Seni biz gömmüştük!" Kayra: "Benim kız kardeşim yok." Görev: 24 saat hayatta kal. |
@@ -34,6 +34,7 @@
 | B4 | Zayıf Nokta | Boss savaşı. Kanama, kolye kalkanı kırılır (can 1, gizleme devre dışı). Sol gözdeki yara = zayıf nokta, kritik x5 = 55 hasar, kırık diş düşer. Sürü kaçar; **bilinmeyen varlık** (Hata Avcısı, seviye: veri yok). Ödül 200 Eld, unvan "Kurdun Hatırladığı". |
 | B5 | Son İksir | Soğuk açılış "OYUNCU SİLİNİYOR %87". Son iksir, Hata Avcısı ışınlanır, yağmurda kovalamaca (sistem "Sağa dön", "Eğil"), dere atlama, arayüz çöker, silinme; **Kızıl Diş Avcı'ya saldırır**, ehlileştirme 1/3 başarısız. Kızıl Ay biter, "Yeni görev: Şehre dön", yağmurda şehre yürüyüş. |
 | B6 | Kayıt | Gece şehir kapısı, han (13 kişi), 15 Eld ödeme, hancı Salim: "Yine mi sen? Odan hazır, her zamanki gibi." Odada sisteme sorular: Avcı kayıtlı değil, Kızıl Diş yeri bilinmiyor (Bağ: 1/3), kendi kaydı: **"Oyuncu: Kayra. Durum: Silindi."** Mum söner, camdaki yansıma geç kıpırdar ve kameraya bakar. Kart: "Silinen Kayra kimdi?" |
+| B7 | Ayna | Sabah, ayna: "Senkronizasyon %94", yansıma geç kalır. Salim eski sandığı getirir; kilit 87 (eski seviye). Kendi el yazısıyla günlük: "Bunu okuyorsan... ben başaramadım. Mezarlığa git." + yarım harita (mezarlıkta X). Umay: kolye çatlak, tamiri 500 Eld (görev: 185/500 Eld). "Umay... mezarlıktaki kim?" – "Seni... kendi ellerimle gömdüm, ağabey." Vitrinde yansıma durur, kameraya bakar: %93. Gizem kartı (5 soru, "Cevaplar... sonraki bölümlerde"). |
 
 Sezon sırrı (B4 planından, bağlayıcı):
 - Eldoria'da daha önce bir **Kayra yaşadı ve öldü** (mezar, Umay, hancının tanıması). Bizim Kayra'nın bilinci onun
@@ -42,7 +43,10 @@ Sezon sırrı (B4 planından, bağlayıcı):
 - **Kızıl Diş** de bir hata ("oyunda böyle kurt yoktu"); Avcı'ya karşı müttefik adayı, bağ 1/3.
 - Umay'ın kolyesi = gizleme tılsımı (B4'te kırıldı). Önceki plan: tamiri **500 Eld** -> B7+ para hedefi (görevler,
   ilanlar, zindan). Avcı ara ara döner. Büyük soru: ilk Kayra nasıl öldü / yansımadaki kim?
-- B6 sonundaki HUD durumu (B7 buradan başlar): **Seviye 2, Can 50/50, Enerji 50/50, 185 Eld, durum TOK, SAAT ~23:42**,
+- B7 sonu HUD (B8 buradan başlar): **Seviye 2, Can 50/50, Enerji 50/50, 185 Eld, durum SENK %93, SAAT ~07:13**.
+  Aktif görev: "Kolyeyi onar" 185/500 Eld. Envantere eklendi: eski Kayra'nın günlüğü + yarım harita (mezarlık X).
+  Senkronizasyon her bölüm düşüyor (%94 -> %93): yansıma (ilk Kayra?) bağımsızlaşıyor.
+- B6 sonundaki HUD durumu (B7 buradan başladı): **Seviye 2, Can 50/50, Enerji 50/50, 185 Eld, durum TOK, SAAT ~23:42**,
   handa oda tutulu (1 gece). Envanter: Paslı Kılıç, kırık kolye, Kızıl Diş'in kırık dişi. B4/B5 yara izleri yok
   (`AYAR["kayra_yaralar"]` boş).
 
@@ -117,7 +121,11 @@ Kurulum: Python 3.11+, `pip install pycairo numpy scipy pillow opencv-python-hea
   yanıp sönen "Bölümün tamamı profilde" bandı; "Bu akşam 21:00" YOK. Parçaları cümle sınırında kes.
   B6: 0-2 soğuk açılış + G02/K02 + S01 + yansıma bakışı = 13,0 sn + 2 sn kart = **15,0 sn**.
 
-## 9. Mevcut durum (B6 teslimi)
+## 9. Mevcut durum (B7 teslimi)
+- B7 "Ayna": `kayra7/` (SENARYO.md). Motor: `han.py` Umay kuklası (örgü, çil, gözyaşı, etek), `b3.py` SENK çipleri,
+  `dizi.py` altyazıda U satırları. Umay sesi: `rubberband=pitch=1.1:formant=shifted` ile inceltilir.
+
+### B6 teslimi
 - B6 "Kayıt" tamamlandı: `kayra6/render/KAYRA_B6.mp4` (1,1x), `_1x`, `_fragman.mp4` (15 sn), `_kapak`, `_hafif`.
 - Senaryo: `kayra6/SENARYO.md`. Motor değişiklikleri: `motor/han.py` (yeni), `b3.py` (YORGUN/TOK, enerji çubuğu,
   SAAT altın), `dizi.py` (enerji HUD, rakamla altyazı), `ses.py` (hızlı miks).

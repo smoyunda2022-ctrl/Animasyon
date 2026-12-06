@@ -291,7 +291,8 @@ def filigran(im):
 
 
 DURUM_RENK = {"KANAMA": (220, 40, 50), "ÜŞÜME": (90, 170, 255), "ZEHİR": (120, 200, 60), "SERSEMLEME": (230, 190, 60),
-              "YORGUN": (200, 160, 90), "TOK": (110, 210, 110)}
+              "YORGUN": (200, 160, 90), "TOK": (110, 210, 110),
+              "SENK %94": (190, 120, 255), "SENK %93": (190, 120, 255)}
 
 
 def hud(im, can=50, can_max=50, sv=2, sure="23:11:20", sayac_ad="KALAN SÜRE", eld=None, durum=(), sayac_renk=None,

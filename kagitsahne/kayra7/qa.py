@@ -75,7 +75,7 @@ print("D tamam")
 from words import phrase_chunks
 for i in W:
     if i not in LINES: continue
-    if LINES.get(i, ("S",))[0] not in "KG": continue
+    if LINES.get(i, ("S",))[0] not in "KGU": continue
     for txt, a, b in phrase_chunks(i):
         t = a + 0.2; y = 1150
         raw = subprocess.run(["ffmpeg", "-v", "error", "-ss", f"{t:.3f}", "-i", FINAL, "-frames:v", "1", "-f", "rawvideo", "-pix_fmt", "rgb24", "-"], capture_output=True).stdout
