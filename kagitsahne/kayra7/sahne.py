@@ -88,7 +88,7 @@ dizi.AYAR.update(bolum=BOLUM, hiz=1.1, seviye=2, can=(50, 50), sayac_ad="SAAT", 
                               kanca=("Yansıman", "durdu."),
                               fragman=[(0.0, M["once"], "serbest"),                                       # soğuk açılış
                                        (C["K04"][0] - 0.15, C["K04"][0] + C["K04"][1] + 0.15, "serbest"),   # günlük
-                                       (C["K07"][0] - 0.12, C["U03"][0] + C["U03"][1] + 0.25, "serbest")],  # mezar
+                                       (C["K07"][0] - 0.12, C["U03"][0] + C["U03"][1] + 0.55, "serbest")],  # mezar
                               fragman_yazi=("", "")))
 
 
