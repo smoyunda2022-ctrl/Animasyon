@@ -219,7 +219,7 @@ def rakamla(metin):
     return " ".join(out)
 
 
-CAPS = [(rakamla(txt), a, b) for i in C if i.startswith(("K", "G", "U")) and i in WORDS for txt, a, b in phrase_chunks(i)]
+CAPS = [(rakamla(txt), a, b) for i in C if i.startswith(("K", "G", "U", "D")) and i in WORDS for txt, a, b in phrase_chunks(i)]
 _YAY = {}
 _AY_YAN = None
 
