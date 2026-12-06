@@ -677,8 +677,8 @@ dizi.AYAR.update(bolum=BOLUM, hiz=1.1, seviye=2, can=(50, 50), sayac_ad=lambda t
                  tanitim=dict(kapak_t=wt("K02", 4), alt_baslik="MAHZEN",
                               kanca=("12 düşman.", "1 kılıç."),
                               fragman=[(0.0, M["once"], "serbest"),
-                                       (SAVAS - 0.2, YAPIS - 0.05, "serbest"),
-                                       (C["Y01"][0] - 0.3, C["Y02"][0] + C["Y02"][1] + 0.2, "serbest")],
+                                       (SAVAS + 0.3, YAPIS - 0.05, "serbest"),
+                                       (C["Y02"][0] - 0.3, C["Y02"][0] + C["Y02"][1] + 0.2, "serbest")],
                               fragman_yazi=("", "")))
 
 
