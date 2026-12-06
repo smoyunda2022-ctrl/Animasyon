@@ -771,7 +771,7 @@ def gozler_ciz(c, t, adet, k_lo=0.08, k_hi=0.28, tohum=1, a=1.0):
             c.set_source_rgba(1, 0.15, 0.1, 0.18 * a * on); c.fill()
 
 
-def sican_ciz(c, x, y, s, faz=0.0, a=1.0, don=0.0, boy=1.0, hp=None):
+def sican_ciz(c, x, y, s, faz=0.0, a=1.0, don=0.0, boy=1.0, hp=None, yara=False):
     """Kameraya doğru gelen sıçan (önden 3/4). (x, y) zemin, s ölçek (1 ~ 230 px boy). don: ölüm dönüşü (rad)."""
     c.save(); c.translate(x, y); c.rotate(don); c.scale(s * boy, s * boy)
     KG.elips(c, 0, 0, 120, 26); c.set_source_rgba(0, 0, 0, 0.4 * a); c.fill()
@@ -804,6 +804,11 @@ def sican_ciz(c, x, y, s, faz=0.0, a=1.0, don=0.0, boy=1.0, hp=None):
             c.move_to(sx * 16, -22); c.line_to(sx * 80, -30 + q * 14)
             c.set_source_rgba(0.85, 0.8, 0.75, 0.6 * a); c.set_line_width(2); c.stroke()
     c.rectangle(-8, -4, 7, 14); c.rectangle(1, -4, 7, 14); c.set_source_rgba(0.95, 0.9, 0.7, a); c.fill()   # dişler
+    if yara:                                                                 # kılıç yarası
+        c.move_to(-95, -150); c.curve_to(-30, -110, 30, -80, 95, -40); c.line_to(90, -26); c.curve_to(30, -66, -30, -96, -98, -136)
+        c.close_path(); c.set_source_rgba(0.6, 0.02, 0.05, a); c.fill()
+        for q in range(5):
+            KG.elips(c, -60 + q * 34, -112 + q * 20 + 26, 6, 14); c.set_source_rgba(0.5, 0.0, 0.03, a); c.fill()
     c.restore()
     if hp is not None and a > 0.5:                                           # can çubuğu + hedef halkası
         bw = 110 * s
@@ -852,22 +857,34 @@ def savur(t):
             break
     el = (118 + 210 * math.cos(a), -700 + 170 * math.sin(a))
     dir_ = (lerp(118, el[0], 0.5) + 60, lerp(-810, el[1], 0.5) + 30)
-    return dir_, el, a, math.cos(a) < -0.35
+    kan = min(1.0, 0.35 * sum(1 for v in TUM_VUR if t >= v))
+    return dir_, el, a, math.cos(a) < -0.35, kan
 
 
 def iz_ciz(c, t, x, y, s):
-    """Kesişte kılıç ucunun yay izi."""
+    """Kesişte bıçağın taradığı hilal (anime 'slash' izi): iç kenar kabzaya yakın, dış kenar uç; geriye doğru söner."""
     for j, v in enumerate(TUM_VUR):
-        if v - 0.12 <= t < v + 0.12:
-            pts = []
-            for q in np.linspace(max(v - 0.12, t - 0.12), t, 8):
-                d_, el, a, _ = savur(q)
-                pts.append((x + s * (el[0] + 410 * math.cos(a)), y + s * (el[1] + 8 + 410 * math.sin(a))))
-            if len(pts) > 1:
-                c.move_to(*pts[0])
-                for p_ in pts[1:]:
-                    c.line_to(*p_)
-                c.set_source_rgba(1, 0.95, 0.85, 0.55); c.set_line_width(26 * s); c.set_line_cap(1); c.stroke()
+        if v - 0.12 <= t < v + 0.16:
+            t0 = v - 0.12
+            t1 = min(t, v + 0.04)
+            if t1 <= t0 + 0.01:
+                continue
+            son = 1 - ramp(t, v + 0.04, v + 0.16)
+            qs = np.linspace(max(t0, t1 - 0.13), t1, 12)
+            dis, ic = [], []
+            for q in qs:
+                d_, el, a, _, _ = savur(q)
+                bx, by = el[0], el[1] + 8
+                dis.append((x + s * (bx + 470 * math.cos(a)), y + s * (by + 470 * math.sin(a))))
+                ic.append((x + s * (bx + 150 * math.cos(a)), y + s * (by + 150 * math.sin(a))))
+            for k in range(len(qs) - 1):
+                f_ = (k + 1) / (len(qs) - 1)
+                c.move_to(*ic[k]); c.line_to(*dis[k]); c.line_to(*dis[k + 1]); c.line_to(*ic[k + 1]); c.close_path()
+                c.set_source_rgba(1, 0.97, 0.9, 0.38 * f_ ** 1.5 * son); c.fill()
+            c.move_to(*dis[0])
+            for p_ in dis[1:]:
+                c.line_to(*p_)
+            c.set_source_rgba(1, 1, 1, 0.9 * son); c.set_line_width(5 * s + 2); c.stroke()
 
 
 KX, KY, KS = 540, 1880, 0.82
@@ -898,8 +915,32 @@ def s_savas(t, n):
         for k in range(11):
             d = sican_durum(t, k)
             if d:
-                sican_ciz(c, d[0], d[1], d[2], d[3], d[4], d[5], 1.0, d[6] if t < TH[k] else None)
+                sican_ciz(c, d[0], d[1], d[2], d[3], d[4], d[5], 1.0, d[6] if t < TH[k] else None, t >= TH[k])
+    def kan_yer(c):                                                          # yerde kalan kan izleri
+        for k in range(11):
+            if t >= TH[k] + 0.15:
+                x0, y0, s0 = proj(0.72, -0.55 if k % 2 == 0 else 0.55)
+                yon = -1 if k % 2 == 0 else 1
+                r_ = random.Random(k)
+                for q in range(4):
+                    KG.elips(c, x0 + yon * (40 + q * 60) * s0 + r_.uniform(-20, 20), y0 + r_.uniform(-10, 10),
+                             (60 - q * 10) * s0, (16 - q * 2) * s0)
+                    c.set_source_rgba(0.32, 0.01, 0.03, 0.85); c.fill()
+        if t >= KRAL:
+            for v in BOSS_VUR:
+                if t >= v + 0.15:
+                    x0, y0, s0 = proj(0.62, 0.5)
+                    KG.elips(c, x0 - 30 + 60 * (v == BOSS_VUR[1]), y0 + 5, 70 * s0, 18 * s0)
+                    c.set_source_rgba(0.32, 0.01, 0.03, 0.85); c.fill()
+    cairo(F, kan_yer)
     cairo(F, sicanlar)
+    for k in range(11):                                                      # kesişte kan sıçrar
+        x0, y0, s0 = proj(0.72, -0.55 if k % 2 == 0 else 0.55)
+        yon = (-1.0, -0.5) if k % 2 == 0 else (1.0, -0.5)
+        dizi.kan_sicrat(F, t, TH[k], x0, y0 - 130 * s0, yon, 55, 0.75, 10 + k, yer=y0 + 15)
+    for j, v in enumerate(BOSS_VUR):
+        x0, y0, s0 = proj(0.62, 0.5)
+        dizi.kan_sicrat(F, t, v, x0 - 40, y0 - 260 * s0, (-1.0 if j == 0 else 1.0, -0.6), 70, 0.9, 40 + j, yer=y0 + 15)
     kayra_arkadan(F, t)
     cairo(F, lambda c: iz_ciz(c, t, KX, KY, KS))
     for k in range(11):                                                      # vuruş kıvılcımı
@@ -1073,6 +1114,9 @@ def s_pov(t, n):
         g = KG.cairo.LinearGradient(0, -16, 0, 16)
         g.add_color_stop_rgb(0, 0.85, 0.82, 0.78); g.add_color_stop_rgb(1, 0.4, 0.38, 0.38)
         c.set_source(g); c.fill()
+        if t >= KRITIK:
+            c.move_to(-60, -12); c.line_to(420, -2); c.line_to(420, 4); c.line_to(-40, 14); c.close_path()
+            c.set_source_rgba(0.55, 0.02, 0.05, 0.85); c.fill()
         c.restore()
         for ex in ((-1, 300), (1, 300)):                                      # yumruklar (bıçağı iki elle iter)
             hx = cx + ex[0] * ex[1] * math.cos(a) if st < 0.5 else cx - 120 - 80 * (ex[0] > 0)
@@ -1084,8 +1128,20 @@ def s_pov(t, n):
                 c.move_to(hx - 36, hy - 4 + q * 18); c.line_to(hx + 30, hy - 8 + q * 18)
                 c.set_source_rgba(0.3, 0.18, 0.12, 0.8); c.set_line_width(3); c.stroke()
     cairo(F, kilic)
+    dizi.kan_sicrat(F, t, KRITIK, 560, 900, (0.0, 1.0), 140, 1.3, 77)
+    dizi.kan_sicrat(F, t, KRITIK + 0.05, 600, 860, (0.8, 0.6), 80, 1.1, 78)
     if KRITIK <= t < KRITIK + 0.6:
-        han.isik_parla(F, 560, 820, 420, (255, 240, 220), 0.9 * (1 - (t - KRITIK) / 0.6))
+        han.isik_parla(F, 560, 820, 300, (255, 240, 220), 0.6 * (1 - (t - KRITIK) / 0.6))
+    if t >= KRITIK + 0.05:                                                   # ekrana (kameraya) sıçrayan damlalar
+        r_ = random.Random(31)
+        a_ = 1 - ramp(t, KRITIK + 2.0, SEVIYE)
+
+        def damla(c):
+            for q in range(14):
+                x_, y_, rr = r_.uniform(80, 1000), r_.uniform(500, 1700), r_.uniform(10, 34)
+                KG.elips(c, x_, y_ + 40 * ramp(t, KRITIK, KRITIK + 2.5) * (q % 3), rr, rr * 1.15)
+                c.set_source_rgba(0.45, 0.0, 0.03, 0.75 * a_); c.fill()
+        cairo(F, damla)
     im = post(F, n)
     im = kamera(im, 1.0, 540, 960, *sarsinti(t, YAPIS + 0.15, 0.35, 22))
     im = kamera(im, 1.0, 540, 960, *sarsinti(t, KRITIK, 0.3, 26))
@@ -1111,11 +1167,13 @@ def oluler(c):
     for k in range(9):
         x, y, s = proj(r.uniform(0.35, 0.8), r.uniform(-0.8, 0.8))
         c.save(); c.translate(x, y); c.scale(s * 0.85, s * 0.55)
+        KG.elips(c, 20, 0, 170, 60); c.set_source_rgba(0.3, 0.01, 0.03, 0.85); c.fill()
         KG.elips(c, 0, -30, 100, 50); c.set_source_rgba(0.18, 0.15, 0.14, 1); c.fill()
         c.move_to(80, -30); c.curve_to(150, -20, 170, 10, 220, 0); c.set_source_rgba(0.5, 0.35, 0.33, 1); c.set_line_width(9); c.stroke()
         c.restore()
     x, y, s = proj(0.5, 0.3)                                                 # Kral Sıçan cesedi
     c.save(); c.translate(x, y); c.scale(s * 1.8, s * 1.0)
+    KG.elips(c, 30, 0, 220, 70); c.set_source_rgba(0.3, 0.01, 0.03, 0.85); c.fill()
     KG.elips(c, 0, -40, 120, 60); c.set_source_rgba(0.16, 0.13, 0.12, 1); c.fill(); c.restore()
 
 

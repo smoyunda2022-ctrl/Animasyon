@@ -158,13 +158,31 @@ def kayra_arka(F, t, x, y, s, faz, mod="kos", egil=0.0, isik=(0.62, 0.5, 0.52), 
             if kilic and i == 1 and kol_sag is not None:     # savrulan kılıç: açı boyunca bıçak
                 bx, by = e_[0], e_[1] + 8
                 c.save(); c.translate(bx, by); c.rotate(kol_sag[2])
-                c.move_to(-50, -9); c.line_to(330, -7); c.line_to(372, 0); c.line_to(330, 7); c.line_to(-50, 9); c.close_path()
-                gr = K.cairo.LinearGradient(0, -8, 0, 8)
-                gr.add_color_stop_rgba(0, 0.95 * m[0] + 0.1, 0.95 * m[1] + 0.1, m[2] + 0.12, a)
-                gr.add_color_stop_rgba(1, 0.5 * m[0], 0.5 * m[1], 0.55 * m[2], a)
-                c.set_source(gr); c.fill()
-                c.rectangle(24, -36, 12, 72); c.set_source_rgba(*_c(BRASS, m, a)); c.fill()
-                c.rectangle(-50, -8, 74, 16); c.set_source_rgba(*_c((70, 44, 28), m, a)); c.fill()
+                # bıçak: kabzada geniş, uca doğru incelir; ortada oluk, üst kenarda keskin parıltı
+                c.move_to(40, -17); c.line_to(400, -11); c.line_to(470, 0); c.line_to(400, 11); c.line_to(40, 17); c.close_path()
+                gr = K.cairo.LinearGradient(0, -17, 0, 17)
+                gr.add_color_stop_rgba(0, min(1, 1.1 * m[0] + 0.2), min(1, 1.1 * m[1] + 0.2), min(1, 1.1 * m[2] + 0.25), a)
+                gr.add_color_stop_rgba(0.45, 0.78 * m[0] + 0.1, 0.8 * m[1] + 0.1, 0.85 * m[2] + 0.12, a)
+                gr.add_color_stop_rgba(0.55, 0.45 * m[0], 0.46 * m[1], 0.5 * m[2], a)
+                gr.add_color_stop_rgba(1, 0.6 * m[0], 0.62 * m[1], 0.68 * m[2], a)
+                c.set_source(gr); c.fill_preserve()
+                c.set_source_rgba(0.1, 0.1, 0.12, 0.8 * a); c.set_line_width(2.5); c.stroke()
+                c.move_to(50, 0); c.line_to(360, 0); c.set_source_rgba(0.25, 0.25, 0.3, 0.6 * a); c.set_line_width(4); c.stroke()
+                c.move_to(60, -15); c.line_to(420, -8); c.set_source_rgba(1, 1, 1, 0.75 * a); c.set_line_width(2.5); c.stroke()
+                kan = kol_sag[4] if len(kol_sag) > 4 else 0.0
+                if kan > 0:                                   # bıçakta kan
+                    c.move_to(180, -12); c.line_to(440, -4); c.line_to(440, 4); c.line_to(200, 12); c.close_path()
+                    c.set_source_rgba(0.5, 0.02, 0.04, 0.75 * kan * a); c.fill()
+                    for q in range(3):
+                        KG_ = 260 + q * 55
+                        c.arc(KG_, 9 + q * 2, 5, 0, 2 * math.pi); c.set_source_rgba(0.45, 0.02, 0.03, 0.8 * kan * a); c.fill()
+                c.rectangle(24, -48, 16, 96); c.set_source_rgba(*_c(BRASS, m, a)); c.fill_preserve()     # balçak
+                c.set_source_rgba(0.15, 0.1, 0.05, a); c.set_line_width(2); c.stroke()
+                c.rectangle(-64, -10, 88, 20); c.set_source_rgba(*_c((70, 44, 28), m, a)); c.fill()        # sap
+                for q in range(5):
+                    c.move_to(-58 + q * 16, -10); c.line_to(-50 + q * 16, 10)
+                    c.set_source_rgba(0.15, 0.08, 0.04, a); c.set_line_width(2); c.stroke()
+                c.arc(-70, 0, 14, 0, 2 * math.pi); c.set_source_rgba(*_c(BRASS, m, a)); c.fill()        # topuz
                 c.restore()
             elif kilic and i == 1:     # sağ elde kılıç: ucu aşağı-dışa
                 bx, by = e_[0], e_[1] + 8
