@@ -25,7 +25,7 @@
 - Branch: `claude/zip-python-setup-f30zcq`'ya commit + push (PR açma). Render çıktıları git dışı (.gitignore).
 - huggingface / ağ ortamı değişikliği önerme (faster_whisper modeli proxy'de 403 verdi; hizalama elle yapılır).
 
-## 3. Hikâye (B1-B8) ve sezon planı
+## 3. Hikâye (B1-B9) ve sezon planı
 | Bölüm | Ad | Özet |
 |---|---|---|
 | B1 | (Giriş) | "Oyuncu Kayra... hayatını kaybetti." Otobüs/oda geri dönüşü: seviye 87 efsane oyuncu, gece 3'te "bir zindan daha". Eldoria'da seviye 1 uyanır, yeniden doğma noktası yok (ölüm kalıcı). Başlangıç sandığının yerinde **kendi adının yazdığı mezar taşı**. Umay: "Ağabey...? Seni biz gömmüştük!" Kayra: "Benim kız kardeşim yok." Görev: 24 saat hayatta kal. |
@@ -36,6 +36,7 @@
 | B6 | Kayıt | Gece şehir kapısı, han (13 kişi), 15 Eld ödeme, hancı Salim: "Yine mi sen? Odan hazır, her zamanki gibi." Odada sisteme sorular: Avcı kayıtlı değil, Kızıl Diş yeri bilinmiyor (Bağ: 1/3), kendi kaydı: **"Oyuncu: Kayra. Durum: Silindi."** Mum söner, camdaki yansıma geç kıpırdar ve kameraya bakar. Kart: "Silinen Kayra kimdi?" |
 | B7 | Ayna | Sabah, ayna: "Senkronizasyon %94", yansıma geç kalır. Salim eski sandığı getirir; kilit 87 (eski seviye). Kendi el yazısıyla günlük: "Bunu okuyorsan... ben başaramadım. Mezarlığa git." + yarım harita (mezarlıkta X). Umay: kolye çatlak, tamiri 500 Eld (görev: 185/500 Eld). "Umay... mezarlıktaki kim?" – "Seni... kendi ellerimle gömdüm, ağabey." Vitrinde yansıma durur, kameraya bakar: %93. Gizem kartı (5 soru, "Cevaplar... sonraki bölümlerde"). |
 | B8 | Demirci | Çarşı, "Kayra'nın bildikleri" kartı. Demirci: Demir Kılıç 100 Eld (Saldırı 8), Çelik 300 Eld (yetmez). 100 Eld öder (185 → 85), Saldırı 3 → 8. Demirci paslı kılıcın kabzasındaki "K" mührünü tanır: "Geçen kış geldin. Mezarlık için kılıç istedin." Görev panosu: Değirmen mahzeni (60 Eld), kolye 85/500. Mahzen kapısında kılıç çekilir, karanlıkta iki göz. |
+| B9 | Mahzen | Değirmen mahzeni: 12 düşman, arkadan-üstten oyun kamerasıyla savaş, Kral Sıçan (boss), POV kritik vuruş 16. Seviye 3 (can 60), +60 Eld (145), kolye 145/500. Duvarda "K" + çentikler (eski Kayra burada saklanmış). Su birikintisinde yansıma: "Ondan saklanıyordum. Şimdi sıra sende." Senk %92. |
 
 Sezon sırrı (B4 planından, bağlayıcı):
 - Eldoria'da daha önce bir **Kayra yaşadı ve öldü** (mezar, Umay, hancının tanıması). Bizim Kayra'nın bilinci onun
@@ -44,7 +45,9 @@ Sezon sırrı (B4 planından, bağlayıcı):
 - **Kızıl Diş** de bir hata ("oyunda böyle kurt yoktu"); Avcı'ya karşı müttefik adayı, bağ 1/3.
 - Umay'ın kolyesi = gizleme tılsımı (B4'te kırıldı). Önceki plan: tamiri **500 Eld** -> B7+ para hedefi (görevler,
   ilanlar, zindan). Avcı ara ara döner. Büyük soru: ilk Kayra nasıl öldü / yansımadaki kim?
-- B8 sonu HUD (B9 buradan başlar): **Seviye 2, Can 50/50, Enerji 50/50, 85 Eld, Saldırı 8 (Demir Kılıç), SENK %93,
+- B9 sonu HUD (B10 buradan başlar): **Seviye 3, Can 60/60, Enerji 50/50, 145 Eld, Saldırı 8, SENK %92, SAAT ~07:59**.
+  Görev "Kolyeyi onar" 145/500 Eld. Kızıl Diş ileride bağlanacak (kullanıcı isteği). Yansıma artık konuşuyor.
+- B8 sonu HUD (B9 buradan başladı): **Seviye 2, Can 50/50, Enerji 50/50, 85 Eld, Saldırı 8 (Demir Kılıç), SENK %93,
   SAAT ~07:42**. Aktif görevler: "Kolyeyi onar" 85/500 Eld, "Değirmen mahzeni" (ödül 60 Eld). Paslı Kılıç envanterde
   (kabzada eski Kayra'nın "K" mührü). Sezon çatısı: Eldoria gerçek; oyun bir penceredi; B9-10 görev/para + Kızıl Diş 2/3,
   B11 kolye onarılır -> mezar (ilk büyük cevap).

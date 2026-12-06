@@ -41,7 +41,7 @@ def _c(rgb, m=1.0, a=1.0):
 
 # ================================================================ Kayra arkadan
 def kayra_arka(F, t, x, y, s, faz, mod="kos", egil=0.0, isik=(0.62, 0.5, 0.52), kenar=(1.0, 0.45, 0.4),
-               kilic=True, a=1.0):
+               kilic=True, a=1.0, kol_sag=None):
     """Arkadan Kayra. (x, y) ayakların ortası (zemin), s: ölçek (1 -> ~1000 px boy).
     faz: adım döngüsü (0..1 bir adım çifti). mod: "kos" | "yuru" | "dur". egil: 0..1 (eğilip kaçma).
     isik: genel renk çarpanı (gece), kenar: ay karşı ışığı rengi çarpanı (omuz/saç kenarı)."""
@@ -143,6 +143,9 @@ def kayra_arka(F, t, x, y, s, faz, mod="kos", egil=0.0, isik=(0.62, 0.5, 0.52), 
                       sh_y + 330 - 140 * max(-sal, 0) + 80 * max(sal, 0))
             if eg > 0:
                 d_ = (d_[0] + i * 40 * eg, d_[1] - 30 * eg); e_ = (e_[0] + i * 70 * eg, e_[1] - 60 * eg)
+            if kol_sag is not None and i == 1:    # savurma: (dirsek, el, kılıç açısı rad, gövdenin arkasında mı)
+                d_, e_ = kol_sag[0], kol_sag[1]
+                sal = -1.0 if kol_sag[3] else 1.0
             kollar.append((sal, i, o, d_, e_))
 
         def kol(sal, i, o, d_, e_):
@@ -152,7 +155,18 @@ def kayra_arka(F, t, x, y, s, faz, mod="kos", egil=0.0, isik=(0.62, 0.5, 0.52), 
                 c.set_source_rgba(*_c(renk, (m[0] * 0.9, m[1] * 0.9, m[2] * 0.9), a)); c.fill()
             daire(c, e_[0], e_[1] + 8, 26 * gs)
             c.set_source_rgba(*_c(SKIN, (m[0] * 0.85, m[1] * 0.85, m[2] * 0.85), a)); c.fill()
-            if kilic and i == 1:     # sağ elde kılıç: ucu aşağı-dışa
+            if kilic and i == 1 and kol_sag is not None:     # savrulan kılıç: açı boyunca bıçak
+                bx, by = e_[0], e_[1] + 8
+                c.save(); c.translate(bx, by); c.rotate(kol_sag[2])
+                c.move_to(-50, -9); c.line_to(330, -7); c.line_to(372, 0); c.line_to(330, 7); c.line_to(-50, 9); c.close_path()
+                gr = K.cairo.LinearGradient(0, -8, 0, 8)
+                gr.add_color_stop_rgba(0, 0.95 * m[0] + 0.1, 0.95 * m[1] + 0.1, m[2] + 0.12, a)
+                gr.add_color_stop_rgba(1, 0.5 * m[0], 0.5 * m[1], 0.55 * m[2], a)
+                c.set_source(gr); c.fill()
+                c.rectangle(24, -36, 12, 72); c.set_source_rgba(*_c(BRASS, m, a)); c.fill()
+                c.rectangle(-50, -8, 74, 16); c.set_source_rgba(*_c((70, 44, 28), m, a)); c.fill()
+                c.restore()
+            elif kilic and i == 1:     # sağ elde kılıç: ucu aşağı-dışa
                 bx, by = e_[0], e_[1] + 8
                 ux, uy = bx + 150, by + 330
                 c.move_to(bx - 6, by - 30); c.line_to(bx + 6, by - 30); c.line_to(ux + 4, uy); c.line_to(ux - 8, uy - 6)

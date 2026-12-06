@@ -72,6 +72,8 @@ def sure_str(t):
         v = AYAR["saat_t"](t)
         if v is None:          # sayaç yok (görev süresiz)
             return "--:--:--"
+        if isinstance(v, str):  # serbest metin (ör. düşman sayacı)
+            return v
         s = int(max(0, v))
     else:
         h, m_, s_ = AYAR["saat"]
@@ -89,9 +91,10 @@ def zaman_atlama(t, t0, t1, s0, s1):
 
 
 @functools.lru_cache(maxsize=32)
-def hud_lay(sure, can=None, eld=None, durum=(), sayac_ad="KALAN SÜRE", enerji=None):
+def hud_lay(sure, can=None, eld=None, durum=(), sayac_ad="KALAN SÜRE", enerji=None, sv=None, cmax=None):
     im = Image.new("RGBA", (W, H), (0, 0, 0, 0))
-    b3.hud(im, AYAR["can"][0] if can is None else can, AYAR["can"][1], AYAR["seviye"], sure, sayac_ad, eld, durum,
+    b3.hud(im, AYAR["can"][0] if can is None else can, AYAR["can"][1] if cmax is None else cmax,
+           AYAR["seviye"] if sv is None else sv, sure, sayac_ad, eld, durum,
            enerji=enerji)
     return im
 
@@ -137,7 +140,9 @@ def ui(im, t, hud=True, hud_t=None, panel=None, sinematik=None):
         sa = AYAR.get("sayac_ad", "KALAN SÜRE")
         sa = sa(th) if callable(sa) else sa
         en = (int(AYAR["enerji_t"](th)), AYAR.get("enerji_max", 50)) if AYAR.get("enerji_t") else None
-        comp(im, hud_lay(sure_str(th), can, eld, durum, sa, en),
+        sv = AYAR["seviye_t"](th) if AYAR.get("seviye_t") else None     # seviye atlama (B9)
+        cmx = AYAR["canmax_t"](th) if AYAR.get("canmax_t") else None
+        comp(im, hud_lay(sure_str(th), can, eld, durum, sa, en, sv, cmx),
              1.0 if hud is True else hud)
         bt = AYAR["boss_t"](th) if AYAR.get("boss_t") else None
         if bt:
@@ -219,7 +224,7 @@ def rakamla(metin):
     return " ".join(out)
 
 
-CAPS = [(rakamla(txt), a, b) for i in C if i.startswith(("K", "G", "U", "D")) and i in WORDS for txt, a, b in phrase_chunks(i)]
+CAPS = [(rakamla(txt), a, b) for i in C if i.startswith(("K", "G", "U", "D", "Y")) and i in WORDS for txt, a, b in phrase_chunks(i)]
 _YAY = {}
 _AY_YAN = None
 
