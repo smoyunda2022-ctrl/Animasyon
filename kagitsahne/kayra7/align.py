@@ -13,6 +13,10 @@ SPOKEN = {k: v[1] for k, v in LINES.items()}
 LEAD = set()
 # word timings verified by hand on the profile (profil.py): fricative onsets, voiced blocks
 MANUAL = {
+    "K06": [("Beş", 1.00, 1.34), ("yüz", 1.34, 1.58), ("mü?", 1.58, 1.98), ("Bende", 2.56, 2.84), ("yüz", 2.84, 3.14),
+            ("seksen", 3.14, 3.44), ("beş", 3.44, 3.80), ("var.", 3.80, 4.12)],
+    "G01": [("Günaydın", 0.05, 0.52), ("delikanlı!", 0.52, 1.14), ("Bu", 1.56, 1.66), ("da", 1.66, 1.76),
+            ("geçen", 1.76, 2.16), ("sefer", 2.18, 2.48), ("bıraktığın", 2.48, 3.00), ("sandık.", 3.00, 3.44)],
  # "K03": [("Her",0.22,0.50),("şey...",0.50,0.97)],   # elle doğrulanmış kelime zamanları (sn, satır başına göre)
 }
 # first-word starts measured on the fricative onset in the audio
