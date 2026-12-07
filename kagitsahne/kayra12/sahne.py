@@ -1221,7 +1221,24 @@ def ip_parca(F, t, x, y, s, P, ters):
 
 
 # ---------------------------------------------------------------- 0) soğuk açılış
+_SOGUK = {"t": None}
+
+
 def s_soguk(t, n):
+    """K01 konuşurken: ağız K01'e göre oynar, göz kızarmaz, altyazı görünür."""
+    _SOGUK["t"] = t
+    try:
+        im = _soguk_ham(t, n)
+    finally:
+        _SOGUK["t"] = None
+    if not dizi.TEMIZ:
+        im = im.convert("RGBA")
+        dizi.altyazi(im, t)
+        im = im.convert("RGB")
+    return im
+
+
+def _soguk_ham(t, n):
     return dizi.soguk_acilis(t, n, s_bogaz, GUN + 0.05, GUN + 0.8, ONCE, "KONTROL KAYBI",
                              "Eli onu öldürmek istiyor", renk=(255, 80, 70), cubuk=None,
                              odak=(540, 770, 1.0), yazi_y=430, cubuk_y=1250, gecis="beyaz")
@@ -1468,8 +1485,9 @@ def s_bogaz(t, n):
     """Yakın: sağ el kılıcı boğazına dayar, sol el bileği iter. Y01'de göz kızarır."""
     F = sahne_bg(KX_M - 300, 1050, 560, 11, 0.85).copy()
     mezar_ortam(F, t, 0.2)
-    y01 = t >= Y01_T
-    i = aktif(t, ["Y01"])
+    ts = _SOGUK["t"]
+    y01 = t >= Y01_T and ts is None
+    i = aktif(t, ["Y01"]) if ts is None else None
     yakin = GUN <= t < SONRA
     s = 2.3 if not yakin else 3.1
     hedef = (430, 760) if not yakin else (380, 700)
@@ -1484,13 +1502,16 @@ def s_bogaz(t, n):
     P.update(el_f="yumruk", el_b="yumruk")
     ifade = "acı" if not y01 else "kararli"
     agiz = (konus(i, t, "dis", "duz") if i else "dis") if not y01 else (konus(i, t, "o", "duz") if i else "duz")
+    if ts is not None:                                             # soğuk açılış: K01 konuşur (panik)
+        ik = aktif(ts, ["K01"])
+        ifade, agiz = "korku", (konus(ik, ts, "o", "dis") if ik else "dis")
     kisi(F, t, x, y, s, P, ifade, agiz, (0.3, 0.7) if not y01 else (-0.1, 0.0), False, zemin=False,
          ni=(120, 800, FENER_R, 0.2, 1100), nefes=None)
     kolye_temiz(F, t, x, y, s, P, 0.6)
     ex, ey = K3.nokta(x, y, s, P, "el_f", True)
     uc = (boyun[0] - 260 * s, boyun[1] - 61 * s + tr)
     cairo(F, lambda c: kilic_w(c, (ex + 6 * s, ey + 4 * s), uc, s * 0.9))
-    kirmizi_goz(F, x, y, s, P, ramp(t, Y01_T, Y01_T + 0.3))
+    kirmizi_goz(F, x, y, s, P, ramp(t, Y01_T, Y01_T + 0.3) if ts is None else 0.0)
     if t >= GUN:                                                   # boyunda ince kan
         a = ramp(t, GUN, GUN + 0.5)
         cairo(F, lambda c: (KG.elips(c, boyun[0] - 30 * s, boyun[1] + 6 * s, 14 * s * a, 3 * s),
