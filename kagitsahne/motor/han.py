@@ -98,6 +98,9 @@ KISILER = {
     # ad: ten, saç rengi, saç, sakal, giysi, giysi2 (yaka/kemer), göbek, yaş izi
     "demirci":  dict(ten=(206, 150, 112), sac=(40, 30, 26), stil="kisa", sakal="sakal", giysi=(96, 70, 56),
                      giysi2=(60, 44, 36), gobek=0.6, omuz=1.18, onluk=(70, 60, 52)),
+    "haydut":   dict(ten=(196, 146, 112), sac=(34, 28, 26), stil="kukuleta", sakal="sakal", giysi=(46, 44, 50),
+                     giysi2=(112, 34, 34), gobek=0.05, omuz=1.12, kukuleta=(30, 28, 34), maske=(40, 38, 44),
+                     yara_iz=True),
     "avci":     dict(ten=(222, 176, 140), sac=(110, 66, 36), stil="kukuleta", sakal="keci", giysi=(70, 92, 62),
                      giysi2=(48, 64, 44), gobek=0.1, omuz=1.0, kukuleta=(64, 84, 56)),
     "kadin1":   dict(ten=(236, 192, 160), sac=(150, 70, 40), stil="topuz", sakal="yok", giysi=(150, 64, 60),
@@ -366,6 +369,28 @@ def _kafa(c, k, P, sis, isik):
     if sk == "keci":
         c.move_to(40, 58); c.curve_to(46, 70, 44, 84, 34, 92); c.curve_to(32, 80, 32, 68, 40, 58)
         fill(c, sk_c, None)
+    # yüz izi (eski kesik) + bez maske (P["maske"] 1: takılı, 0: çenenin altına çekilmiş)
+    if k.get("yara_iz"):
+        c.move_to(18, -30); c.line_to(34, 8)
+        c.set_source_rgba(*rgba(kar(ten, 0.6))); c.set_line_width(3.5); c.stroke()
+        for q in range(3):
+            c.move_to(20 + q * 6, -22 + q * 11); c.line_to(30 + q * 6, -24 + q * 11)
+            c.set_line_width(2); c.stroke()
+    if k.get("maske") is not None:
+        m = P.get("maske", 1.0)
+        mc = mix(k["maske"], SIS, sis)
+        dy = (1 - m) * 72
+        c.save(); c.translate(0, dy)
+        sk_ = 1 - 0.25 * (1 - m)
+        c.move_to(-22, 6); c.curve_to(10, 2, 50, 0, 62, 6)
+        c.curve_to(72, 12, 82, 22, 76, 30 * sk_)
+        c.curve_to(70, 52 * sk_, 60, 70 * sk_, 46, 82 * sk_)
+        c.curve_to(10, 92 * sk_, -24, 70 * sk_, -22, 6); c.close_path()
+        fill(c, mc, lw=2)
+        for q in range(3):                         # kumaş kıvrımları
+            c.move_to(-6 + q * 18, 18 + q * 6); c.curve_to(20 + q * 14, 30 + q * 10, 44, 40 + q * 10, 64 - q * 6, 34 + q * 12)
+            c.set_source_rgba(0, 0, 0, 0.35); c.set_line_width(2.2); c.stroke()
+        c.restore()
     # saç / başlık
     if stil == "kisa":
         c.move_to(-52, 4); c.curve_to(-60, -60, 10, -96, 48, -40)
