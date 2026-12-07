@@ -1162,21 +1162,21 @@ def masa_ciz(c, x, y, a, s=1.0):
 def s_kolye_ates(t, n):
     F = demirci_yakin_bg().copy()
     F[..., :3] *= 0.55
-    han.ates(F, t, 540, 1500, 520, 360, 1.3)
+    han.ates(F, t, 540, 1800, 460, 260, 1.0)
     u = ramp(t, KOLYE_T, ONAR + 0.1)
     catlak = 1 - ease(ramp(t, KOLYE_T + 0.3, ONAR))
     x, y = 520, 980 + 10 * math.sin(t * 3)
     kizgin = 1 - ramp(t, ONAR, ONAR + 0.6)
     cairo(F, lambda c: (masa_ciz(c, x + 40, y - 60, -0.5, 1.0), kolye_ciz(c, x, y, 2.2, catlak, t, zincir=False)))
-    han.isik_parla(F, x, y, 140, (255, 150, 60), 0.5 * kizgin * (1 - ramp(t, ONAR, ONAR + 0.3)))
+    han.isik_parla(F, x, y, 100, (255, 150, 60), 0.3 * kizgin * (1 - ramp(t, ONAR, ONAR + 0.3)))
     if t >= ONAR:                                                        # mavi uyanış
         g = ramp(t, ONAR, ONAR + 0.15) * (1 - 0.5 * ramp(t, ONAR + 0.3, D01_CU))
-        han.isik_parla(F, x, y, 120, (120, 180, 255), 1.1 * g)
-        han.isik_parla(F, x, y, 420, (90, 140, 255), 0.35 * g)
+        han.isik_parla(F, x, y, 70, (120, 180, 255), 0.55 * g)
+        han.isik_parla(F, x, y, 320, (90, 140, 255), 0.18 * g)
     kul(F, t, 7, 40, (255, 160, 80), 60)
     im = post(F, n)
     im = kamera(im, 1.0 + 0.12 * ease(u), 520, 980, *sarsinti(t, ONAR, 0.3, 8))
-    im = vflas(im, t, ONAR, 0.5, 0.25, (170, 210, 255))
+    im = vflas(im, t, ONAR, 0.3, 0.2, (170, 210, 255))
     T1 = (("Kolye", 4, 4), ("onarıldı.", 5, 5))
     pl = panel("S02", t, 1300, "◆  KOLYE ONARIMI  ◆", ((T1, 52, (170, 210, 255)),), MAVI, 170, son=D01_CU,
                bas=KOLYE_T)
@@ -1228,7 +1228,7 @@ def s_sokak_avci(t, n):
     im = kamera(im, 1.04 + 0.08 * ramp(t, AVCI_T, K01_T), 600, 1100)
     if SABIT - 0.05 <= t < SABIT + 0.4:
         im = glitch(im, int(t * 30), 0.9 * (1 - ramp(t, SABIT, SABIT + 0.4)))
-    im = yuzen_yazi(im, t, SABIT + 0.05, 540, 1300, "HEDEF KAYBEDİLDİ", (170, 210, 255), 54, None, 1.2)
+    im = yuzen_yazi(im, t, SABIT + 0.05, 540, 900, "HEDEF KAYBEDİLDİ", (170, 210, 255), 54, None, 1.2)
     return ui(im, t, panel=s03_panel(t))
 
 
