@@ -1023,7 +1023,7 @@ def sepya(F, k=0.85):
 
 
 def baslik_yazi(im, t, t0, metin, y, boyut=92, renk=(240, 232, 220), sure=None):
-    if t < t0:
+    if t < t0 or dizi.TEMIZ:
         return im
     a = ramp(t, t0, t0 + 0.2) * (1 if sure is None else 1 - ramp(t, t0 + sure - 0.2, t0 + sure))
     if a <= 0:
