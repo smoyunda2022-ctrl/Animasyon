@@ -38,6 +38,7 @@
 | B8 | Demirci | Çarşı, "Kayra'nın bildikleri" kartı. Demirci: Demir Kılıç 100 Eld (Saldırı 8), Çelik 300 Eld (yetmez). 100 Eld öder (185 → 85), Saldırı 3 → 8. Demirci paslı kılıcın kabzasındaki "K" mührünü tanır: "Geçen kış geldin. Mezarlık için kılıç istedin." Görev panosu: Değirmen mahzeni (60 Eld), kolye 85/500. Mahzen kapısında kılıç çekilir, karanlıkta iki göz. |
 | B9 | Mahzen | Değirmen mahzeni: 12 düşman, arkadan-üstten oyun kamerasıyla savaş, Kral Sıçan (boss), POV kritik vuruş 16. Seviye 3 (can 60), +60 Eld (145), kolye 145/500. Duvarda "K" + çentikler (eski Kayra burada saklanmış). Su birikintisinde yansıma: "Ondan saklanıyordum. Şimdi sıra sende." Senk %92. |
 | B10 | Ödül Avı | Diş 60 Eld (205). İlan: Gölge Haydut 300 Eld. Gece kuzey yolu, devrik yanan kervan, haydut daldan iner. Yandan gerçekçi düello: Kayra yaralanır (Can 34/60, yanakta kesik), karşı saldırı, haydut düşer. Maske: mezarı kazan adam: "O gece mezardan bir şey çıktı." Görev tamam 505/500, kolye onarılabilir. Ağaçlarda Hata Avcısı, Senk %91. |
+| B11 | Boş Mezar | Soğuk açılış boş tabut; geri dönüş "İlk gece": mezardan el çıkar. 500 Eld ile kolye onarıldı (5 Eld kaldı), gizlenme aktif, Avcı onu kaybeder. Haydutla mezarlık, KAYRA mezarı kazılır: tabut boş, kapak içeriden tırmalanmış, izler Kayra'nın tırnakları. "Sen çıktın." Sistem: bu bedende 2 kayıt. El kendiliğinden kalkar, eski Kayra: "Bu beden... benim." Senk %90. |
 
 Sezon sırrı (B4 planından, bağlayıcı):
 - Eldoria'da daha önce bir **Kayra yaşadı ve öldü** (mezar, Umay, hancının tanıması). Bizim Kayra'nın bilinci onun
@@ -46,7 +47,8 @@ Sezon sırrı (B4 planından, bağlayıcı):
 - **Kızıl Diş** de bir hata ("oyunda böyle kurt yoktu"); Avcı'ya karşı müttefik adayı, bağ 1/3.
 - Umay'ın kolyesi = gizleme tılsımı (B4'te kırıldı). Önceki plan: tamiri **500 Eld** -> B7+ para hedefi (görevler,
   ilanlar, zindan). Avcı ara ara döner. Büyük soru: ilk Kayra nasıl öldü / yansımadaki kim?
-- B10 sonu HUD (B11 buradan başlar): **Seviye 3, Can 34/60, Enerji 50/50, 505 Eld, Saldırı 8, SENK %91, SAAT ~23:15**.
+- B11 sonu HUD (B12 buradan başlar): **Seviye 3, Can 34/60, Enerji 50/50, 5 Eld, Saldırı 8, SENK %90, SAAT ~01:03**, kolye onarıldı (gizlenme aktif).
+- B10 sonu HUD (B11 buradan başladı): **Seviye 3, Can 34/60, Enerji 50/50, 505 Eld, Saldırı 8, SENK %91, SAAT ~23:15**.
   Kolye onarılabilir (505/500) -> B11 onarım + mezar. Kayra'nın yanağında kesik (`yaralar=("yanak",)`). Haydut yaşıyor, yerde.
 - B9 sonu HUD (B10 buradan başladı): **Seviye 3, Can 60/60, Enerji 50/50, 145 Eld, Saldırı 8, SENK %92, SAAT ~07:59**.
   Görev "Kolyeyi onar" 145/500 Eld. Kızıl Diş ileride bağlanacak (kullanıcı isteği). Yansıma artık konuşuyor.
@@ -132,7 +134,13 @@ Kurulum: Python 3.11+, `pip install pycairo numpy scipy pillow opencv-python-hea
   yanıp sönen "Bölümün tamamı profilde" bandı; "Bu akşam 21:00" YOK. Parçaları cümle sınırında kes.
   B6: 0-2 soğuk açılış + G02/K02 + S01 + yansıma bakışı = 13,0 sn + 2 sn kart = **15,0 sn**.
 
-## 9. Mevcut durum (B10 teslimi)
+## 9. Mevcut durum (B11 teslimi)
+- B11 "Boş Mezar": `kayra11/` (SENARYO.md). Yeni: geri dönüş sahnesi (sepya + yağmur + şimşek + büyük yazı), gece
+  mezarlığı sprite (`mezarlik_spr`: taşlar, kuru ağaç, karga, parmaklık, fener), yukarıdan çukur/tabut perspektifi
+  (`kazi_ust`), kapak içi tırnak oyukları, büyük el yakın planı (`el_ciz`), Y01 ses işleme (orj/ içinde ham).
+  Lore: eski Kayra'nın ruhu = yansıma; Senk = beden sahipliği; Avcı "tek bedende iki kayıt" hatasını avlar.
+
+### B10 teslimi
 - B10 "Ödül Avı": `kayra10/` (SENARYO.md). Yeni: `haydut.py` (Kayra iskeleti üstüne ikinci karakter: renk takası +
   kukuleta/maske/sakal/yara), `koreo.py` (hit-stop + ağır çekim zaman bükme, ses ile ortak), sahne.py temas çözücü
   (`coz`: çarpışmada bıçaklar gerçekten kesişir), `celik_kilic` (demir kılıç), gece yolu + yanan kervan.
