@@ -1282,7 +1282,7 @@ def s_intro(t, n):
         P = K3.poz("dinlen", govde=2, boyun=-4, bas=4, kilic=None)
         s = 2.4
         x, y = bas_ile(P, (500, 820), s)
-        kisi(F, t, x, y, s, P, "kararli", "duz", (-0.1, 0.0), False, zemin=False, ni=(120, 800, FENER_R, 0.3, 1100))
+        kisi(F, t, x, y, s, P, "kararli", "duz", (-0.1, 0.0), False, zemin=False, ni=(120, 800, FENER_R, 0.2, 1100))
         kirmizi_goz(F, x, y, s, P, ramp(t, I3 + 0.15, I3 + 0.35))
         im = bitir(F, n, 0.7, 500, 820)
         im = kamera(im, 1.0 + 0.12 * ease(ramp(t, I3, HOOK)), 500, 820)
@@ -1298,7 +1298,7 @@ def genis(t, n, z=1.0, cx=540, cy=1150, dx=0.0, dy=0.0, haydut_var=True, panel_=
     F = sahne_bg().copy()
     mezar_ortam(F, t, 0.25)
     cairo(F, lambda c: zemin_on(c))
-    ni = (60, 1000, FENER_R, 0.3, 1100)
+    ni = (60, 1000, FENER_R, 0.2, 1100)
     cairo(F, lambda c: (fener_ciz(c, 60, 1040, 0.9, t)))
     fener_isik(F, t, 60, 1040, 0.45, 600)
     # haydut
@@ -1386,7 +1386,7 @@ def s_k02(t, n):
                el_b="yumruk")
     x, y = bas_ile(P, (430, 800), s)
     kisi(F, t, x, y, s, P, "acı", konus(i, t, "dis", "dis") if i else "dis", (0.9, 0.05), False, zemin=False,
-         ni=(120, 900, FENER_R, 0.3, 1100), nefes=0.6)
+         ni=(120, 900, FENER_R, 0.2, 1100), nefes=0.6)
     im = bitir(F, n, 0.6, 430, 800)
     im = kamera(im, 1.05 + 0.08 * ramp(t, K02_CU, H_NECK), 450, 860, 6 * math.sin(t * 47), 5 * math.cos(t * 43))
     im = yatay_bulanik(im, 0.5 * (1 - ramp(t, VURUS + 0.35, VURUS + 0.5)))
@@ -1401,7 +1401,7 @@ def s_boyun(t, n):
                govde=-8, boyun=-10, bas=-18)
     x, y = bas_ile(P, (660, 760), s, False)
     kisi(F, t, x, y, s, P, "korku", "titrek", (-0.4, 0.6), False, ters=False, hay=0.0, zemin=False,
-         ni=(120, 900, FENER_R, 0.3, 1100), nefes=0.5)
+         ni=(120, 900, FENER_R, 0.2, 1100), nefes=0.5)
     bx, by = K3.nokta(x, y, s, P, "bas", False)
     titre = 4 * math.sin(t * 53)
     uc = (bx - 40 + titre, by + 150 * 1.0)
@@ -1422,7 +1422,7 @@ def s_h01(t, n):
                el_f="acik_yukari", el_b="acik_yukari")
     x, y = bas_ile(P, (620 + 80 * geri, 780), s, False)
     kisi(F, t, x, y, s, P, "korku", konus(i, t, "o", "duz") if i else "titrek", (-0.9, 0.2), False, ters=False, hay=0.0,
-         zemin=False, ni=(120, 900, FENER_R, 0.3, 1100), nefes=0.5)
+         zemin=False, ni=(120, 900, FENER_R, 0.2, 1100), nefes=0.5)
     ip_parca(F, KESIS + 0.5, x, y, s, P, False)
     im = bitir(F, n, 0.6, 640, 800)
     im = kamera(im, 1.02 + 0.06 * ramp(t, H01_T, KAC), 640, 820, *sarsinti(t, wt("H01", 3), 0.3, 6))
@@ -1430,7 +1430,7 @@ def s_h01(t, n):
 
 
 def kayra_cu(F, t, i, s=1.75, hedef=(470, 760), P=None, ifade="korku", agiz=None, bak=(0.9, 0.0), kolye=True,
-             kizil=0.0, ni=(120, 800, FENER_R, 0.34, 1100), acik="o"):
+             kizil=0.0, ni=(120, 800, FENER_R, 0.2, 1100), acik="o"):
     P = P or K3.poz("dinlen", govde=1 + math.sin(t * 2), boyun=-2, bas=-4, kilic=None)
     x, y = bas_ile(P, hedef, s)
     if agiz is None:
@@ -1450,7 +1450,7 @@ def s_senk(t, n):
     x, y = bas_ile(P, (440, 760), s)
     P = kol_ik(P, x, y, s, (x + 320, y - 300))                     # kılıçlı el yüzünün önünde
     P.update(kilic=-150, el_f="yumruk")
-    kisi(F, t, x, y, s, P, "korku", "titrek", (0.8, -0.5), False, zemin=False, ni=(120, 800, FENER_R, 0.34, 1100),
+    kisi(F, t, x, y, s, P, "korku", "titrek", (0.8, -0.5), False, zemin=False, ni=(120, 800, FENER_R, 0.2, 1100),
          nefes=0.8)
     kolye_temiz(F, t, x, y, s, P)
     im = bitir(F, n, 0.6, 480, 800)
@@ -1485,7 +1485,7 @@ def s_bogaz(t, n):
     ifade = "acı" if not y01 else "kararli"
     agiz = (konus(i, t, "dis", "duz") if i else "dis") if not y01 else (konus(i, t, "o", "duz") if i else "duz")
     kisi(F, t, x, y, s, P, ifade, agiz, (0.3, 0.7) if not y01 else (-0.1, 0.0), False, zemin=False,
-         ni=(120, 800, FENER_R, 0.34, 1100), nefes=None)
+         ni=(120, 800, FENER_R, 0.2, 1100), nefes=None)
     kolye_temiz(F, t, x, y, s, P, 0.6)
     ex, ey = K3.nokta(x, y, s, P, "el_f", True)
     uc = (boyun[0] - 260 * s, boyun[1] - 61 * s + tr)
@@ -1596,7 +1596,7 @@ def s_kolye(t, n):
         u = ease(ramp(t, KOLYE + 0.1, K04_T))
         P = kol_ik(P, x, y, s, (lerp(gx + 400, gx + 10, u), lerp(gy + 600, gy + 20, u)))
         P["el_f"] = "acik_yukari" if u < 0.9 else "yumruk"
-        kisi(F, t, x, y, s, P, "korku", "titrek", (0.3, 0.8), False, zemin=False, ni=(120, 800, FENER_R, 0.34, 1100))
+        kisi(F, t, x, y, s, P, "korku", "titrek", (0.3, 0.8), False, zemin=False, ni=(120, 800, FENER_R, 0.2, 1100))
         kolye_temiz(F, t, x, y, s, P)
         im = bitir(F, n, 0.6, gx, gy)
         im = kamera(im, 1.0 + 0.1 * u, gx, gy, *sarsinti(t, K04_T - 0.2, 0.2, 6))
@@ -1619,7 +1619,7 @@ def s_kolye(t, n):
         u = ease(ramp(t, KOPAR, DUSER))
         hx, hy = gx + 520 * u, gy + 80 - 200 * u
         P = kol_ik(P, x, y, s, (hx, hy)); P["el_f"] = "yumruk"
-        kisi(F, t, x, y, s, P, "acı", "dis", (0.3, 0.8), False, zemin=False, ni=(120, 800, FENER_R, 0.34, 1100))
+        kisi(F, t, x, y, s, P, "acı", "dis", (0.3, 0.8), False, zemin=False, ni=(120, 800, FENER_R, 0.2, 1100))
         ex, ey = K3.nokta(x, y, s, P, "el_f", True)
         cairo(F, lambda c: kolye_ciz(c, ex + 20, ey + 40, 0.55 * s, 0.0, t, zincir=False))
         r = random.Random(3)
@@ -1685,7 +1685,7 @@ def s_avci(t, n):
         hata_avcisi(F, t, 820, 560, 0.4, a, 12)
         cairo(F, lambda c: zemin_on(c))
         P = K3.poz("diz", govde=14, boyun=8, bas=10, kilic=None)
-        kisi(F, t, 300, KY - 514 * 1.05, 1.05, P, "sok", "titrek", (0.5, 0.8), False, ni=(60, 1000, FENER_R, 0.3, 1100))
+        kisi(F, t, 300, KY - 514 * 1.05, 1.05, P, "sok", "titrek", (0.5, 0.8), False, ni=(60, 1000, FENER_R, 0.2, 1100))
         im = bitir(F, n, 0.6, 600, 900)
         im = kamera(im, 1.0 + 0.15 * ease(ramp(t, AVCI, K05_T)), 700, 800)
         if AVCI + 0.2 <= t < AVCI + 0.5:

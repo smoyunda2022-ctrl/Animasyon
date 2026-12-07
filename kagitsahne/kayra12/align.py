@@ -14,6 +14,8 @@ LEAD = set()
 # word timings verified by hand on the profile (profil.py): fricative onsets, voiced blocks
 MANUAL = {
  # "K03": [("Her",0.22,0.50),("şey...",0.50,0.97)],   # elle doğrulanmış kelime zamanları (sn, satır başına göre)
+ "H01": [("Sen...",0.14,0.62),("sen",1.06,1.38),("o",1.40,1.52),("değilsin!",1.54,2.08)],
+ "S05": [("Hedef",0.02,0.54),("bulundu.",0.58,1.20)],
 }
 # first-word starts measured on the fricative onset in the audio
 FIRST = {}
