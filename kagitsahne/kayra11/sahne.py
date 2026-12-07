@@ -748,7 +748,7 @@ FENER_R = (255, 176, 96)
 GECE_ISIK = (140, 150, 190)
 TEZ_Y = 1105
 
-FB = M["fb"]
+FBK = M["fb"]
 ELM = wt("R_H04", 2)                 # "mezardan": el topraktan çıkar
 CIKTI = wt("R_H04", 5)               # "çıktı": ikinci el + baş
 ODE = wt("S02", 3)                   # "ödendi": 505 -> 5
@@ -802,7 +802,7 @@ dizi.AYAR.update(bolum=BOLUM, hiz=1.1, seviye=3, can=(34, 60), sayac_ad="SAAT", 
                  tanitim=dict(kapak_t=CIKTI + 0.25, alt_baslik="BOŞ MEZAR",
                               kanca=("Mezar boştu.", "Çıkan kimdi?"),
                               fragman=[(0.0, M["once"], "serbest"),
-                                       (FB, C["R_H04"][0] + C["R_H04"][1] + 0.1, "serbest"),
+                                       (FBK, C["R_H04"][0] + C["R_H04"][1] + 0.1, "serbest"),
                                        (TABUT - 0.05, C["K04"][0] + C["K04"][1] + 0.1, "serbest"),
                                        (Y01_T - 0.2, C["Y01"][0] + C["Y01"][1] + 0.15, "serbest")],
                               fragman_yazi=("", "")))
@@ -1063,7 +1063,7 @@ def s_fb(t, n):
             c.set_source_rgba(0.03, 0.02, 0.02, 1); c.set_line_width(14); c.stroke()
     cairo(F, top)
     # toprak parçaları sıçrar
-    if FB + 0.3 <= t:
+    if FBK + 0.3 <= t:
         def p(c):
             r = random.Random(int(t * 24))
             for _ in range(10 if t < ELM else 22):
@@ -1074,17 +1074,17 @@ def s_fb(t, n):
     sepya(F, 0.82)
     im = bitir(F, n, 0.7, 540, 1300, grade=False)
     sim = 0.0
-    for ts in (FB + 0.05, CIKTI - 0.05, CIKTI + 0.12):                  # şimşek
+    for ts in (FBK + 0.05, CIKTI - 0.05, CIKTI + 0.12):                  # şimşek
         if 0 <= t - ts < 0.18:
             sim = max(sim, 0.55 * (1 - (t - ts) / 0.18))
     im = flas(im, sim, (230, 235, 255))
-    z = 1.02 + 0.1 * ease(ramp(t, FB, HOOK))
+    z = 1.02 + 0.1 * ease(ramp(t, FBK, HOOK))
     im = kamera(im, z, 540, 1150, *sarsinti(t, ELM, 0.4, 10))
     if t >= CIKTI:
         im = kamera(im, 1.0, 540, 960, *sarsinti(t, CIKTI, 0.35, 12))
-    im = dizi.geri_sar(im, t, FB, "İLK GECE")
-    im = baslik_yazi(im, t, FB + 0.25, "Kayra öldü.", 650, 88, sure=1.2)
-    im = baslik_yazi(im, t, FB + 1.25, "Gömüldü.", 650, 88, sure=1.0)
+    im = dizi.geri_sar(im, t, FBK, "İLK GECE")
+    im = baslik_yazi(im, t, FBK + 0.25, "Kayra öldü.", 650, 88, sure=1.2)
+    im = baslik_yazi(im, t, FBK + 1.25, "Gömüldü.", 650, 88, sure=1.0)
     im = baslik_yazi(im, t, CIKTI + 0.05, "Sonra...", 470, 88, (255, 210, 200))
     if t >= HOOK - 0.3:
         im = flas(im, ramp(t, HOOK - 0.3, HOOK), (255, 255, 255))
@@ -1752,7 +1752,7 @@ def s_bitis(t, n):
 
 dizi.SAHNE[:] = [
     (0.0, M["once"], s_soguk),
-    (FB, HOOK, s_fb),
+    (FBK, HOOK, s_fb),
     (HOOK, MEZAR, s_demirci),
     (MEZAR, KAZI, s_mezar),
     (KAZI, TABUT, s_kazi),
