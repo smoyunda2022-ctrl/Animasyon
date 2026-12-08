@@ -5,5 +5,5 @@ __pycache__/
 tupludamat/*/kontrol/
 tupludamat/*/voices_p/
 tupludamat/*/render/_*
-tupludamat/*/render/audio.wav
+tupludamat/*/render/audio*.wav
 tupludamat/*/voices_k/
