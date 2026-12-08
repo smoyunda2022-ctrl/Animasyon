@@ -40,6 +40,7 @@
 | B10 | Ödül Avı | Diş 60 Eld (205). İlan: Gölge Haydut 300 Eld. Gece kuzey yolu, devrik yanan kervan, haydut daldan iner. Yandan gerçekçi düello: Kayra yaralanır (Can 34/60, yanakta kesik), karşı saldırı, haydut düşer. Maske: mezarı kazan adam: "O gece mezardan bir şey çıktı." Görev tamam 505/500, kolye onarılabilir. Ağaçlarda Hata Avcısı, Senk %91. |
 | B11 | Boş Mezar | Soğuk açılış boş tabut; geri dönüş "İlk gece": mezardan el çıkar. 500 Eld ile kolye onarıldı (5 Eld kaldı), gizlenme aktif, Avcı onu kaybeder. Haydutla mezarlık, KAYRA mezarı kazılır: tabut boş, kapak içeriden tırmalanmış, izler Kayra'nın tırnakları. "Sen çıktın." Sistem: bu bedende 2 kayıt. El kendiliğinden kalkar, eski Kayra: "Bu beden... benim." Senk %90. |
 | B12 | Sağ El | Soğuk açılış: kendi eli kılıcı boğazına dayar. Giriş 3 yazı (yeni izleyici). Sağ el kılıcı kapar, haydudu keser, sol el durdurur, ip kopar, haydut kaçar. Senk %89. Eski Kayra: "Üç gün. Sonra bu beden yine benim", toprağa 3 GÜN. Senk 0 = beden devredilir. El kolyeyi koparıp çukura atar, gizlenme kapandı. Hata Avcısı: "Hedef bulundu." |
+| B13 | 3. Gün (SEZON 1 FİNALİ) | Soğuk açılış: suda gülümseyen yansıma, "%1". Avcı saldırır, eski Kayra bedeni dondurur ("Kaçma. O seni silecek... ben de bedenimi alacağım."), Kızıl Diş sisten fırlar, Avcı'yı ısırır, Avcı kaçar (Bağ: 2/3). 1. gün: sağ el bele bağlanır (%60), demirci: "Beş Eld'le kolye olmaz". 2. gün: uykusuz gece, Kızıl Diş nöbette (%30), uyuyakalır. 3. gün: çukurdaki yağmur suyunda kolye; yansıma ayrışır, "Üç gün doldu... yerine geç", Kayra'yı suya çeker. Senk 0: BEDEN DEVREDİLDİ. Şafak: Umay mezara gelir, eski Kayra'ya sarılır ("Ağabey...?" / "Umay... ben döndüm." / "Geri döndün... gerçekten sensin!"). Bizim Kayra suyun içinden yüzeyi yumruklar: "Umay! O ben değilim!" Eski Kayra'nın gözü kızarır, çizmesiyle suya basar. Kart: SEZON 1 SONU / YENİ SEZON YAKINDA. |
 
 Sezon sırrı (B4 planından, bağlayıcı):
 - Eldoria'da daha önce bir **Kayra yaşadı ve öldü** (mezar, Umay, hancının tanıması). Bizim Kayra'nın bilinci onun
@@ -48,7 +49,10 @@ Sezon sırrı (B4 planından, bağlayıcı):
 - **Kızıl Diş** de bir hata ("oyunda böyle kurt yoktu"); Avcı'ya karşı müttefik adayı, bağ 1/3.
 - Umay'ın kolyesi = gizleme tılsımı (B4'te kırıldı). Önceki plan: tamiri **500 Eld** -> B7+ para hedefi (görevler,
   ilanlar, zindan). Avcı ara ara döner. Büyük soru: ilk Kayra nasıl öldü / yansımadaki kim?
-- B12 sonu HUD (B13 buradan başlar): **Seviye 3, Can 34/60, Enerji 50/50, 5 Eld, Saldırı 8, SENK %89, SAAT ~01:05**, kolye YOK (çukurda), gizlenme kapalı, 3 GÜN geri sayımı, Avcı karşısında.
+- B13 sonu (SEZON 2 buradan başlar): **beden eski Kayra'da** (kızıl göz yalnız anlık), bizim Kayra su/yansıma dünyasında
+  (çukurdaki yağmur suyu), kolye suyun dibinde (yansıma tarafında, mavi parlıyor), Senk %0, Kızıl Diş Bağ 2/3,
+  Umay eski Kayra'yı gerçek ağabeyi sanıyor, Avcı kaçtı (ölmedi), 5 Eld, Can 34/60, Sv3. Sezon 2: bedeni geri almak.
+- B12 sonu HUD (B13 buradan başladı): **Seviye 3, Can 34/60, Enerji 50/50, 5 Eld, Saldırı 8, SENK %89, SAAT ~01:05**, kolye YOK (çukurda), gizlenme kapalı, 3 GÜN geri sayımı, Avcı karşısında.
 - B11 sonu HUD (B12 buradan başladı): **Seviye 3, Can 34/60, Enerji 50/50, 5 Eld, Saldırı 8, SENK %90, SAAT ~01:03**, kolye onarıldı (gizlenme aktif).
 - B10 sonu HUD (B11 buradan başladı): **Seviye 3, Can 34/60, Enerji 50/50, 505 Eld, Saldırı 8, SENK %91, SAAT ~23:15**.
   Kolye onarılabilir (505/500) -> B11 onarım + mezar. Kayra'nın yanağında kesik (`yaralar=("yanak",)`). Haydut yaşıyor, yerde.
@@ -136,7 +140,13 @@ Kurulum: Python 3.11+, `pip install pycairo numpy scipy pillow opencv-python-hea
   yanıp sönen "Bölümün tamamı profilde" bandı; "Bu akşam 21:00" YOK. Parçaları cümle sınırında kes.
   B6: 0-2 soğuk açılış + G02/K02 + S01 + yansıma bakışı = 13,0 sn + 2 sn kart = **15,0 sn**.
 
-## 9. Mevcut durum (B12 teslimi)
+## 9. Mevcut durum (B13 teslimi, SEZON 1 SONU — dizi bir süre ara)
+- B13 "3. Gün": `kayra13/` (SENARYO.md). Yeni: su yansıma dünyası (`su_kare`, `yansima_bindir`: cv2.remap dalga +
+  halka vuruşu; yansıma üstteki karakterden ayrı poz/ifade alır), `sirit` (yarım gülüş), `ip_bilek`, gün kartları
+  (toprağa çentik), su altı görünüş (`s_cam`: yüzeyin üstü ters/bulanık), Umay kuklası koyulaştırıldı, sezon kartı.
+  Sesler: Umay (Pınar) rubberband pitch 1.1 incelti; Y satırları yansıma işlemi; K06 boğuk (camın arkası); ham orj/.
+
+### B12 teslimi
 - B12 "Sağ El": `kayra12/` (SENARYO.md). Analiz (B11): 15 sn ort. izlenme, 26 paylaşım, 7 kayıt, 0 takip -> anlatı
   sahnesi (demirci) izleyiciyi kaçırıyor. B12: flashback/anlatı yok, giriş 3 yazı kartı, her 1-2 sn kesme, geri sayım
   (3 GÜN) + bitişte net soru. Yeni: `kayra_P` el kılıç koreografisi, `yatay_bulanik` (whip), toprağa yazı oyma,
