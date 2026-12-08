@@ -1,0 +1,220 @@
+"""Gece Bekçisi ortak çizim: Cemil karakteri, mezarlık öğeleri, ışık/karanlık yardımcıları."""
+import math
+import os
+import sys
+
+import cairo
+import numpy as np
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+TD = os.path.join(HERE, "..", "tupludamat")
+sys.path.insert(0, TD)
+import motor as M  # noqa: E402
+from motor import W, H, hx, dol, kont, elips, yuv, koyu, ease, ramp, kisi  # noqa: E402,F401
+
+FILIGRAN = "@gecebekcisimezarda"
+
+M.KARAKTER["cemil"] = dict(ten="#e6b993", sac="#1c1410", sacstil="emre", ust="#4a5a3c", ust_tip="kapsonlu",
+                           goz="#3e2a1a", kadin=False, bere="#7a2630")
+M.KARAKTER["hayri"] = dict(ten="#c9a88a", sac="#bdb6ab", sacstil="riza", ust="#3b3530", ust_tip="hirka",
+                           goz="#2a2018", kadin=False, biyik=True, bere="#2e2a26")
+
+_sac_on_eski = M._sac_on
+
+
+def _sac_on(c, K, t):
+    _sac_on_eski(c, K, t)
+    b = K.get("bere")
+    if b:
+        # yün bere: kaşların üstünde biter, kıvrık kenar
+        c.move_to(-122, -228); c.curve_to(-132, -360, 132, -360, 122, -228); c.close_path(); dol(c, b)
+        for k in range(7):
+            x = -84 + k * 28
+            c.move_to(x * 0.8, -325 + abs(k - 3) * 5); c.line_to(x * 1.02, -250)
+            c.set_source_rgba(*koyu(b, 0.7)); c.set_line_width(4); c.stroke()
+        elips(c, 0, -352, 24, 18); dol(c, koyu(b, 0.9))
+        yuv(c, -128, -258, 256, 42, 18); dol(c, koyu(b, 0.85))
+        for k in range(9):
+            x = -108 + k * 27
+            c.move_to(x, -252); c.line_to(x, -222); c.set_source_rgba(*koyu(b, 0.6)); c.set_line_width(3); c.stroke()
+
+
+M._sac_on = _sac_on
+
+
+# ================================================================ gökyüzü / mezarlık
+def gok(c, x0=0, y0=0, w=W, h=H, ufuk=1200):
+    g = cairo.LinearGradient(0, y0, 0, ufuk)
+    g.add_color_stop_rgb(0, *hx("#05071a")[:3]); g.add_color_stop_rgb(0.6, *hx("#111a3e")[:3]); g.add_color_stop_rgb(1, *hx("#26305c")[:3])
+    c.rectangle(x0, y0, w, h); c.set_source(g); c.fill()
+    rng = np.random.default_rng(3)
+    for _ in range(90):
+        x, y = rng.uniform(x0, x0 + w), rng.uniform(y0, ufuk - 200); r = rng.uniform(1, 3)
+        elips(c, x, y, r, r); c.set_source_rgba(1, 1, 1, rng.uniform(0.3, 0.8)); c.fill()
+
+
+def ay(c, x, y, r, t=0.0):
+    for k, a in ((4.5, 0.05), (2.8, 0.08), (1.7, 0.14)):
+        g = cairo.RadialGradient(x, y, r * 0.8, x, y, r * k)
+        g.add_color_stop_rgba(0, 0.8, 0.86, 1, a); g.add_color_stop_rgba(1, 0.8, 0.86, 1, 0)
+        c.arc(x, y, r * k, 0, 2 * math.pi); c.set_source(g); c.fill()
+    elips(c, x, y, r, r); c.set_source_rgb(*hx("#eef1ff")[:3]); c.fill()
+    for dx, dy, rr in ((-0.3, -0.2, 0.18), (0.25, 0.15, 0.24), (-0.1, 0.4, 0.12), (0.35, -0.35, 0.1)):
+        elips(c, x + dx * r, y + dy * r, rr * r, rr * r); c.set_source_rgba(0.75, 0.79, 0.92, 0.6); c.fill()
+
+
+def servi(c, x, y, h, w=None, renk="#070a16"):
+    """Selvi ağacı silueti (taban x,y)."""
+    w = w or h * 0.16
+    c.move_to(x, y - h)
+    for k in range(12):
+        u = (k + 1) / 12
+        ww = w * math.sin(min(1, u * 1.25) * math.pi / 2) * (1 - 0.15 * u)
+        c.line_to(x + ww * (1 if k % 2 == 0 else 0.86), y - h + h * u)
+    c.line_to(x + w * 0.12, y); c.line_to(x - w * 0.12, y)
+    for k in range(12, 0, -1):
+        u = k / 12
+        ww = w * math.sin(min(1, u * 1.25) * math.pi / 2) * (1 - 0.15 * u)
+        c.line_to(x - ww * (1 if k % 2 == 0 else 0.86), y - h + h * u)
+    c.close_path(); c.set_source_rgba(*hx(renk)); c.fill()
+
+
+def mezar_tasi(c, x, y, s, tip=0, renk="#5d6478", yazi=None, isik=0.0):
+    """tip 0: oval taş, 1: sarıklı şahide, 2: düz dikdörtgen, 3: eğik eski taş."""
+    c.save(); c.translate(x, y); c.scale(s, s)
+    if tip == 3:
+        c.rotate(0.12)
+    if tip == 1:
+        c.move_to(-38, 0); c.line_to(-34, -230); c.line_to(34, -230); c.line_to(38, 0); c.close_path(); dol(c, renk, 5)
+        elips(c, 0, -250, 50, 34); dol(c, koyu(renk, 1.12) if False else renk, 5)
+        for k in range(3):
+            c.move_to(-46, -262 + k * 12); c.curve_to(-15, -250 + k * 12, 15, -275 + k * 12, 46, -258 + k * 12)
+            c.set_source_rgba(*koyu(renk, 0.7)); c.set_line_width(3); c.stroke()
+        elips(c, 0, -290, 20, 16); dol(c, renk, 4)
+    elif tip == 2:
+        c.rectangle(-70, -200, 140, 200); dol(c, renk, 5)
+    else:
+        c.move_to(-80, 0); c.line_to(-80, -170); c.curve_to(-80, -260, 80, -260, 80, -170); c.line_to(80, 0); c.close_path()
+        dol(c, renk, 5)
+    # yaşlanma lekeleri
+    rng = np.random.default_rng(int(x * 7 + y) % 999)
+    for _ in range(5):
+        elips(c, rng.uniform(-50, 50), rng.uniform(-180, -20), rng.uniform(6, 14), rng.uniform(4, 9))
+        c.set_source_rgba(0.1, 0.12, 0.18, 0.25); c.fill()
+    if yazi:
+        c.select_font_face("DejaVu Serif", 0, 1)
+        for k, (s_, fs, yy) in enumerate(yazi):
+            c.set_font_size(fs); e = c.text_extents(s_)
+            c.move_to(-e.x_advance / 2 + 1.5, yy + 1.5); c.set_source_rgba(1, 1, 1, 0.18); c.show_text(s_)
+            c.move_to(-e.x_advance / 2, yy); c.set_source_rgba(0.08, 0.08, 0.12, 0.92); c.show_text(s_)
+    c.restore()
+
+
+def toprak_yigini(c, x, y, w, h, renk="#2a2219"):
+    c.move_to(x - w / 2, y); c.curve_to(x - w * 0.35, y - h, x + w * 0.35, y - h, x + w / 2, y); c.close_path()
+    dol(c, renk, 4)
+    rng = np.random.default_rng(int(x) % 77)
+    for _ in range(18):
+        px, py = rng.uniform(x - w * 0.4, x + w * 0.4), rng.uniform(y - h * 0.7, y - 6)
+        elips(c, px, py, rng.uniform(4, 9), rng.uniform(3, 6)); c.set_source_rgba(0.08, 0.06, 0.05, 0.6); c.fill()
+
+
+def sis(c, y, t, a=0.35, kalin=180):
+    for k in range(3):
+        off = (t * (14 + k * 6) + k * 300) % 600
+        for j in range(-1, 4):
+            x = j * 600 - off
+            g = cairo.RadialGradient(x + 300, y + k * 40, 10, x + 300, y + k * 40, kalin * 2)
+            g.add_color_stop_rgba(0, 0.7, 0.75, 0.9, a * (0.5 - k * 0.12)); g.add_color_stop_rgba(1, 0.7, 0.75, 0.9, 0)
+            c.rectangle(x - 200, y - kalin * 2 + k * 40, 1000, kalin * 4); c.set_source(g); c.fill()
+
+
+# ================================================================ ışık
+def karanlik(c, isiklar=(), koniler=(), taban=0.86, renk=(0.01, 0.015, 0.05)):
+    """Ekran koordinatında karanlık maske; isiklar: (x,y,r,a); koniler: (x,y,aci,yay,boy,a)."""
+    ms = cairo.ImageSurface(cairo.FORMAT_A8, W, H); mc = cairo.Context(ms)
+    mc.set_source_rgba(0, 0, 0, taban); mc.paint()
+    mc.set_operator(cairo.OPERATOR_DEST_OUT)
+    for x, y, r, a in isiklar:
+        g = cairo.RadialGradient(x, y, 0, x, y, r)
+        g.add_color_stop_rgba(0, 0, 0, 0, min(a, 1)); g.add_color_stop_rgba(0.55, 0, 0, 0, min(a, 1) * 0.6); g.add_color_stop_rgba(1, 0, 0, 0, 0)
+        mc.set_source(g); mc.paint()
+    for x, y, aci, yay, boy, a in koniler:
+        mc.save(); mc.move_to(x, y); mc.arc(x, y, boy, aci - yay, aci + yay); mc.close_path(); mc.clip()
+        g = cairo.RadialGradient(x, y, 0, x, y, boy)
+        g.add_color_stop_rgba(0, 0, 0, 0, a); g.add_color_stop_rgba(0.7, 0, 0, 0, a * 0.8); g.add_color_stop_rgba(1, 0, 0, 0, 0)
+        mc.set_source(g); mc.paint(); mc.restore()
+    c.set_source_rgb(*renk); c.mask_surface(ms, 0, 0)
+
+
+def isik_parla(c, x, y, r, renk=(1, 0.85, 0.5), a=0.3):
+    g = cairo.RadialGradient(x, y, 0, x, y, r)
+    g.add_color_stop_rgba(0, *renk, a); g.add_color_stop_rgba(1, *renk, 0)
+    c.save(); c.set_operator(cairo.OPERATOR_ADD); c.arc(x, y, r, 0, 2 * math.pi); c.set_source(g); c.fill(); c.restore()
+
+
+def koni_parla(c, x, y, aci, yay, boy, a=0.22, renk=(1, 0.9, 0.6)):
+    c.save(); c.set_operator(cairo.OPERATOR_ADD)
+    c.move_to(x, y); c.arc(x, y, boy, aci - yay, aci + yay); c.close_path()
+    g = cairo.RadialGradient(x, y, 0, x, y, boy)
+    g.add_color_stop_rgba(0, *renk, a); g.add_color_stop_rgba(1, *renk, 0)
+    c.set_source(g); c.fill(); c.restore()
+
+
+def fener(c, x, y, aci, s=1.0):
+    """El feneri gövdesi (dünya koordinatı), aci: ışığın yönü."""
+    c.save(); c.translate(x, y); c.rotate(aci); c.scale(s, s)
+    yuv(c, -70, -17, 90, 34, 10); dol(c, "#2c2f36", 4)
+    c.move_to(20, -17); c.line_to(50, -27); c.line_to(50, 27); c.line_to(20, 17); c.close_path(); dol(c, "#3d424c", 4)
+    elips(c, 50, 0, 7, 27); dol(c, "#fff6c8", 3)
+    c.restore()
+
+
+def yuz_isik(c, x, y, r, a=0.35):
+    """Fenerden alttan vuran sıcak yüz ışığı (ADD)."""
+    isik_parla(c, x, y, r, (1, 0.78, 0.45), a)
+
+
+def hayalet(c, x, y, s, a, t, agiz_acik=0.0):
+    """Başörtülü soluk kadın silueti; y: boyun."""
+    if a <= 0.01:
+        return
+    c.save(); c.translate(x + 3 * math.sin(t * 31) * (a < 0.95), y); c.scale(s, s)
+    c.push_group()
+    # elbise
+    c.move_to(-95, 20); c.curve_to(-120, 200, -150, 480, -170, 700); c.line_to(170, 700)
+    c.curve_to(150, 480, 120, 200, 95, 20); c.close_path()
+    g = cairo.LinearGradient(0, 0, 0, 700); g.add_color_stop_rgba(0, 0.78, 0.82, 0.9, 1); g.add_color_stop_rgba(1, 0.78, 0.82, 0.9, 0)
+    c.set_source(g); c.fill()
+    # başörtüsü
+    c.move_to(-130, -150); c.curve_to(-140, -330, 140, -330, 130, -150); c.curve_to(135, -40, 110, 40, 0, 60)
+    c.curve_to(-110, 40, -135, -40, -130, -150); c.close_path(); c.set_source_rgb(0.86, 0.88, 0.94); c.fill()
+    # yüz
+    elips(c, 0, -150, 88, 108); c.set_source_rgb(0.62, 0.66, 0.74); c.fill()
+    for sx in (-1, 1):
+        elips(c, sx * 34, -170, 20, 26); c.set_source_rgb(0.02, 0.02, 0.05); c.fill()
+        elips(c, sx * 34, -165, 4, 4); c.set_source_rgba(1, 1, 1, 0.8); c.fill()
+    elips(c, 0, -85, 14, 8 + 26 * agiz_acik); c.set_source_rgb(0.03, 0.02, 0.05); c.fill()
+    c.pop_group_to_source(); c.paint_with_alpha(a)
+    c.restore()
+
+
+def parlayan_goz(c, x, y, s, a=1.0, renk=(1, 0.95, 0.75)):
+    if a <= 0.01:
+        return
+    for sx in (-1, 1):
+        isik_parla(c, x + sx * 26 * s, y, 60 * s, renk, 0.35 * a)
+        elips(c, x + sx * 26 * s, y, 13 * s, 7 * s); c.set_source_rgba(*renk, a); c.fill()
+
+
+def gren(c, t, a=0.06):
+    rng = np.random.default_rng(int(t * 30) % 1000)
+    for _ in range(140):
+        x, y = rng.uniform(0, W), rng.uniform(0, H)
+        c.rectangle(x, y, 2, 2); c.set_source_rgba(1, 1, 1, a * rng.uniform(0.3, 1)); c.fill()
+
+
+def vinyet(c, a=0.7):
+    g = cairo.RadialGradient(W / 2, H / 2, 380, W / 2, H / 2, 1250)
+    g.add_color_stop_rgba(0, 0, 0, 0, 0); g.add_color_stop_rgba(1, 0, 0, 0, a)
+    c.rectangle(0, 0, W, H); c.set_source(g); c.fill()
