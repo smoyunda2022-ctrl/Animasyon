@@ -32,11 +32,13 @@ LINES = {
     "A01": ("anne", 1.06, ["Cemil...", "Cemil... oğlum...", "Cemil... oğlum... dön de bir bak bana."], None),
     "C03": ("cemil", 1.12, ["Sen değilsin...", "Sen değilsin... Sen değilsin."], None),
     "H03": ("hayri", 1.15, ["Fenerin sönerse...", "kulübe 40 adım.", "SAYARAK YÜRÜ."], [(1.55, None)]),
-    "C04": ("cemil", 1.0, [""], [(None, 5.0)]),
+    "C04a": ("cemil", 1.12, [""], None),
+    "C04b": ("cemil", 1.12, [""], None),
+    "C04c": ("cemil", 1.12, [""], None),
+    "C04d": ("cemil", 1.12, [""], None),
     "F01": ("fisilti", 1.0, ["...39...", "...40."], None),
     "C05": ("cemil", 1.08, ["Tamam...", "Bu...", "Bu... benim yazım."], [(None, 0.45), (4.12, None)]),
     "C06": ("cemil", 1.08, ["Kural 4.", "Kulübede...", "Kulübede... YALNIZ DEĞİLSİN."], None),
-    "H04": ("hayri", 1.12, ["İkinci gece...", "İkinci gece... yarın.", "İkinci gece... yarın. Saat ikide."], None),
 }
 KURAL = {
     "H01": (1, "Saat 3'te mezardan zil sesi gelirse,", "GİTME."),
@@ -161,9 +163,10 @@ def zaman():
     CEK.append((h + (e - h) * 0.6, "okuyan"))
     C["saat"] = (e + 0.05, 0.7); CEK.append((e + 0.05, "saat"))
     z = e + 0.75; C["zil"] = (z, 1.0); CEK.append((z, "zil"))
-    e = at("C02", z + 0.75)
+    e = at("C02", z + 0.45)
     CEK.append((C["C02"][0] - 0.1, "kapi"))
-    e = at("H02", e + 0.05); CEK.append((C["H02"][0] - 0.1, "yol"))
+    e = at("H02", e + 0.05); CEK.append((C["H02"][0] - 0.1, "pov"))
+    CEK.append((C["H02"][0] + C["H02"][1] * 0.5, "yol"))
     CEK.append((e + 0.0, "anne"))
     e = at("A01", e + 0.1)
     CEK.append((e - 0.05, "goz"))
@@ -171,21 +174,25 @@ def zaman():
     CEK.append((e + 0.1, "fener"))
     e = at("H03", e + 0.2)
     CEK.append((e + 0.05, "sayim"))
-    s4 = e + 0.2
-    at("C04", s4)
-    e = at("F01", s4 + 3.94)
-    C["slam"] = (e + 0.4, 0.0)
-    CEK.append((e + 0.15, "siyah"))
+    e = at("C04a", e + 0.2)
+    e = at("C04b", e + 0.05)
+    e = at("C04c", e + 0.05)
+    e = at("C04d", e + 0.1)
+    e = max(e, at("F01", C["C04d"][0]))
+    C["korku1"] = (e + 0.5, 0.85); CEK.append((e + 0.5, "korku1"))
+    e = e + 1.35
+    C["slam"] = (e + 0.25, 0.0)
+    CEK.append((e, "siyah"))
     CEK.append((C["slam"][0], "kulube"))
     e = at("C05", C["slam"][0] + 0.35)
     CEK.append((seg_bas_c(C, "C05", 1) - 0.08, "not"))
     CEK.append((e + 0.1, "son"))
     e = at("C06", e + 0.2)
     C["sondu"] = (e + 0.35, 0.0)
-    kart = e + 1.0
+    C["korku2"] = (e + 1.1, 0.8); CEK.append((e + 1.1, "korku2"))
+    kart = e + 1.95
     CEK.append((kart, "kart"))
-    e = at("H04", kart + 0.15)
-    return C, CEK, kart, e + 0.5
+    return C, CEK, kart, kart + 2.6
 
 
 def seg_bas_c(C, k, i):
@@ -193,7 +200,7 @@ def seg_bas_c(C, k, i):
     return C[k][0] + (bl[min(i, len(bl)) - 1][1] if i else 0)
 
 
-SAYIM_REL = [0.08, 1.38, 2.68, 3.98]   # C04 içinde 36,37,38,39 (ham zarf tepelerinden)
+SAYI = ["C04a", "C04b", "C04c", "C04d"]
 
 
 def agiz(t, k):
@@ -227,7 +234,7 @@ def aktif_cekim(t):
 
 def saat_metni(t):
     tablo = [(0, "02:47"), (C["H01"][0], "02:58"), (C["saat"][0] + 0.25, "03:00"), (C["H02"][0], "03:07"),
-             (C["A01"][0], "03:11"), (C["H03"][0], "03:16"), (C["C04"][0], "03:24"), (C["slam"][0], "03:31"),
+             (C["A01"][0], "03:11"), (C["H03"][0], "03:16"), (C["C04a"][0], "03:24"), (C["slam"][0], "03:31"),
              (C["C06"][0], "03:33")]
     m = tablo[0][1]
     for t0, s in tablo:
@@ -237,7 +244,7 @@ def saat_metni(t):
 
 
 def st_cemil(t, ifade="endise", **kw):
-    a = max(agiz(t, k) for k in ("C01", "C02", "C03", "C04", "C05", "C06"))
+    a = max(agiz(t, k) for k in ("C01", "C02", "C03", "C04a", "C04b", "C04c", "C04d", "C05", "C06"))
     nefes = 3 * math.sin(t * 5.5)
     ten = M.KARAKTER["cemil"]["ten"]
 
@@ -323,6 +330,7 @@ def set_yuz(c, t, u):
     M.ter(c, x - 170, y - 560, 1.6, ramp(u, 0, 1))
     O.karanlik(c, isiklar=[(x, y - 260, 620, 0.95), (250, 380, 300, 0.5)], taban=0.9)
     O.yuz_isik(c, x, y - 120, 560, 0.3)
+    O.nefes(c, x, y - 86 * s, t, s, 0.7)
 
 
 def kulube_ic(c, t, lamba=1.0):
@@ -495,6 +503,7 @@ def set_yol_isikli(c, t, u, durdu=False, hay=None):
     O.karanlik(c, isiklar=[(540, 980, 420, 0.8), (540, 330, 280, 0.55)], koniler=[(fx, fy, math.pi / 2.3, 0.32, 900, 0.95)], taban=0.88)
     O.koni_parla(c, fx, fy, math.pi / 2.3, 0.32, 900, 0.18)
     O.yuz_isik(c, 540, 1000, 260, 0.25)
+    O.nefes(c, 540, 1180 - 86 * 1.25, t, 1.25, 0.6, 1.2 if durdu else 1.6)
     if hay:
         O.hayalet(c, hx_, hy_, hs, ha * 0.7, t, hag)
 
@@ -524,6 +533,7 @@ def set_goz(c, t, u):
     M.ter(c, x + 230, y - 650, 1.8, 0.4 + 0.4 * math.sin(t * 2))
     O.karanlik(c, isiklar=[(x, y - 380, 650, 0.9)], taban=0.86)
     O.yuz_isik(c, x, y - 300, 500, 0.22)
+    O.nefes(c, x, y - 86 * s, t, s, 0.5, 1.1)
     # omzunun arkasından eğilen soluk yüz
     son = C["C03"][0] + C["C03"][1]
     a = ramp(t, C["C03"][0] + 0.2, C["C03"][0] + 1.2) * (0 if t > son - 0.15 else 1)
@@ -562,10 +572,9 @@ def set_fener(c, t, u):
 
 
 def sayi_metni(t):
-    s = C["C04"][0]
     beyaz = None
-    for j, r in enumerate(SAYIM_REL):
-        if t >= s + r:
+    for j, k in enumerate(SAYI):
+        if t >= C[k][0]:
             beyaz = 36 + j
     kirmizi = None
     if t >= C["F01"][0]:
@@ -586,20 +595,21 @@ def set_sayim(c, t, u):
     st = st_cemil(t, "panik", bak=(0, 0), eller={"sol": (-120, 380), "sag": (120, 380)})
     kisi(c, x, y - bob, s, "cemil", st, t)
     O.karanlik(c, isiklar=[(x, y - 260, 380, 0.45), (850, 330, 200, 0.5)], taban=0.95)
+    O.nefes(c, x, y - bob - 86 * s, t, s, 0.6)
     beyaz, kirmizi, k40 = sayi_metni(t)
     # arkasında beliren gözler
-    ga = ramp(t, C["C04"][0] + SAYIM_REL[2], C["C04"][0] + SAYIM_REL[2] + 0.4)
+    ga = ramp(t, C["C04c"][0], C["C04c"][0] + 0.4)
     yak = ramp(t, C["F01"][0], k40)
-    O.parlayan_goz(c, 230 + 110 * yak, 640 + 40 * yak, 0.8 + 0.5 * yak, ga, (1, 0.2, 0.15))
+    O.parlayan_goz(c, 200 + 90 * yak, 980 + 30 * yak, 0.8 + 0.5 * yak, ga, (1, 0.2, 0.15))
     c.select_font_face("DejaVu Sans", 0, 1)
     if beyaz is not None:
-        ts = C["C04"][0] + SAYIM_REL[beyaz - 36]
+        ts = C[SAYI[beyaz - 36]][0]
         sc = 1 + 0.4 * (1 - ease((t - ts) / 0.25))
         _buyuk(c, str(beyaz), 540, 560, 260 * sc, (1, 1, 1, 0.92))
     if kirmizi is not None:
         ts = C["F01"][0] if kirmizi == 39 else k40
         sc = 1 + 0.5 * (1 - ease((t - ts) / 0.25))
-        dx = 30 if kirmizi == 39 else 0
+        dx = 34 if kirmizi == 39 else 0
         _buyuk(c, str(kirmizi), 540 + dx + 6 * math.sin(t * 50), 560 + 25, (260 if kirmizi == 39 else 380) * sc, (0.9, 0.05, 0.05, 0.85))
 
 
@@ -738,7 +748,61 @@ def altyazilar(c, t, cek):
             M.altyazi(c, parca(min(t, C[k][0] + C[k][1] - 0.01), k), 1480, renk, italik=(k == "A01"), boyut=56)
 
 
-SET = {"tas": set_tas, "yuz": set_yuz, "defter": set_defter, "okuyan": set_okuyan, "saat": set_saat, "zil": set_zil,
+def set_pov(c, t, u):
+    """Mezar taşlarının arkasından izleyen göz: Cemil uzakta, önde bulanık taş kenarı."""
+    arka_mezarlik(c, t, 1100, (700, 380))
+    x, y, s = 640 + 30 * math.sin(u * 0.8), 1180, 0.75
+    bob = 6 * abs(math.sin(u * 7))
+    st = st_cemil(t, "endise", eller={"sol": (-120, 360), "sag": (40, 230)})
+    kisi(c, x, y - bob, s, "cemil", st, t)
+    hx_, hy_ = st["_el"]["sag"]
+    fx, fy = x + hx_ * s, y - bob + hy_ * s
+    O.fener(c, fx, fy, math.pi / 2.6, 0.6)
+    O.karanlik(c, isiklar=[(x, y - 120, 260, 0.75), (700, 380, 260, 0.5)], koniler=[(fx, fy, math.pi / 2.6, 0.3, 600, 0.9)], taban=0.9)
+    O.koni_parla(c, fx, fy, math.pi / 2.6, 0.3, 600, 0.15)
+    # ön plan: iki taşın arası (çok yakın, koyu)
+    for sx, ww in ((-1, 470), (1, 330)):
+        x0 = 0 if sx < 0 else W - ww
+        c.move_to(x0, H); c.line_to(x0, 500); c.curve_to(x0, 330, x0 + ww, 330, x0 + ww, 500); c.line_to(x0 + ww, H); c.close_path()
+        c.set_source_rgb(0.03, 0.035, 0.06); c.fill()
+
+
+def set_korku1(c, t, u):
+    """40: hayalet yüzü ekrana atlar."""
+    c.rectangle(-50, -50, W + 100, H + 100); c.set_source_rgb(0, 0, 0); c.fill()
+    p = ease(u / 0.18)
+    sc = 1.4 + 2.2 * p
+    j = np.random.default_rng(int(t * 60)).uniform(-18, 18, 2)
+    O.hayalet(c, 540 + j[0], 1150 + 330 * p + j[1], sc, 1.0, t, 1.0)
+    c.rectangle(-50, -50, W + 100, H + 100); c.set_source_rgba(0.6, 0, 0, 0.25 * (1 - u / 0.85)); c.fill()
+
+
+def set_korku2(c, t, u):
+    """Final: köşedeki Hayri karanlıktan kameraya atılır."""
+    c.rectangle(-50, -50, W + 100, H + 100); c.set_source_rgb(0, 0, 0); c.fill()
+    p = ease(u / 0.16)
+    sc = 1.2 + 2.6 * p
+    j = np.random.default_rng(int(t * 60) + 7).uniform(-16, 16, 2)
+    x, y = 540 + j[0], 1150 + 420 * p + j[1]
+    def agiz_kara(c):
+        elips(c, 0, -80, 60, 46); c.set_source_rgb(0.42, 0.46, 0.42); c.fill()
+        elips(c, 0, -60, 36, 62); c.set_source_rgb(0.02, 0.0, 0.02); c.fill()
+    if "hayri_olu" not in M.KARAKTER:
+        M.KARAKTER["hayri_olu"] = dict(M.KARAKTER["hayri"], ten="#8f9a8e", biyik=False)
+    hay = dict(ifade="kizgin", agiz=0.0, bak=(0, 0), eller={"sol": (-140, 380), "sag": (140, 380)}, on_ciz=agiz_kara)
+    kisi(c, x, y, sc, "hayri_olu", hay, t)
+    for sx in (-1, 1):
+        elips(c, x + sx * 42 * sc, y - 165 * sc, 30 * sc, 26 * sc); c.set_source_rgb(0, 0, 0); c.fill()
+        elips(c, x + sx * 42 * sc, y - 165 * sc, 7 * sc, 7 * sc); c.set_source_rgb(1, 0.95, 0.8); c.fill()
+        c.move_to(x + sx * 42 * sc - 5 * sc, y - 140 * sc); c.curve_to(x + sx * 40 * sc, y - 100 * sc, x + sx * 46 * sc, y - 70 * sc, x + sx * 41 * sc, y - 20 * sc)
+        c.set_source_rgba(0, 0, 0, 0.9); c.set_line_width(7 * sc); c.stroke()
+    g = cairo.RadialGradient(x, y - 160 * sc, 50, x, y - 160 * sc, 700)
+    g.add_color_stop_rgba(0, 0, 0, 0, 0); g.add_color_stop_rgba(1, 0, 0, 0, 0.9)
+    c.rectangle(-50, -50, W + 100, H + 100); c.set_source(g); c.fill()
+    c.rectangle(-50, -50, W + 100, H + 100); c.set_source_rgba(0.4, 0.3, 0.1, 0.18); c.fill()
+
+
+SET = {"pov": set_pov, "korku1": set_korku1, "korku2": set_korku2, "tas": set_tas, "yuz": set_yuz, "defter": set_defter, "okuyan": set_okuyan, "saat": set_saat, "zil": set_zil,
        "kapi": set_kapi, "yol": lambda c, t, u: set_yol_isikli(c, t, u), "anne": set_anne, "goz": set_goz,
        "fener": set_fener, "sayim": set_sayim, "kulube": set_kulube, "not": set_not, "son": set_son, "kart": set_kart}
 
@@ -748,12 +812,15 @@ def kare(t):
     t0, cek = aktif_cekim(t)
     u = t - t0
     dx, dy = 0.0, 0.0
-    for t_, g in ((0.0, 16), (C["saat"][0] + 0.25, 22), (C["slam"][0], 30), (C["F01"][0] + 1.6, 18)):
+    for t_, g in ((0.0, 16), (C["saat"][0] + 0.25, 22), (C["slam"][0], 30), (sayi_metni(C["F01"][0] + 5)[2], 18), (C["korku1"][0], 40), (C["korku2"][0], 40)):
         a, b = sars(t, t_, g, 0.4); dx += a; dy += b
     # el kamerası nefesi
     dx += 4 * math.sin(t * 1.3); dy += 3 * math.sin(t * 1.7 + 1)
+    if cek in ("yuz", "anne", "goz", "sayim", "kapi", "fener"):
+        r = np.random.default_rng(int(t * 30)).uniform(-3.5, 3.5, 2); dx += r[0]; dy += r[1]
+    egim = {"anne": -0.07, "goz": 0.06, "sayim": -0.05, "pov": 0.04, "son": 0.04}.get(cek, 0.0)
     c.save(); c.translate(dx, dy)
-    c.translate(540, 960); c.scale(1.03, 1.03); c.translate(-540, -960)
+    c.translate(540, 960); c.rotate(egim); c.scale(1.03 + abs(egim) * 0.9, 1.03 + abs(egim) * 0.9); c.translate(-540, -960)
     if cek == "siyah" or (cek == "son" and t >= C["sondu"][0]):
         c.rectangle(-50, -50, W + 100, H + 100); c.set_source_rgb(0, 0, 0); c.fill()
         if cek == "son":
@@ -767,7 +834,7 @@ def kare(t):
         O.gren(c, t, 0.05)
         hud_saat(c, t)
         for k in KURAL:
-            if cek != "defter":
+            if cek not in ("defter", "sayim"):
                 kural_karti(c, t, k)
         altyazilar(c, t, cek)
         if t < 2.7:
@@ -780,7 +847,32 @@ def kare(t):
     # ilk karelerde sert beyaz-kırmızı flaş (kanca)
     if t < 0.12:
         c.rectangle(0, 0, W, H); c.set_source_rgba(1, 1, 1, 0.55 * (1 - t / 0.12)); c.fill()
+    gl = 0.0
+    for t_, d, g in ((0.0, 0.3, 0.8), (C["saat"][0] + 0.25, 0.25, 1.0), (C["korku1"][0], 0.85, 1.0), (C["korku2"][0], 0.8, 1.0),
+                     (C["A01"][0], 0.15, 0.5), (C["sondu"][0] - 0.4, 0.4, 0.4)):
+        if t_ <= t < t_ + d:
+            gl = max(gl, g * (1 - (t - t_) / d * 0.6))
+    if cek == "anne":
+        sek = [C["A01"][0] + (b0 + b1) / 2 for b0, b1 in bosluklar().get("A01", [])]
+        if any(abs(t - q) < 0.08 for q in sek):
+            gl = max(gl, 0.6)
+    if gl > 0:
+        glitch(s, t, gl)
     return s
+
+
+def glitch(s, t, guc):
+    s.flush()
+    a = M.surf_np(s)
+    rng = np.random.default_rng(int(t * 30) + 3)
+    kop = a.copy()
+    # kırmızı kanal kayması
+    k = int(14 * guc)
+    a[:, k:, 2] = kop[:, :-k, 2] if k > 0 else a[:, :, 2]
+    for _ in range(int(7 * guc)):
+        y0 = int(rng.uniform(0, H - 80)); h = int(rng.uniform(10, 90)); dx = int(rng.uniform(-80, 80) * guc)
+        a[y0:y0 + h] = np.roll(kop[y0:y0 + h], dx, axis=1)
+    s.mark_dirty()
 
 
 def _filigran_alt(c):
@@ -872,7 +964,7 @@ def miks(yol):
     m = S.Miks(TOPLAM)
     # alt katman: rüzgâr + drone (kulübe içinde kısık)
     m.put(m.muz, drone(TOPLAM - 0.2, 55, 1.0), 0.0, 1.0)
-    m.put(m.muz, drone(C["kart"if False else "C04"][0] - C["H03"][0] + 6, 41.2, 1.1), C["H03"][0], 0.9)
+    m.put(m.muz, drone(C["C04a"][0] - C["H03"][0] + 6, 41.2, 1.1), C["H03"][0], 0.9)
     m.put(m.sfx, ruzgar(TOPLAM), 0.0, 0.8)
     # kanca
     m.put(m.sfx, vurgu(2.4), 0.0, 1.0)
@@ -898,22 +990,41 @@ def miks(yol):
     m.put(m.sfx, S.tik(0.05), t_son + 0.85, 1.5)
     m.put(m.sfx, vurgu(1.4, 0.5), t_son + 0.85, 0.6)
     # sayım: her sayıda adım, 38'den sonra ikinci adımlar (yankı gibi gecikmeli)
-    for j, r in enumerate(SAYIM_REL):
-        ta = C["C04"][0] + r
+    for j, k in enumerate(SAYI):
+        ta = C[k][0] - 0.12
         m.put(m.sfx, adim(1.0), ta, 0.8, -0.1)
         if j >= 2:
-            m.put(m.sfx, adim(1.0), ta + 0.22, 0.7, 0.5)
-    m.put(m.sfx, kalp(135, C["F01"][0] + C["F01"][1] - C["C04"][0] + 0.3), C["C04"][0], 1.0)
+            m.put(m.sfx, adim(1.0), ta + 0.22, 0.75, 0.5)
+    m.put(m.sfx, kalp(135, C["F01"][0] + C["F01"][1] - C["C04a"][0]), C["C04a"][0], 1.0)
     k40 = sayi_metni(C["F01"][0] + 5)[2]
-    m.put(m.sfx, vurgu(1.8, 1.0), k40, 1.0)
+    m.put(m.sfx, vurgu(1.2, 0.6), k40, 0.7)
+    sc = S.load(os.path.join(HERE, "voices", "SFX01.mp3"))
+    sc = sc / (np.abs(sc).max() + 1e-9)
+    m.put(m.sfx, sc[:int(1.6 * SR)], C["korku1"][0], 1.4)
+    m.put(m.sfx, vurgu(1.6, 1.2), C["korku1"][0], 1.0)
+    br = S.load(os.path.join(HERE, "voices", "SFX02.mp3"))
+    br = br / (np.abs(br).max() + 1e-9)
+    pv = [e for e in CEK if e[1] == "pov"][0][0]
+    seg = br[int(0.86 * SR):int(0.86 * SR + 2.6 * SR)]
+    seg = seg * np.minimum(np.arange(len(seg)) / (0.15 * SR), 1) * np.clip((len(seg) - np.arange(len(seg))) / (0.4 * SR), 0, 1)
+    m.put(m.sfx, seg, pv, 1.1)
     # kapı çarpması
     m.put(m.sfx, kapi_carp(), C["slam"][0], 1.0)
     m.put(m.sfx, vurgu(1.4, 0.5), seg_bas("C05", 1) - 0.1, 0.7)
     m.put(m.sfx, kalp(90, C["C06"][0] + C["C06"][1] - seg_bas("C05", 1)), seg_bas("C05", 1), 0.8)
     # lamba sönmesi + final
     m.put(m.sfx, vizilti(0.5), C["sondu"][0] - 0.5, 0.35)
-    m.put(m.sfx, vurgu(2.6, 1.2), C["sondu"][0], 1.0)
-    m.put(m.sfx, vurgu(2.2, 0.8), KART, 0.8)
+    m.put(m.sfx, S.tik(0.05), C["sondu"][0], 1.2)
+    ds = S.lp(np.interp(np.arange(0, len(sc), 0.8), np.arange(len(sc)), sc), 5000)
+    m.put(m.sfx, ds[:int(1.6 * SR)], C["korku2"][0], 1.4)
+    m.put(m.sfx, vurgu(2.0, 1.3), C["korku2"][0], 1.0)
+    m.put(m.sfx, vurgu(2.2, 0.6), KART, 0.6)
+    # korkudan önce tam sessizlik (müzik + efekt)
+    for a_, b_ in ((k40 + 0.75, C["korku1"][0]), (C["sondu"][0] + 0.15, C["korku2"][0])):
+        i, j = int(a_ * SR), int(b_ * SR)
+        f = np.ones(j - i); n = min(int(0.12 * SR), len(f))
+        f[:n] = np.linspace(1, 0, n); f[n:] = 0.0
+        m.muz[i:j] *= f[:, None] * 0.15; m.sfx[i:j] *= f[:, None]
     for k in LINES:
         m.ses(vox(k), C[k][0], 1.0 if k != "A01" else 0.85)
     m.yaz(yol)

@@ -176,27 +176,61 @@ def yuz_isik(c, x, y, r, a=0.35):
 
 
 def hayalet(c, x, y, s, a, t, agiz_acik=0.0):
-    """Başörtülü soluk kadın silueti; y: boyun."""
+    """Uzun siyah saçlı, çökük gözlü soluk kadın; y: boyun. Kesik kesik titrer."""
     if a <= 0.01:
         return
-    c.save(); c.translate(x + 3 * math.sin(t * 31) * (a < 0.95), y); c.scale(s, s)
+    r = np.random.default_rng(int(t * 30) + 11)
+    tw = r.uniform(-1, 1, 3) * (1.0 if r.random() < 0.35 else 0.25)
+    c.save(); c.translate(x + 6 * tw[0] * s, y + 4 * tw[1] * s); c.rotate(0.06 * tw[2]); c.scale(s, s)
     c.push_group()
-    # elbise
-    c.move_to(-95, 20); c.curve_to(-120, 200, -150, 480, -170, 700); c.line_to(170, 700)
-    c.curve_to(150, 480, 120, 200, 95, 20); c.close_path()
-    g = cairo.LinearGradient(0, 0, 0, 700); g.add_color_stop_rgba(0, 0.78, 0.82, 0.9, 1); g.add_color_stop_rgba(1, 0.78, 0.82, 0.9, 0)
+    # beyaz kefen/elbise
+    c.move_to(-90, 10); c.curve_to(-120, 200, -150, 480, -175, 720); c.line_to(175, 720)
+    c.curve_to(150, 480, 120, 200, 90, 10); c.close_path()
+    g = cairo.LinearGradient(0, 0, 0, 720); g.add_color_stop_rgba(0, 0.8, 0.83, 0.86, 1); g.add_color_stop_rgba(1, 0.8, 0.83, 0.86, 0)
     c.set_source(g); c.fill()
-    # başörtüsü
-    c.move_to(-130, -150); c.curve_to(-140, -330, 140, -330, 130, -150); c.curve_to(135, -40, 110, 40, 0, 60)
-    c.curve_to(-110, 40, -135, -40, -130, -150); c.close_path(); c.set_source_rgb(0.86, 0.88, 0.94); c.fill()
-    # yüz
-    elips(c, 0, -150, 88, 108); c.set_source_rgb(0.62, 0.66, 0.74); c.fill()
+    # saçın arka kütlesi
+    c.move_to(-120, -170); c.curve_to(-140, -330, 140, -330, 120, -170); c.curve_to(150, 60, 160, 260, 130, 420)
+    c.line_to(-130, 420); c.curve_to(-160, 260, -150, 60, -120, -170); c.close_path(); c.set_source_rgb(0.02, 0.02, 0.03); c.fill()
+    # uzun dar yüz
+    c.move_to(0, -290); c.curve_to(95, -290, 92, -120, 60, -30); c.curve_to(35, 30, -35, 30, -60, -30)
+    c.curve_to(-92, -120, -95, -290, 0, -290); c.close_path()
+    gy = cairo.LinearGradient(0, -290, 0, 30); gy.add_color_stop_rgb(0, 0.66, 0.7, 0.68); gy.add_color_stop_rgb(1, 0.45, 0.5, 0.5)
+    c.set_source(gy); c.fill()
+    # çökük gözler + akıntı
     for sx in (-1, 1):
-        elips(c, sx * 34, -170, 20, 26); c.set_source_rgb(0.02, 0.02, 0.05); c.fill()
-        elips(c, sx * 34, -165, 4, 4); c.set_source_rgba(1, 1, 1, 0.8); c.fill()
-    elips(c, 0, -85, 14, 8 + 26 * agiz_acik); c.set_source_rgb(0.03, 0.02, 0.05); c.fill()
+        elips(c, sx * 34, -175, 24, 30); c.set_source_rgb(0.0, 0.0, 0.0); c.fill()
+        c.move_to(sx * 34 - 6, -150); c.curve_to(sx * 34 - 8, -110, sx * 34 + 2, -90, sx * 34 - 3, -40)
+        c.set_source_rgba(0, 0, 0, 0.85); c.set_line_width(6); c.stroke()
+        elips(c, sx * 34 + 3, -178, 3.5, 3.5); c.set_source_rgba(1, 1, 1, 0.9); c.fill()
+    # gerilmiş ağız
+    elips(c, 0, -60, 16 + 8 * agiz_acik, 10 + 46 * agiz_acik); c.set_source_rgb(0.02, 0.0, 0.02); c.fill()
+    # yüzün kenarlarına düşen saç (yüzün yarısını örter)
+    for sx in (-1, 1):
+        c.move_to(sx * 20, -292); c.curve_to(sx * 70, -300, sx * 100, -250, sx * 96, -170)
+        c.curve_to(sx * 100, -60, sx * 110, 80, sx * 120, 260); c.line_to(sx * 70, 260)
+        c.curve_to(sx * 62, 60, sx * 58, -80, sx * 50, -190); c.curve_to(sx * 42, -250, sx * 30, -270, sx * 20, -292)
+        c.close_path(); c.set_source_rgb(0.02, 0.02, 0.03); c.fill()
+    for k in (-1, 1):
+        c.move_to(k * 8, -285); c.curve_to(k * 14, -200, k * 4, -150, k * 12 + 3 * math.sin(t * 4), -95)
+        c.set_source_rgba(0.02, 0.02, 0.03, 0.9); c.set_line_width(4); c.stroke()
     c.pop_group_to_source(); c.paint_with_alpha(a)
     c.restore()
+
+
+def nefes(c, x, y, t, s=1.0, a=0.5, per=1.6):
+    """Soğukta ağızdan çıkan buhar bulutu."""
+    u = (t % per) / per
+    if u > 0.75:
+        return
+    for k in range(3):
+        v = max(0.0, u - k * 0.08)
+        if v <= 0:
+            continue
+        r = (18 + 70 * v) * s
+        al = a * (1 - v / 0.75) * 0.55
+        g = cairo.RadialGradient(x + 30 * v * s, y - 70 * v * s, 0, x + 30 * v * s, y - 70 * v * s, r)
+        g.add_color_stop_rgba(0, 0.9, 0.93, 1, al); g.add_color_stop_rgba(1, 0.9, 0.93, 1, 0)
+        c.arc(x + 30 * v * s, y - 70 * v * s, r, 0, 2 * math.pi); c.set_source(g); c.fill()
 
 
 def parlayan_goz(c, x, y, s, a=1.0, renk=(1, 0.95, 0.75)):
