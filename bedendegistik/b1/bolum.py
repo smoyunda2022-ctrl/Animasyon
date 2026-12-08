@@ -23,7 +23,7 @@ import sesmotor as S
 _spec = importlib.util.spec_from_file_location("salon", os.path.join(TD, "b1", "bolum.py"))
 SB = importlib.util.module_from_spec(_spec); _spec.loader.exec_module(SB)
 
-TEMPO = 1.08
+TEMPO = 1.12
 VP = os.path.join(HERE, "voices_p")
 # anahtar: (ruh, beden, altyazı parçaları)
 LINES = {
@@ -91,10 +91,10 @@ def zarf(k):
 
 # ================================================================ zaman çizelgesi
 # (anahtar, çekim, önceki boşluk, sahte süre)  – sahte süre: sessiz görsel vuruş
-AKIS = [("Z01", "ayna", 0.0), ("N01", "yatak_z", 0.12), ("E01", "yatak_e", 0.08), ("Z02", "salon", 0.35),
-        ("R01", "riza_salon", 0.08), ("VS", "vs", 0.75), ("R02", "r_masa", 0.35), ("Z04", "n_masa", 0.45),
-        ("N03", "z_masa", 0.25), ("R03", "r_masa", 0.55), ("M", "mutfak", 0.1), ("E02", "mutfak_y", 0.0),
-        ("R04", "r_masa", 0.12), ("F", "cokus", 0.6)]
+AKIS = [("Z01", "ayna", 0.0), ("N01", "yatak_z", 0.12), ("E01", "yatak_e", 0.08), ("Z02", "salon", 0.25),
+        ("R01", "riza_salon", 0.08), ("VS", "vs", 0.45), ("R02", "r_masa", 0.25), ("Z04", "n_masa", 0.35),
+        ("N03", "z_masa", 0.25), ("R03", "r_masa", 0.4), ("M", "mutfak", 0.1), ("E02", "mutfak_y", 0.0),
+        ("R04", "r_masa", 0.12), ("F", "cokus", 0.4)]
 
 
 def zaman():
@@ -114,9 +114,9 @@ def zaman():
         t = bas + d
     if N04_VAR:
         bas = t + 0.15; C["N04"] = (bas, dur("N04")); CEK.append((bas - 0.05, "cokus", "N04")); t = bas + dur("N04")
-    CEK.append((t + 0.15, "keyif", None)); C["keyif"] = (t + 0.15, 1.5); t += 1.65
+    CEK.append((t + 0.12, "keyif", None)); C["keyif"] = (t + 0.12, 1.35); t += 1.47
     CEK.append((t, "kart", None))
-    return C, CEK, t, t + 2.4
+    return C, CEK, t, t + 2.6
 
 
 def agiz(t, k):
@@ -474,6 +474,8 @@ def kare(t):
         else:
             M.kamera(c, 600, 1110 - 160 + 175, punch(t, t0, 1.75))
         x = set_mutfak(c, t, cek, k)
+        if k == "N04":
+            tag = (600, 760, "nermin", ramp(t, C["N04"][0] - 0.1, C["N04"][0] + 0.15), 1.0, False)
         if cek == "mutfak_y":
             M.isaret(c, x + 150, 770, 0.8 * ease(ramp(t, t0, t0 + 0.2)), "?")
     elif cek == "keyif":
@@ -487,6 +489,10 @@ def kare(t):
         etiket(c, tag[0], tag[1], tag[2], ramp(t, 0.15, 0.35), tag[4])
     if cek == "mutfak":
         hiz_cizgileri(c, 0.7)
+    if t < 0.3:      # kanca: beden değişimi "büyü" flaşı
+        f = 1 - t / 0.3
+        c.rectangle(0, 0, W, H); c.set_source_rgba(1, 1, 1, 0.85 * f); c.fill()
+        hiz_cizgileri(c, f)
     # altyazı
     for kk in konusan(t):
         if kk == "N02":
@@ -527,15 +533,15 @@ def son_kart(c, t, t0):
         c.set_source_rgba(*hx("#ffe066")); c.set_line_width(34); c.stroke(); c.restore()
     c.restore()
     sc = 0.6 + 0.4 * ease(u / 0.3)
-    c.save(); c.translate(540, 500); c.scale(sc, sc)
+    c.save(); c.translate(540, 480); c.scale(sc, sc)
     c.select_font_face("DejaVu Sans", 0, 1); c.set_font_size(92)
-    for s_, col, y in (("BÖLÜM 2", "#ffffff", -40), ("KAYNANA GELİN OLDU", "#ffe066", 70)):
+    for s_, col, y in (("BÖLÜM 2", "#ffffff", -110), ("GELİN, KAYNANANIN", "#ffe066", 0), ("SIRRINI BULDU!", "#ffe066", 105)):
         c.save(); e = c.text_extents(s_); k_ = min(1, 960 / e.x_advance); c.scale(k_, k_)
         c.move_to(-e.x_advance / 2, y / k_); c.text_path(s_)
         c.set_source_rgb(0.12, 0.04, 0.12); c.set_line_width(14); c.set_line_join(1); c.stroke_preserve()
         c.set_source_rgba(*hx(col)); c.fill(); c.restore()
     c.restore()
-    M.altyazi(c, "Takip et, kaçırma!", 1300, "#ffffff", a=ramp(u, 0.4, 0.7), boyut=50)
+    M.altyazi(c, "Takip et, kaçırma!", 1320, "#ffffff", a=ramp(u, 0.4, 0.7), boyut=50)
     M.filigran(c, "@bedendegistik")
 
 
@@ -627,6 +633,9 @@ def miks(yol):
     m.put(m.sfx, S.ding(2637, 1.0) * 0.8 + 0 * 0, 0.0, 0.5)
     m.put(m.sfx, S.parilti_ses(0.6), 0.0, 0.3)
     m.put(m.sfx, S.kick(0.4), 0.0, 0.7)
+    n = int(0.45 * S.SR); tt = np.arange(n) / S.SR       # "vııın-zap" büyü sesi
+    zap = np.sin(2 * np.pi * np.cumsum(300 + 2600 * (tt / 0.45) ** 2) / S.SR) * np.exp(-tt / 0.25) * 0.4
+    m.put(m.sfx, zap + S.hp(rng.standard_normal(n), 4000) * np.exp(-tt / 0.08) * 0.3, 0.0, 0.6)
     m.put(m.sfx, S.whoosh(0.25), C["N01"][0] - 0.15, 0.3)
     m.put(m.sfx, S.kick(0.35), C["N01"][0], 0.55)
     # müzik: sitcom altlığı E01'den R02'ye
