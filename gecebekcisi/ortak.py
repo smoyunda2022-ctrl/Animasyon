@@ -15,7 +15,7 @@ from motor import W, H, hx, dol, kont, elips, yuv, koyu, ease, ramp, kisi  # noq
 FILIGRAN = "@gecebekcisimezarda"
 
 M.KARAKTER["cemil"] = dict(ten="#e6b993", sac="#1c1410", sacstil="emre", ust="#4a5a3c", ust_tip="kapsonlu",
-                           goz="#3e2a1a", kadin=False, bere="#7a2630")
+                           goz="#3e2a1a", kadin=False, bere="#7a2630", yanak=0.0)
 M.KARAKTER["hayri"] = dict(ten="#c9a88a", sac="#bdb6ab", sacstil="riza", ust="#3b3530", ust_tip="hirka",
                            goz="#2a2018", kadin=False, biyik=True, bere="#2e2a26")
 

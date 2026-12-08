@@ -227,7 +227,7 @@ def _yuz(c, K, st, t):
     elips(c, 0, -160, 115, 122); dol(c, K["ten"])
     # yanaklar
     for sx in (-1, 1):
-        elips(c, sx * 68, -112, 22, 13); c.set_source_rgba(0.95, 0.45, 0.45, 0.35 if K["kadin"] else 0.22); c.fill()
+        elips(c, sx * 68, -112, 22, 13); c.set_source_rgba(0.95, 0.45, 0.45, K.get("yanak", 0.35 if K["kadin"] else 0.22)); c.fill()
     # gözler
     ey = -165
     yari = ifade == "bos"

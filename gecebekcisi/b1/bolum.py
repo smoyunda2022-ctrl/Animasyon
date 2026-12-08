@@ -189,8 +189,10 @@ def zaman():
     CEK.append((e + 0.1, "son"))
     e = at("C06", e + 0.2)
     C["sondu"] = (e + 0.35, 0.0)
-    C["korku2"] = (e + 1.1, 0.8); CEK.append((e + 1.1, "korku2"))
-    kart = e + 1.95
+    C["arkana"] = (e + 1.05, 1.25); CEK.append((e + 1.05, "arkana"))
+    C["korku2"] = (e + 2.3, 0.8); CEK.append((e + 2.3, "korku2"))
+    C["tas2"] = (e + 3.1, 2.0); CEK.append((e + 3.1, "tas2"))
+    kart = e + 5.1
     CEK.append((kart, "kart"))
     return C, CEK, kart, kart + 2.6
 
@@ -249,6 +251,10 @@ def st_cemil(t, ifade="endise", **kw):
     ten = M.KARAKTER["cemil"]["ten"]
 
     def agiz_ciz(c, a=a):
+        # göz altı morluk / uykusuzluk
+        for sx in (-1, 1):
+            c.move_to(sx * 42 - 26, -146); c.curve_to(sx * 42 - 12, -128, sx * 42 + 12, -128, sx * 42 + 26, -146)
+            c.set_source_rgba(0.3, 0.2, 0.35, 0.55); c.set_line_width(7); c.stroke()
         if a < 0.08:
             return
         elips(c, 0, -86, 34, 20); c.set_source_rgba(*hx(ten)); c.fill()
@@ -282,7 +288,7 @@ def arka_mezarlik(c, t, ufuk=1250, ay_xy=(820, 420), yogun=1.0, kay=0.0):
     O.sis(c, ufuk + 40, t, 0.4, 170)
 
 
-def set_tas(c, t, u):
+def set_tas(c, t, u, son=False):
     arka_mezarlik(c, t, 1050, (860, 330))
     z = 1.0 + 0.10 * ease(u / 1.6)
     c.save(); c.translate(540, 1250); c.scale(z, z); c.translate(-540, -1250)
@@ -298,6 +304,14 @@ def set_tas(c, t, u):
         c.move_to(-e.x_advance / 2 + 2, yy + 2); c.set_source_rgba(1, 1, 1, 0.22); c.show_text(s_)
         c.move_to(-e.x_advance / 2, yy); c.set_source_rgba(0.06, 0.06, 0.1, 0.95); c.show_text(s_)
     c.move_to(-120, -150); c.line_to(120, -150); c.set_source_rgba(0.06, 0.06, 0.1, 0.8); c.set_line_width(4); c.stroke()
+    if son:
+        # yeni kazınmış ölüm saati, taze kırmızı
+        a = ramp(u, 0.25, 0.6)
+        c.set_font_size(96); s_ = "03:33"; e = c.text_extents(s_)
+        c.move_to(-e.x_advance / 2, -40); c.set_source_rgba(0.85, 0.04, 0.03, a); c.show_text(s_)
+        for k, dx in enumerate((-70, 10, 85)):
+            ln = 30 + 70 * ramp(u, 0.5 + k * 0.1, 1.6)
+            c.move_to(dx, -45); c.line_to(dx + 2, -45 + ln); c.set_source_rgba(0.5, 0.02, 0.02, a * 0.9); c.set_line_width(6); c.stroke()
     c.restore()
     O.toprak_yigini(c, 540, 1680, 900, 230)
     # solmuş karanfil
@@ -306,8 +320,8 @@ def set_tas(c, t, u):
         elips(c, 540 + dx + 32, 1494, 16, 12); dol(c, "#5a1820", 3)
     c.restore()
     # fener ışığı: soldan isme kayar
-    p = ease(u / 0.55)
-    lx, ly = 180 + (540 - 180) * p, 1250 + (1090 - 1250) * p
+    p = 1.0 if son else ease(u / 0.55)
+    lx, ly = 180 + (540 - 180) * p, 1250 + (1090 - 1250) * p + (60 if son else 0)
     lx += 10 * math.sin(t * 7)
     O.karanlik(c, isiklar=[(lx, ly, 470, 0.97)], taban=0.9)
     O.isik_parla(c, lx, ly, 380, (1, 0.9, 0.62), 0.22)
@@ -802,7 +816,17 @@ def set_korku2(c, t, u):
     c.rectangle(-50, -50, W + 100, H + 100); c.set_source_rgba(0.4, 0.3, 0.1, 0.18); c.fill()
 
 
-SET = {"pov": set_pov, "korku1": set_korku1, "korku2": set_korku2, "tas": set_tas, "yuz": set_yuz, "defter": set_defter, "okuyan": set_okuyan, "saat": set_saat, "zil": set_zil,
+def set_arkana(c, t, u):
+    c.rectangle(-50, -50, W + 100, H + 100); c.set_source_rgb(0, 0, 0); c.fill()
+    a = ramp(u, 0.0, 0.15) * (0.25 if (math.sin(t * 41) > 0.93) else 1.0)
+    c.save(); c.select_font_face("DejaVu Sans", 0, 1)
+    for s_, fs, y, col in (("ARKANA", 150, 900, (1, 1, 1)), ("BAKMA.", 150, 1070, (0.85, 0.05, 0.05))):
+        c.set_font_size(fs); e = c.text_extents(s_)
+        c.move_to(540 - e.x_advance / 2, y); c.set_source_rgba(*col, a); c.show_text(s_)
+    c.restore()
+
+
+SET = {"arkana": set_arkana, "tas2": lambda c, t, u: set_tas(c, t, u, True), "pov": set_pov, "korku1": set_korku1, "korku2": set_korku2, "tas": set_tas, "yuz": set_yuz, "defter": set_defter, "okuyan": set_okuyan, "saat": set_saat, "zil": set_zil,
        "kapi": set_kapi, "yol": lambda c, t, u: set_yol_isikli(c, t, u), "anne": set_anne, "goz": set_goz,
        "fener": set_fener, "sayim": set_sayim, "kulube": set_kulube, "not": set_not, "son": set_son, "kart": set_kart}
 
@@ -829,6 +853,8 @@ def kare(t):
     else:
         SET[cek](c, t, u)
     c.restore()
+    if cek not in ("kart", "arkana", "korku1", "korku2", "siyah", "saat"):
+        renk_ayar(s, 0.28 if cek in ("defter", "okuyan", "kulube", "not", "son") else 0.5)
     if cek != "kart":
         O.vinyet(c, 0.75)
         O.gren(c, t, 0.05)
@@ -837,9 +863,9 @@ def kare(t):
             if cek not in ("defter", "sayim"):
                 kural_karti(c, t, k)
         altyazilar(c, t, cek)
-        if t < 2.7:
-            a = 1 - ramp(t, 2.4, 2.7)
-            M.altyazi(c, "MEZAR TAŞINDA KENDİ ADIMI BULDUM", 1660, "#ffd23f", a=a, boyut=50)
+        if t < 3.2:
+            a = 1 - ramp(t, 2.9, 3.2)
+            M.altyazi(c, "BU VİDEOYU GECE İZLİYORSAN, KURALLAR SENİN İÇİN DE GEÇERLİ.", 1650, "#ffd23f", a=a, boyut=50)
     else:
         if aktif(t, "H04"):
             pass
@@ -859,6 +885,18 @@ def kare(t):
     if gl > 0:
         glitch(s, t, gl)
     return s
+
+
+def renk_ayar(s, k):
+    """Soğuk, soluk korku renk derecelendirmesi: doygunluğu düşür, mavi-yeşil gölge."""
+    s.flush()
+    a = M.surf_np(s)
+    f = a[:, :, :3].astype(np.float32)
+    lum = f[:, :, 0] * 0.114 + f[:, :, 1] * 0.587 + f[:, :, 2] * 0.299
+    f = f * (1 - k) + lum[:, :, None] * k
+    f[:, :, 0] *= 1.04; f[:, :, 1] *= 1.0; f[:, :, 2] *= 0.94
+    a[:, :, :3] = np.clip(f, 0, 255).astype(np.uint8)
+    s.mark_dirty()
 
 
 def glitch(s, t, guc):
@@ -1025,6 +1063,11 @@ def miks(yol):
         f = np.ones(j - i); n = min(int(0.12 * SR), len(f))
         f[:n] = np.linspace(1, 0, n); f[n:] = 0.0
         m.muz[i:j] *= f[:, None] * 0.15; m.sfx[i:j] *= f[:, None]
+    yakin = br[int(3.5 * SR):int(3.5 * SR + 1.3 * SR)]
+    yakin = yakin * np.minimum(np.arange(len(yakin)) / (0.1 * SR), 1)
+    m.put(m.sfx, yakin, C["arkana"][0], 1.4)
+    m.put(m.sfx, S.ding(2350, 2.0) * 0.9, C["tas2"][0] + 0.3, 0.8, 0.3)
+    m.put(m.muz, drone(2.6, 55, 1.0), C["tas2"][0], 1.0)
     for k in LINES:
         m.ses(vox(k), C[k][0], 1.0 if k != "A01" else 0.85)
     m.yaz(yol)
