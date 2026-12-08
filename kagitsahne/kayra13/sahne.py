@@ -1129,7 +1129,7 @@ dizi.AYAR.update(bolum=BOLUM, hiz=1.1, seviye=3, can=(34, 60), sayac_ad="KALAN",
                                        (Y02_T, C["Y02"][0] + C["Y02"][1] + 0.1, "serbest"),
                                        (CEK - 0.3, CEK + 0.7, "serbest"),
                                        (DEVREDILDI - 0.3, DEVREDILDI + 1.0, "serbest"),
-                                       (C["K06"][0] - 0.2, C["K06"][0] + C["K06"][1] + 0.1, "serbest")],
+                                       (C["K06"][0] - 0.2, SON + 1.0, "serbest")],
                               fragman_yazi=("", "")))
 
 

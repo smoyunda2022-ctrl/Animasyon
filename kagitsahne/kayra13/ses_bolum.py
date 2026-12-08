@@ -231,3 +231,4 @@ put(music, impact(2.0, 50), S.END + 0.4, 0.3)
 put(music, impact(2.4, 45), S.END + 1.8, 0.35)
 
 ses.miksle(os.path.join("render", "audio.wav"))
+duck, GAIN = ses.duck, ses.GAIN
