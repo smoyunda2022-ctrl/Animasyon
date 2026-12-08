@@ -37,7 +37,10 @@ LINES = {
     "N03": ("nermin", "Beğenmedin mi yoksa, damadım?", None),
     "E03": ("emre", "Yok yok! Çok güzel olmuş!", None),
     "T05": ("tv", "Damat da yalan söyledi.", ["DAMAT DA", "YALAN SÖYLEDİ."]),
+    "T06": ("tv", "Gelecek bölüm... damadın annesi yemeğe geliyor.", ["Gelecek bölüm...", "Damadın annesi yemeğe geliyor."]),
+    "T07": ("tv", "Herkes yalan söyleyecek.", None),
 }
+KART_SES = ["T06", "T07"]
 SIRA = ["T01", "N01", "T02", "E01", "R01", "N02", "T03", "E02", "Z01", "T04", "C01", "N03", "E03", "T05"]
 VP = os.path.join(HERE, "voices_p")
 
@@ -60,7 +63,7 @@ def _konusma_araligi(x, sr):
 def ses_hazirla():
     os.makedirs(VP, exist_ok=True)
     bilgi = {}
-    for k in SIRA:
+    for k in SIRA + KART_SES:
         src = os.path.join(HERE, "voices", k + ".mp3")
         x = S.load(src)
         a, b, bos = _konusma_araligi(x, S.SR)
@@ -127,7 +130,9 @@ def zaman():
     CEK.append((tepki, "tepki", None))
     son = tepki + 1.0
     CEK.append((son, "kart", None))
-    return C, CEK, tepki, son, son + 3.0
+    C["T06"] = (son + 0.5, dur("T06"))
+    C["T07"] = (sum(C["T06"]) + 0.4, dur("T07"))
+    return C, CEK, tepki, son, sum(C["T07"]) + 1.4
 
 
 CEKIM = {"T01": "tv", "N01": "genis", "T02": "tv", "E01": "emre", "R01": "riza", "N02": "ikili", "T03": "tv",
@@ -620,27 +625,23 @@ def son_kart(c, t, t0):
     c.rectangle(-18, -175, 36, 245); c.set_source_rgba(*hx("#e04b6a")); c.fill()
     c.select_font_face("DejaVu Sans", 1, 1); c.set_font_size(34); c.move_to(-160, 40); c.set_source_rgba(*hx("#a0305a"))
     c.show_text("PASTANE")
-    # etiket
-    yuv(c, 40, -100, 140, 110, 10); dol(c, "#ffffff", 4)
-    c.select_font_face("DejaVu Sans", 0, 1); c.set_font_size(26); c.set_source_rgb(0.15, 0.1, 0.1)
-    for j, s_ in enumerate(("2 KUTU", "SİPARİŞ", "EDİLDİ")):
-        e = c.text_extents(s_); c.move_to(110 - e.x_advance / 2, -66 + j * 32); c.show_text(s_)
     c.restore()
     c.move_to(-220, -60); c.line_to(220, -60); kont(c, 14, (0.35, 0.38, 0.42))
     c.restore()
     for j in range(7):
         a = (u * 1.3 + j * 0.37) % 1
         M.parilti(c, 140 + j * 130, 520 + 160 * math.sin(j * 2.1), 0.8 + 0.4 * math.sin(u * 5 + j), 0.5 + 0.5 * math.sin(u * 6 + j))
-    a = ramp(u, 0.3, 0.6)
-    M.altyazi(c, "Bu kutu çöpte. Peki İKİNCİSİ nerede?", 1420, "#ffe066", italik=True, a=a, boyut=46)
-    b = ramp(u, 0.9, 1.2)
+    for k in KART_SES:
+        if C[k][0] - 0.05 <= t < C[k][0] + C[k][1] + 0.15:
+            M.altyazi(c, parca_metin(t, k), 1420, "#ffe066", italik=True, boyut=48)
+    b = ramp(u, 0.2, 0.5)
     c.save(); c.select_font_face("DejaVu Sans", 0, 1); c.set_font_size(78)
-    for j, (s_, col, y) in enumerate((("BÖLÜM 2", "#ffffff", 360), ("İKİNCİ KUTU", "#ffd23f", 460))):
+    for j, (s_, col, y) in enumerate((("BÖLÜM 2", "#ffffff", 360), ("DÜNÜR YEMEĞİ", "#ffd23f", 460))):
         e = c.text_extents(s_); c.move_to(540 - e.x_advance / 2, y); c.text_path(s_)
         c.set_source_rgba(0.15, 0.05, 0.2, b); c.set_line_width(12); c.set_line_join(1); c.stroke_preserve()
         c.set_source_rgba(*hx(col, b)); c.fill()
     c.restore()
-    M.altyazi(c, "Takip et, kaçırma!", 1560, "#bfe6ff", a=ramp(u, 1.5, 1.8), boyut=40)
+    M.altyazi(c, "Takip et, kaçırma!", 1560, "#bfe6ff", a=ramp(t, sum(C["T07"]), sum(C["T07"]) + 0.3), boyut=40)
     M.filigran(c)
 
 
@@ -679,8 +680,9 @@ def miks(yol):
     m.put(m.sfx, S.dum_dum(), TEPKI, 0.6)
     # kart
     m.put(m.sfx, S.parilti_ses(0.8), CEK[-1][0] + 0.1, 0.3)
-    S.komik_muzik(m, CEK[-1][0] + 0.3, TOPLAM - 0.2, 118, 0.16)
-    for k in SIRA:
+    S.komik_muzik(m, CEK[-1][0] + 0.3, TOPLAM - 0.2, 118, 0.12)
+    m.put(m.sfx, S.ding(880, 1.5), sum(C["T07"]) + 0.05, 0.35)
+    for k in SIRA + KART_SES:
         m.ses(vox(k), C[k][0], 1.0 if not k.startswith("T") else 1.4)
     m.yaz(yol)
 
