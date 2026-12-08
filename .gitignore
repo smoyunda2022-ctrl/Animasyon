@@ -1,3 +1,8 @@
 kagitsahne/kayra3/render/
 kagitsahne/kayra3/*.mp4
 kagitsahne/kayra2/out/
+__pycache__/
+tupludamat/*/kontrol/
+tupludamat/*/voices_p/
+tupludamat/*/render/_*
+tupludamat/*/render/audio.wav
