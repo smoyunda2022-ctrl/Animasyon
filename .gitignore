@@ -8,3 +8,7 @@ tupludamat/*/render/_*
 tupludamat/*/render/audio*.wav
 tupludamat/*/voices_k/
 tupludamat/*.zip
+bedendegistik/*/kontrol/
+bedendegistik/*/voices_p/
+bedendegistik/*/render/_*
+bedendegistik/*/render/audio*.wav
