@@ -66,6 +66,8 @@ KARAKTER = {
     "ece": dict(ten="#f3c8a5", sac="#b5753c", sacstil="ece", ust="#5cb67a", ust_tip="kapsonlu", goz="#4a7aa0", kadin=True),
     "riza": dict(ten="#e2ad88", sac="#c9c4bd", sacstil="riza", ust="#8a6a4a", ust_tip="hirka", goz="#4a3a2a", kadin=False,
                  biyik=True, gozluk=True),
+    "gulten": dict(ten="#efbf98", sac="#d9a650", sacstil="gulten", ust="#2f8f8a", ust_tip="elbise", goz="#4a6a8a", kadin=True,
+                   far="#e58fb0"),
     "spiker": dict(ten="#cfd8cf", sac="#3a4a3e", sacstil="emre", ust="#3a4a40", ust_tip="takim", goz="#203020", kadin=False,
                    biyik=True),
 }
@@ -155,6 +157,11 @@ def _sac_arka(c, K, t):
         c.move_to(90, -230); c.curve_to(190 + sw, -220, 200 + sw, -60, 150 + sw, 20); c.curve_to(150, -60, 130, -160, 70, -200)
         c.close_path(); dol(c, col)
         elips(c, 100, -218, 20, 14); dol(c, "#e95f8f", 3)
+    elif s == "gulten":
+        elips(c, 0, -322, 56, 46); dol(c, col)
+        c.move_to(-60, -330); c.curve_to(-30, -350, 30, -350, 60, -330); c.set_source_rgba(*koyu(col, 0.75)); c.set_line_width(3); c.stroke()
+        c.move_to(-122, -180); c.curve_to(-165, -110, -160, -40, -128, -30); c.line_to(128, -30)
+        c.curve_to(160, -40, 165, -110, 122, -180); c.close_path(); dol(c, col)
     elif s == "nermin":
         for (x, y, r) in ((-118, -150, 36), (118, -150, 36), (-112, -105, 30), (112, -105, 30)):
             elips(c, x, y, r, r); dol(c, col)
@@ -178,6 +185,10 @@ def _sac_on(c, K, t):
         c.set_source_rgba(*hx(col)); c.fill()
         for k in range(6):
             c.arc(-80 + k * 32, -262, 12, math.pi * 0.2, math.pi * 0.9); c.set_source_rgba(*koyu(col, 0.7)); c.set_line_width(3); c.stroke()
+    elif s == "gulten":
+        c.move_to(-126, -70); c.curve_to(-150, -330, 150, -330, 126, -70); c.curve_to(112, -140, 90, -200, 40, -222)
+        c.curve_to(-20, -205, -90, -185, -126, -70); c.close_path(); dol(c, col)
+        c.move_to(40, -222); c.curve_to(10, -260, -40, -282, -80, -270); c.set_source_rgba(*koyu(col, 0.75)); c.set_line_width(3); c.stroke()
     elif s == "zeynep":
         c.move_to(-122, -60); c.curve_to(-145, -345, 145, -345, 122, -60); c.curve_to(108, -120, 100, -190, 60, -222)
         c.curve_to(30, -236, 8, -232, 0, -226); c.curve_to(-8, -232, -30, -236, -60, -222)
