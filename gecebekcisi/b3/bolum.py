@@ -44,16 +44,16 @@ AF["yaratik"] = (f"asetrate={int(SR * 0.8)},aresample={SR},atempo=1.25,highpass=
 LINES = {
     "H08": ("hayri_kapi", 1.05, ["Cemil!", "Cemil! O ben değilim!"], None),
     "H08T": ("hayri_tel", 1.05, ["Cemil!", "Cemil! O ben değilim!"], None),
-    "H09": ("hayri_kapi", 1.1, ["Anahtarım bende evlat...", "Ama sen \"gel\" demeden giremem."], None),
-    "H10": ("hayri_tel", 1.1, ["Sakın deme!", "O Karakorşak!", "Tanıdığın sesle çağırır!"], None),
-    "H11": ("hayri_kapi", 1.08, ["O kuralları sana ben öğrettim evlat..."], None),
-    "H12": ("hayri_kapi", 1.08, ["Biri adını seslenirse...", "arkana dönme."], None),
-    "C09": ("cemil", 1.08, ["Kural 2 neydi o zaman?"], None),
-    "C10": ("cemil", 1.05, ["Tamam...", "Tamam... gel i—"], None),
+    "H09": ("hayri_kapi", 1.18, ["Anahtarım bende evlat...", "Ama sen \"gel\" demeden giremem."], None),
+    "H10": ("hayri_tel", 1.18, ["Sakın deme!", "O Karakorşak!", "Tanıdığın sesle çağırır!"], None),
+    "H11": ("hayri_kapi", 1.16, ["O kuralları sana ben öğrettim evlat..."], None),
+    "H12": ("hayri_kapi", 1.14, ["Biri adını seslenirse...", "arkana dönme."], None),
+    "C09": ("cemil", 1.12, ["Kural 2 neydi o zaman?"], None),
+    "C10": ("cemil", 1.1, ["Tamam...", "Tamam... gel i—"], None),
     "F03": ("yaratik", 1.0, ["Az kalmıştı."], None),
-    "H13": ("hayri_tel", 1.1, ["Lambayı söndürme evlat...", "Ben o ışıkla buluyorum yolumu."], None),
-    "C11": ("cemil", 1.08, ["Dayı...", "Dayı... sen hastanedeydin..."], None),
-    "H14": ("hayri_tel", 1.05, ["Hastanedeydim.", "3 gün önce...", "3 gün önce... öldüm.", "40 gün buradayım.",
+    "H13": ("hayri_tel", 1.18, ["Lambayı söndürme evlat...", "Ben o ışıkla buluyorum yolumu."], None),
+    "C11": ("cemil", 1.12, ["Dayı...", "Dayı... sen hastanedeydin..."], None),
+    "H14": ("hayri_tel", 1.14, ["Hastanedeydim.", "3 gün önce...", "3 gün önce... öldüm.", "40 gün buradayım.",
                                 "40 gün dayan."], None),
 }
 KAPI_H = ("H08", "H09", "H11", "H12")
@@ -107,44 +107,57 @@ def zaman():
     def at(k, bas):
         C[k] = (bas, dur(k)); return bas + dur(k)
 
+    def son(k):           # yankı kuyruğunu sayma: sonraki replik üst üste biner
+        return C[k][0] + C[k][1] - 0.12
+
     CEK.append((0.0, "bolunmus"))
     at("H08T", 0.2)
-    e = at("H08", 0.2)
-    e = max(e, 2.6)
+    at("H08", 0.2)
+    e = max(son("H08"), 2.45)
     CEK.append((e, "esik"))
-    e = at("H09", e + 0.2)
+    at("H09", e + 0.1)
     CEK.append((pbas(C, "H09", 1) - 0.05, "esik_ayak"))
-    CEK.append((e + 0.1, "cemil_tel"))
-    e = at("H10", e + 0.2)
-    CEK.append((e + 0.1, "hayri_yakin"))
-    e = at("H11", e + 0.25)
-    CEK.append((e + 0.1, "cemil_yakin"))
-    e = at("C09", e + 0.2)
-    CEK.append((e + 0.1, "hayri_yakin"))
-    e = at("H12", e + 0.25)
-    CEK.append((e + 0.1, "cemil_yakin"))
-    e = at("C10", e + 0.2)
-    C["toynak"] = (e, 2.3); CEK.append((e, "toynak"))
-    C["tik"] = [e + 0.55, e + 1.3]
-    s = e + 2.3
+    e = son("H09")
+    CEK.append((e, "cemil_tel"))
+    at("H10", e + 0.04)
+    e = son("H10")
+    CEK.append((e, "hayri_yakin"))
+    at("H11", e + 0.08)
+    e = son("H11")
+    CEK.append((e, "cemil_yakin"))
+    at("C09", e + 0.05)
+    e = son("C09")
+    CEK.append((e, "hayri_yakin"))
+    at("H12", e + 0.08)
+    e = son("H12")
+    CEK.append((e, "cemil_yakin"))
+    at("C10", e + 0.05)
+    e = C["C10"][0] + C["C10"][1] - 0.05
+    C["toynak"] = (e, 1.85); CEK.append((e, "toynak"))
+    C["tik"] = [e + 0.5, e + 1.1]
+    s = e + 1.85
     C["sirit"] = (s, 0); CEK.append((s, "sirit"))
-    e = at("F03", s + 0.55)
-    C["carp"] = (e + 0.35, 1.1); CEK.append((e + 0.35, "carp"))
-    e = e + 1.45
+    at("F03", s + 0.3)
+    e = C["F03"][0] + C["F03"][1]
+    C["carp"] = (e + 0.1, 0.75); CEK.append((e + 0.1, "carp"))
+    e = e + 0.85
     CEK.append((e, "lamba"))
     C["lamba"] = (e, 0)
-    e = at("H13", e + 0.35)
-    CEK.append((e + 0.1, "cemil_tel2"))
-    e = at("C11", e + 0.2)
-    CEK.append((e + 0.1, "telefon"))
-    e = at("H14", e + 0.25)
+    at("H13", e + 0.2)
+    e = son("H13")
+    CEK.append((e, "cemil_tel2"))
+    at("C11", e + 0.05)
+    e = son("C11")
+    CEK.append((e, "telefon"))
+    at("H14", e + 0.1)
     CEK.append((pbas(C, "H14", 3) - 0.1, "sandalye"))
-    C["klik"] = (e + 0.15, 0)
-    C["kural4"] = (e + 0.35, 2.2)
-    C["korku"] = (e + 2.6, 0.85); CEK.append((e + 2.6, "korku"))
-    kart = e + 3.5
+    e = C["H14"][0] + C["H14"][1]
+    C["klik"] = (e + 0.1, 0)
+    C["kural4"] = (e + 0.25, 1.6)
+    C["korku"] = (e + 2.0, 0.8); CEK.append((e + 2.0, "korku"))
+    kart = e + 2.85
     CEK.append((kart, "kart"))
-    return C, CEK, kart, kart + 3.4
+    return C, CEK, kart, kart + 2.9
 
 
 def agiz(t, k):
@@ -209,6 +222,15 @@ def st_hayri(t, grup, ifade="sakin", **kw):
               bob=2 * math.sin(t * 2.1), bas_aci=1.2 * math.sin(t * 1.3))
     st.update(kw)
     return st
+
+
+SEGIRME_KARE = {int(x * 30) for x in (3.7, 10.5, 14.2, 15.7)}
+
+
+def segirme(t):
+    """Kapıdaki Hayri'nin yüzü tek karelik yaratık yüzüne kayar (yalancının ipucu)."""
+    f = int(t * FPS)
+    return f in SEGIRME_KARE
 
 
 def yaratik_yuz(u):
@@ -332,11 +354,14 @@ def set_esik(c, t, u):
     B.kulube_ic(c, t)
     gece_disari(c, 260, 420, 560, 1500, t)
     st = st_hayri(t, KAPI_H, "sakin", bak=(0.5, 0.1), eller={"sol": (-130, 380), "sag": (70, -30)}, el_sag="acik")
+    if segirme(t):
+        st["on_ciz"] = yaratik_yuz(0.9); st["agiz"] = 0.0
     x, y, s = 540, 860, 0.95
     bacak(c, x, y, s)
     kisi(c, x, y, s, "hayri", st, t)
     hx_, hy_ = st["_el"]["sag"]
-    anahtar(c, x + hx_ * s + 18, y + hy_ * s - 36, 0.95, -0.5 + 0.08 * math.sin(t * 3))
+    vur = max([math.exp(-(t - v) / 0.06) for v in anahtar_vuruslari() if v <= t] + [0.0])
+    anahtar(c, x + hx_ * s + 18 + 10 * vur, y + hy_ * s - 36, 0.95, -0.5 + 0.08 * math.sin(t * 3) + 0.35 * vur)
     kapi_kanadi(c, 260, 420, 560, 1500, 0.86)
     kapi_cerceve(c, 260, 420, 560, 1500)
     # eşik çizgisi
@@ -472,7 +497,10 @@ def set_hayri_yakin(c, t, u, yaratik=False):
     else:
         ifade = "uzgun" if aktif(t, "H11", 0.2) else "sakin"
         st = st_hayri(t, KAPI_H, ifade, bak=(0, 0.1), eller={"sol": (-130, 380), "sag": (130, 380)})
-        kisi(c, 540, 1350, 1.85, "hayri", st, t)
+        sx_ = 0
+        if segirme(t):
+            st["on_ciz"] = yaratik_yuz(0.9); st["agiz"] = 0.0; sx_ = 14
+        kisi(c, 540 + sx_, 1350, 1.85, "hayri", st, t)
     c.restore()
     # ay arkadan (kenar ışığı), lamba önden
     O.karanlik(c, isiklar=[(540, 1050, 900, 0.82), (850, 380, 300, 0.9)], taban=0.85, renk=(0.0, 0.01, 0.04))
@@ -641,12 +669,12 @@ RENK["F03"] = "#ff4a3a"
 
 
 def altyazilar(c, t):
-    for k in LINES:
-        if k == "H08T":
-            continue
-        if aktif(t, k, 0.1):
-            M.altyazi(c, parca(min(t, C[k][0] + C[k][1] - 0.01), k), 1480, RENK.get(k, "#ffffff"),
-                      italik=k.startswith("H"), boyut=56)
+    # üst üste binen repliklerde yalnız en son başlayanın altyazısı
+    ak = [k for k in LINES if k != "H08T" and aktif(t, k, 0.1)]
+    if ak:
+        k = max(ak, key=lambda q: C[q][0])
+        M.altyazi(c, parca(min(t, C[k][0] + C[k][1] - 0.01), k), 1480, RENK.get(k, "#ffffff"),
+                  italik=k.startswith("H"), boyut=56)
 
 
 def bilgi_notu(c, t):
@@ -679,7 +707,9 @@ def kare(t):
         a, b = B.sars(t, t_, g, 0.35); dx += a; dy += b
     egim = {"esik_ayak": 0.03, "toynak": 0.05, "sirit": -0.06, "sandalye": 0.05, "cemil_tel2": 0.03}.get(cek, 0.0)
     c.save(); c.translate(dx, dy)
-    c.translate(540, 960); c.rotate(egim); c.scale(1.03 + abs(egim) * 0.9, 1.03 + abs(egim) * 0.9); c.translate(-540, -960)
+    pz = 0.045 * math.exp(-u / 0.12) if (t0 > 0 and cek not in ("korku", "kart")) else 0.0
+    zz = 1.03 + abs(egim) * 0.9 + pz
+    c.translate(540, 960); c.rotate(egim); c.scale(zz, zz); c.translate(-540, -960)
     SET[cek](c, t, u)
     c.restore()
     if cek not in ("kart", "korku"):
@@ -725,6 +755,71 @@ def toynak_ses(g=1.0):
     return (tok * 1.2 + govde + ikinci) * g
 
 
+def anahtar_vuruslari():
+    """Bekleyen yaratık anahtarı kapı kasasına vurur: H09'dan Cemil'in 'gel i-'sine kadar ikili vuruşlar."""
+    if "H09" not in C:
+        return []
+    out = []; t = C["H09"][0] + 0.6; son = C["C10"][0]
+    while t < son:
+        out += [t, t + 0.16]; t += 1.35
+    return out
+
+
+def anahtar_tik():
+    n = int(0.12 * SR); t = np.arange(n) / SR
+    r = np.random.default_rng(12)
+    metal = sum(np.sin(2 * np.pi * f * t) for f in (2900, 4170, 5230)) * np.exp(-t / 0.03) * 0.25
+    tok = S.bp(r.standard_normal(n), 1200, 4000) * np.exp(-t / 0.006)
+    return metal + tok * 0.8
+
+
+def hirilti(d):
+    """Kapıdaki Hayri'nin altında duyulan çok kısık hırıltı."""
+    n = int(d * SR); t = np.arange(n) / SR
+    r = np.random.default_rng(31)
+    x = S.bp(r.standard_normal(n), 60, 320)
+    am = 0.5 + 0.5 * np.sin(2 * np.pi * 14 * t) * (0.6 + 0.4 * np.sin(2 * np.pi * 0.7 * t))
+    return x * am * np.minimum(t / 0.2, 1) * np.clip((d - t) / 0.2, 0, 1) * 1.6
+
+
+def hat_cizirti(d, g0=0.2, g1=1.0):
+    n = int(d * SR); r = np.random.default_rng(44)
+    x = S.bp(r.standard_normal(n), 1500, 7000)
+    pat = (r.random(n // 600 + 1).repeat(600)[:n] > 0.82) * 1.0
+    return x * (0.25 + pat) * np.linspace(g0, g1, n) * 0.25
+
+
+def yukselen(d):
+    """Gerilim yükselişi: kayan sinüs salkımı + açılan gürültü."""
+    n = int(d * SR); t = np.arange(n) / SR
+    r = np.random.default_rng(8)
+    f = 80 * 2 ** (2.2 * t / d)
+    s_ = sum(np.sin(2 * np.pi * np.cumsum(f * m) / SR) / (1 + j) for j, m in enumerate((1, 1.5, 2.01, 3.02)))
+    nz = S.bp(r.standard_normal(n), 400, 4000) * (t / d) ** 2
+    return (s_ * 0.35 + nz * 0.5) * (t / d) ** 1.5
+
+
+def kalp_hiz(b0, b1, d, g=1.0):
+    out = np.zeros(int(d * SR)); t = 0.0
+    while t < d - 0.3:
+        bpm = b0 + (b1 - b0) * (t / d)
+        for off, a in ((0, 1.0), (0.15, 0.7)):
+            k = S.lp(S.kick(0.2), 160) * a; i = int((t + off) * SR)
+            if i < len(out):
+                out[i:i + len(k)] += k[:len(out) - i]
+        t += 60 / bpm
+    return out * 0.75 * g
+
+
+def nefes_ses(d):
+    x = S.load(os.path.join(HERE, "..", "b1", "voices", "SFX02.mp3"))
+    x = x / (np.abs(x).max() + 1e-9)
+    n = int(d * SR)
+    x = np.tile(x, n // len(x) + 1)[:n]
+    tt = np.arange(n) / SR
+    return S.lp(x, 3000) * np.minimum(tt / 0.1, 1) * np.clip((d - tt) / 0.1, 0, 1)
+
+
 def mesgul(d=1.6):
     n = int(d * SR); t = np.arange(n) / SR
     return np.sin(2 * np.pi * 425 * t) * ((t % 0.5) < 0.25) * 0.22
@@ -753,29 +848,52 @@ def sessiz(m, a_, b_, km=0.2, ks=0.12):
 
 def miks(yol):
     m = S.Miks(TOPLAM)
-    m.put(m.muz, B.drone(TOPLAM - 0.2, 55, 1.0), 0.0, 0.9)
+    m.put(m.muz, B.drone(TOPLAM - 0.2, 55, 1.0), 0.0, 1.0)
     m.put(m.sfx, S.lp(B.ruzgar(C["carp"][0]), 1400), 0.0, 0.9)
     m.put(m.sfx, S.lp(B.ruzgar(TOPLAM - C["carp"][0]), 600), C["carp"][0], 0.4)
-    m.put(m.sfx, B.vurgu(2.0, 0.9), 0.0, 0.95)
-    m.put(m.sfx, B.kalp(100, C["toynak"][0] - C["H11"][0]), C["H11"][0], 0.6)
+    m.put(m.sfx, B.vurgu(2.0, 0.9), 0.0, 1.0)
+    # her kesmede whoosh
+    for t0, cek in CEK[1:]:
+        if cek not in ("korku", "kart", "toynak", "carp", "sirit"):
+            m.put(m.sfx, S.whoosh(0.28), max(0, t0 - 0.12), 0.35)
+    # kapıdaki Hayri: hırıltı + anahtar vuruşları
+    for k in ("H09", "H11", "H12"):
+        m.put(m.sfx, hirilti(C[k][1] + 0.3), C[k][0] - 0.1, 0.55)
+    for v in anahtar_vuruslari():
+        m.put(m.sfx, anahtar_tik(), v, 0.9, -0.2)
+    # telefon hattı: yaratık yaklaştıkça artan cızırtı
+    for k, g0, g1 in (("H08T", 0.4, 0.6), ("H10", 0.4, 1.0), ("H13", 0.6, 1.0), ("H14", 0.5, 1.3)):
+        m.put(m.sfx, hat_cizirti(C[k][1], g0, g1), C[k][0], 0.8, 0.15)
+    # kalp: Karakorşak adı geçince hızlanmaya başlar
+    t_k = C["H10"][0]
+    m.put(m.sfx, kalp_hiz(90, 150, C["toynak"][0] - t_k), t_k, 0.75)
+    m.put(m.sfx, yukselen(C["toynak"][0] - C["C09"][0]), C["C09"][0], 0.55)
     tel = C["H14"][0] + C["H14"][1]
-    m.put(m.sfx, B.kalp(70, tel - C["lamba"][0]), C["lamba"][0], 0.45)
-    for tt in C["tik"]:
-        m.put(m.sfx, toynak_ses(), tt, 1.3)
-    m.put(m.sfx, B.vurgu(2.0, 1.1), C["sirit"][0], 0.9)
-    m.put(m.sfx, B.kapi_carp(), C["carp"][0], 1.5)
-    m.put(m.sfx, cizirti_alev(C["H13"][0] + C["H13"][1] - C["lamba"][0]), C["lamba"][0], 0.9)
+    m.put(m.sfx, B.kalp(72, tel - C["lamba"][0]), C["lamba"][0], 0.45)
+    m.put(m.sfx, B.vurgu(2.0, 1.1), C["sirit"][0], 1.0)
+    m.put(m.sfx, B.kapi_carp(), C["carp"][0], 1.6)
+    m.put(m.sfx, B.vurgu(1.4, 0.7), C["carp"][0], 0.7)
+    m.put(m.sfx, cizirti_alev(C["H13"][0] + C["H13"][1] - C["lamba"][0]), C["lamba"][0], 1.0)
     m.put(m.sfx, klik(), C["klik"][0], 1.0)
-    m.put(m.sfx, mesgul(1.8), C["klik"][0] + 0.25, 0.9, 0.15)
+    m.put(m.sfx, mesgul(1.6), C["klik"][0] + 0.2, 0.9, 0.15)
     sc = B2.bolum_sfx("SFX01")
     ds = S.lp(np.interp(np.arange(0, len(sc), 0.85), np.arange(len(sc)), sc), 5000)
     m.put(m.sfx, ds[:int(1.6 * SR)], C["korku"][0], 1.4)
     m.put(m.sfx, B.vurgu(2.0, 1.3), C["korku"][0], 1.0)
     m.put(m.sfx, B.vurgu(2.2, 0.6), KART, 0.6)
-    # sessizlik: "gel i-" kesildikten toynağa kadar ve korkudan hemen önce
+    # sessizlik: "gel i-" kesilince toynağa kadar, ve korkudan hemen önce
     c10_son = C["C10"][0] + C["C10"][1]
-    sessiz(m, c10_son - 0.02, C["tik"][0])
-    sessiz(m, C["klik"][0] + 2.1, C["korku"][0])
+    sessiz(m, c10_son - 0.05, C["tik"][0])
+    sessiz(m, C["klik"][0] + 1.5, C["korku"][0])
+    # sessizliğin içinde: Cemil'in titrek nefesi, sonra sert yankılı toynaklar
+    m.put(m.sfx, nefes_ses(C["tik"][0] - c10_son + 0.1), c10_son, 0.55)
+    for i, tt in enumerate(C["tik"]):
+        tk = toynak_ses(1.4 + 0.3 * i)
+        yank = np.zeros(len(tk) + int(0.5 * SR))
+        for dl, g in ((0, 1.0), (0.11, 0.45), (0.23, 0.25), (0.37, 0.12)):
+            j = int(dl * SR); yank[j:j + len(tk)] += tk * g
+        m.put(m.sfx, yank, tt, 1.3)
+        m.put(m.sfx, S.lp(S.kick(0.6), 110) * 1.2, tt, 1.0)
     for k in LINES:
         g = 0.85 if k in ("H08", "H08T") else 1.0
         m.ses(vox(k), C[k][0], g)
