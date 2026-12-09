@@ -193,45 +193,208 @@ def st_cemil(t, ifade="endise", **kw):
     return st
 
 
-def kiz_on(aci=0.0, kara=0.0, agiz_k=0.0, gozyasi=True, a_konus=0.0):
-    """Kızın yüz ayrıntıları başla birlikte döner: ıslak saç tutamları, gözyaşı, kararan gözler, ağız."""
-    ten = M.KARAKTER["kiz"]["ten"]
+def _yumusak(c, pts, kapali=True):
+    """Catmull-Rom -> bezier, noktalardan geçen yumuşak yol."""
+    n = len(pts)
+    c.move_to(*pts[0])
+    rng = range(n) if kapali else range(n - 1)
+    for i in rng:
+        p0 = pts[(i - 1) % n] if (kapali or i > 0) else pts[i]
+        p1 = pts[i]; p2 = pts[(i + 1) % n]
+        p3 = pts[(i + 2) % n] if (kapali or i + 2 < n) else p2
+        c.curve_to(p1[0] + (p2[0] - p0[0]) / 6, p1[1] + (p2[1] - p0[1]) / 6,
+                   p2[0] - (p3[0] - p1[0]) / 6, p2[1] - (p3[1] - p1[1]) / 6, p2[0], p2[1])
+    if kapali:
+        c.close_path()
 
-    def on(c):
-        c.save(); c.rotate(math.radians(aci))
-        # ağız (gülümseme yerine ağlayan / konuşan ağız)
-        elips(c, 0, -86, 36, 22); c.set_source_rgba(*hx(ten)); c.fill()
-        if agiz_k > 0.05:
-            elips(c, 0, -70, 18 + 22 * agiz_k, 14 + 70 * agiz_k); c.set_source_rgb(0.03, 0.0, 0.01); c.fill()
-        else:
-            c.move_to(-24, -80); c.curve_to(-10, -92 - 8 * a_konus, 10, -92 - 8 * a_konus, 24, -80); kont(c, 4.5)
-            if a_konus > 0.08:
-                elips(c, 0, -84, 9 + 7 * a_konus, 5 + 16 * a_konus); dol(c, "#4a1418", 3)
-        if gozyasi and kara < 0.5:
-            for sx in (-1, 1):
-                c.move_to(sx * 46, -146); c.curve_to(sx * 50, -120, sx * 44, -100, sx * 48, -78)
-                c.set_source_rgba(0.6, 0.85, 1, 0.75); c.set_line_width(7); c.stroke()
+
+KIZ_TEN = (0.91, 0.82, 0.77)
+KIZ_SAC = (0.07, 0.05, 0.045)
+KIZ_GEC = (0.80, 0.80, 0.76)
+PIVOT = (0.0, 100.0)
+
+
+def el_hali(t):
+    """Avuç cama vurma döngüsü: z=1 el geri çekilmiş, 0 camda. b: vuruş sonrası yayvanlaşma."""
+    sonraki = [v for v in C["vur"] if v > t]
+    z = 0.0
+    if sonraki and sonraki[0] - t < 0.24:
+        z = ease(min(1.0, (0.24 - (sonraki[0] - t)) / 0.17))
+    sv = son_vurus(t)
+    b = math.exp(-(t - sv) / 0.09) if 0 <= t - sv < 0.5 else 0.0
+    return z, b
+
+
+def _el(c, hx_, hy_, f, ic, z, b):
+    """Cama bastırılmış küçük avuç (ön görünüş). ic: başparmağın yönü (+1 sağa)."""
+    c.save(); c.translate(hx_, hy_); c.scale(f * (1 + 0.07 * b), f * (1 - 0.03 * b))
+    kar = 1 - 0.35 * z
+    ten = (KIZ_TEN[0] * kar, KIZ_TEN[1] * kar, KIZ_TEN[2] * kar)
+    parmak = [(-17, 40, -0.30), (-6, 46, -0.10), (6, 44, 0.08), (16, 35, 0.28)]
+    for (px, L, a) in parmak:
+        x0, y0 = px * ic, -18
+        x1, y1 = x0 + math.sin(a * ic) * L, y0 - math.cos(a) * L
+        for lw, col in ((17, (0.25, 0.16, 0.13)), (12.5, ten)):
+            c.move_to(x0, y0); c.line_to(x1, y1); c.set_source_rgb(*col); c.set_line_width(lw); c.set_line_cap(1); c.stroke()
+        if z < 0.5:  # camda ezilmiş parmak ucu
+            elips(c, x1, y1 + 2, 5, 4); c.set_source_rgba(1, 0.93, 0.9, 0.55); c.fill()
+    for lw, col in ((16, (0.25, 0.16, 0.13)), (11.5, ten)):  # başparmak
+        c.move_to(20 * ic, 8); c.line_to(42 * ic, -16); c.set_source_rgb(*col); c.set_line_width(lw); c.set_line_cap(1); c.stroke()
+    yuv(c, -24, -24, 48, 50, 18); c.set_source_rgb(*ten); c.fill_preserve(); kont(c, 2.5, (0.25, 0.16, 0.13))
+    if z < 0.5:  # bastırılmış avuç: ortası beyazlamış
+        g = cairo.RadialGradient(0, 0, 2, 0, 0, 26)
+        g.add_color_stop_rgba(0, 1, 0.96, 0.94, 0.6); g.add_color_stop_rgba(1, 1, 0.96, 0.94, 0)
+        elips(c, 0, 0, 22, 22); c.set_source(g); c.fill()
+    c.restore()
+
+
+def kiz_ciz(c, x, y, s, t, aci=0.0, kara=0.0, agiz_k=0.0, a_konus=0.0, eller=True, aglama=1.0, el_dy=0.0):
+    """8 yaşında kız: iri baş, dar omuz, ince kollar, uzun ıslak düz saç, beyaz gecelik.
+    (x, y) baş merkezi, s ölçek. Baş PIVOT etrafında döner; uzun saçın ucu yerçekimiyle sarkar.
+    Döndürür: avuç merkezleri (ekran koordinatı, cama basılı konum)."""
+    z, b = el_hali(t) if eller else (0.0, 0.0)
+    titre = 1.3 * math.sin(t * 43) * (1 - kara)
+    ra = math.radians(aci)
+
+    def R(p):  # başa bağlı nokta
+        dx, dy = p[0] - PIVOT[0], p[1] - PIVOT[1]
+        return (PIVOT[0] + dx * math.cos(ra) - dy * math.sin(ra), PIVOT[1] + dx * math.sin(ra) + dy * math.cos(ra))
+
+    c.save(); c.translate(x + titre, y); c.scale(s, s)
+    c.translate(0, 6 * z - 3 * b)  # vuruşta gövde hafifçe öne, baş sabit kalır
+    # ---- arka saç (üstü başa bağlı, ucu sarkık)
+    ust = [R(p) for p in ((112, 10), (104, -78), (55, -122), (0, -130), (-55, -122), (-104, -78), (-112, 10))]
+    alt = [(-128, 150), (-148, 290), (-120, 360), (-60, 330), (0, 370), (60, 335), (122, 362), (150, 290), (130, 150)]
+    _yumusak(c, ust + alt); c.set_source_rgb(*KIZ_SAC); c.fill()
+    # ---- gövde: gecelik
+    c.move_to(-34, 128); c.curve_to(-70, 150, -112, 158, -128, 190)
+    c.curve_to(-150, 260, -150, 400, -158, 520); c.line_to(158, 520)
+    c.curve_to(150, 400, 150, 260, 128, 190); c.curve_to(112, 158, 70, 150, 34, 128); c.close_path()
+    g = cairo.LinearGradient(-150, 0, 150, 0)
+    g.add_color_stop_rgb(0, *(v * 0.62 for v in KIZ_GEC)); g.add_color_stop_rgb(0.45, *KIZ_GEC)
+    g.add_color_stop_rgb(1, *(v * 0.7 for v in KIZ_GEC))
+    c.set_source(g); c.fill_preserve(); kont(c, 3, (0.2, 0.18, 0.17))
+    for k in range(5):  # ıslak, yapışık kumaş kıvrımları
+        xx = -110 + k * 55
+        c.move_to(xx, 230); c.curve_to(xx + 10, 320, xx - 8, 420, xx + 6, 520)
+        c.set_source_rgba(0.35, 0.36, 0.38, 0.35); c.set_line_width(5); c.stroke()
+    # ---- boyun + yaka
+    c.rectangle(-27, 60, 54, 80); c.set_source_rgb(*(v * 0.8 for v in KIZ_TEN)); c.fill()
+    c.move_to(-46, 132); c.curve_to(-20, 158, 20, 158, 46, 132)
+    c.set_source_rgb(*(v * 0.9 for v in KIZ_GEC)); c.set_line_width(14); c.stroke()
+    for k in range(-3, 4):  # fırfır
+        elips(c, k * 13, 150 - abs(k) * 3, 7, 5); c.set_source_rgb(*KIZ_GEC); c.fill()
+    # ---- kollar (uzun kollu gecelik) + eller
+    avuc = []
+    if eller:
+        for sx in (-1, 1):
+            hxp, hyp = sx * 182, 30 + el_dy
+            ex, ey = hxp * (1 - 0.1 * z), hyp + 26 * z  # geri çekilince ele yaklaşır
+            omuz = (sx * 118, 190); dir_ = (sx * 178, 300 - 20 * z)
+            bilek = (ex - sx * 4, ey + 34)
+            for lw, col in ((50, (0.2, 0.18, 0.17)), (44, tuple(v * (0.82 - 0.2 * z) for v in KIZ_GEC))):
+                c.move_to(*omuz); c.curve_to(dir_[0], dir_[1], dir_[0], dir_[1], bilek[0], bilek[1])
+                c.set_source_rgb(*col); c.set_line_width(lw); c.set_line_cap(1); c.stroke()
+            _el(c, ex, ey, 1 - 0.16 * z, -sx, z, b)
+            avuc.append((x + titre + s * hxp, y + s * hyp))
+    # ---- baş (döner)
+    c.save(); c.translate(*PIVOT); c.rotate(ra); c.translate(-PIVOT[0], -PIVOT[1])
+    c.move_to(0, -112); c.curve_to(56, -112, 96, -72, 95, -12); c.curve_to(94, 40, 66, 94, 0, 110)
+    c.curve_to(-66, 94, -94, 40, -95, -12); c.curve_to(-96, -72, -56, -112, 0, -112); c.close_path()
+    g = cairo.RadialGradient(-10, 0, 20, 0, 10, 125)
+    g.add_color_stop_rgb(0, *KIZ_TEN); g.add_color_stop_rgb(0.7, *(v * 0.88 for v in KIZ_TEN))
+    g.add_color_stop_rgb(1, *(v * 0.66 for v in KIZ_TEN))
+    c.set_source(g); c.fill_preserve(); kont(c, 3, (0.3, 0.2, 0.17))
+    # yanaklar: soğuk ve ağlamaktan kızarmış
+    for sx in (-1, 1):
+        gg = cairo.RadialGradient(sx * 52, 40, 2, sx * 52, 40, 34)
+        gg.add_color_stop_rgba(0, 0.95, 0.45, 0.45, 0.4 * aglama * (1 - kara)); gg.add_color_stop_rgba(1, 0.95, 0.45, 0.45, 0)
+        elips(c, sx * 52, 40, 34, 30); c.set_source(gg); c.fill()
+    # kaşlar (üzgün: iç uçlar yukarı)
+    for sx in (-1, 1):
+        kalk = 10 * aglama * (1 - kara)
+        c.move_to(sx * 16, -34 - kalk); c.curve_to(sx * 30, -40 - kalk * 0.6, sx * 48, -38, sx * 62, -28)
+        c.set_source_rgba(0.22, 0.15, 0.12, 0.85); c.set_line_width(5.5); c.set_line_cap(1); c.stroke()
+    # gözler: iri, ıslak
+    kirp = aglama > 0.5 and kara < 0.1 and (t * 0.33) % 1.0 < 0.035
+    for sx in (-1, 1):
+        ex, ey = sx * 38, 6
+        elips(c, ex, ey + 15, 24, 8); c.set_source_rgba(0.85, 0.4, 0.42, 0.35 * aglama); c.fill()  # kızarık alt kapak
+        elips(c, ex, ey + 22, 20, 6); c.set_source_rgba(0.3, 0.2, 0.3, 0.18); c.fill()  # göz altı
+        if kirp:
+            c.move_to(ex - 21, ey + 2); c.curve_to(ex - 8, ey + 8, ex + 8, ey + 8, ex + 21, ey + 2); kont(c, 4.5)
+            continue
+        c.save(); elips(c, ex, ey, 21, 15); c.clip()
+        c.rectangle(ex - 30, ey - 20, 60, 40); c.set_source_rgb(0.95, 0.92, 0.9); c.fill()
+        elips(c, ex + sx * -1, ey + 1, 13, 13); c.set_source_rgb(0.24, 0.15, 0.1); c.fill()
+        elips(c, ex + sx * -1, ey + 1, 6.5, 6.5); c.set_source_rgb(0.02, 0.01, 0.01); c.fill()
         if kara > 0:
-            for sx in (-1, 1):
-                elips(c, sx * 42, -165, 28, 24); c.set_source_rgba(0, 0, 0, kara); c.fill()
-                elips(c, sx * 42, -165, 4, 4); c.set_source_rgba(1, 0.9, 0.7, kara); c.fill()
-                c.move_to(sx * 42 - 4, -142); c.curve_to(sx * 40, -110, sx * 46, -90, sx * 41, -50)
-                c.set_source_rgba(0, 0, 0, 0.85 * kara); c.set_line_width(7); c.stroke()
-        # ıslak saç tutamları alna yapışık
-        for k, (x0, x1) in enumerate(((-60, -78), (-20, -30), (30, 42), (70, 88))):
-            c.move_to(x0, -268); c.curve_to(x0 - 6, -230, x1 + 6, -205, x1, -150 - 10 * (k % 2))
-            c.set_source_rgb(*hx("#1c1410")[:3]); c.set_line_width(12); c.set_line_cap(1); c.stroke()
+            c.rectangle(ex - 30, ey - 20, 60, 40); c.set_source_rgba(0, 0, 0, kara); c.fill()
+        c.rectangle(ex - 30, ey - 20, 60, 9); c.set_source_rgba(0.3, 0.2, 0.18, 0.35); c.fill()  # üst kapak gölgesi
         c.restore()
-    return on
+        elips(c, ex + 5 - sx, ey - 5, 4.5, 4.5); c.set_source_rgba(1, 1, 1, 0.95 * (1 - 0.6 * kara)); c.fill()
+        elips(c, ex - 6, ey + 6, 2.2, 2.2); c.set_source_rgba(1, 1, 1, 0.7 * (1 - kara)); c.fill()
+        elips(c, ex, ey + 12, 17, 3); c.set_source_rgba(0.8, 0.9, 1, 0.45 * aglama * (1 - kara)); c.fill()  # dolmuş yaş
+        c.move_to(ex - 22, ey + 1); c.curve_to(ex - 10, ey - 17, ex + 10, ey - 17, ex + 22, ey - 1)
+        c.set_source_rgb(0.1, 0.06, 0.05); c.set_line_width(4.5); c.stroke()
+        for k in range(3):  # kirpikler
+            lx = ex + sx * (10 + 5 * k)
+            c.move_to(lx, ey - 12 + 3 * k); c.line_to(lx + sx * 5, ey - 18 + 4 * k); c.set_line_width(2.5); c.stroke()
+    # burun: küçük, ucu kızarık
+    elips(c, 0, 44, 9, 6); c.set_source_rgba(0.95, 0.55, 0.52, 0.45 * aglama); c.fill()
+    for sx in (-1, 1):
+        elips(c, sx * 6, 49, 3, 2); c.set_source_rgba(0.35, 0.2, 0.18, 0.7); c.fill()
+    c.move_to(-4, 26); c.curve_to(-6, 36, -8, 42, -5, 46); c.set_source_rgba(0.5, 0.35, 0.3, 0.35); c.set_line_width(2.5); c.stroke()
+    # ağız
+    if agiz_k > 0.05:  # korkunç: çene uzar, kapkara açılır
+        c.move_to(-20 - 10 * agiz_k, 70)
+        c.curve_to(-26, 70 + 110 * agiz_k, 26, 70 + 110 * agiz_k, 20 + 10 * agiz_k, 70)
+        c.curve_to(10, 64, -10, 64, -20 - 10 * agiz_k, 70); c.close_path()
+        c.set_source_rgb(0.02, 0.0, 0.0); c.fill_preserve(); kont(c, 3, (0.25, 0.08, 0.08))
+    elif aglama > 0.5 and kara < 0.5:
+        o = 0.25 + 0.75 * min(1.0, a_konus * 1.4)
+        c.move_to(-23, 76); c.curve_to(-12, 68, 12, 68, 23, 76)
+        c.curve_to(16, 76 + 26 * o, -16, 76 + 26 * o, -23, 76); c.close_path()
+        c.set_source_rgb(0.32, 0.08, 0.1); c.fill_preserve(); kont(c, 3, (0.55, 0.3, 0.33))
+        elips(c, 0, 72 + 18 * o, 10, 5 * o); c.set_source_rgba(0.75, 0.35, 0.4, 0.8); c.fill()  # dil
+        c.rectangle(-12, 70, 24, 4); c.set_source_rgba(0.95, 0.93, 0.9, 0.8 * o); c.fill()  # üst dişler
+    else:  # boş, mavimsi düz dudak
+        c.move_to(-18, 78); c.curve_to(-6, 75, 6, 75, 18, 78); c.set_source_rgb(0.45, 0.42, 0.5); c.set_line_width(4); c.stroke()
+    # gözyaşı izleri + akan damla
+    if aglama > 0.5 and kara < 0.5:
+        for sx in (-1, 1):
+            c.move_to(sx * 42, 20); c.curve_to(sx * 46, 45, sx * 40, 65, sx * 46, 92)
+            c.set_source_rgba(0.75, 0.88, 1, 0.5); c.set_line_width(4); c.stroke()
+            ph = (t * 0.7 + (0.5 if sx > 0 else 0)) % 1.0
+            elips(c, sx * (42 + 4 * ph), 22 + 70 * ph, 3.5, 5); c.set_source_rgba(0.85, 0.94, 1, 0.8); c.fill()
+    if kara > 0:  # gözlerden sızan siyahlık
+        for sx in (-1, 1):
+            c.move_to(sx * 38, 20); c.curve_to(sx * 41, 50 * kara, sx * 35, 80 * kara, sx * 40, 20 + 110 * kara)
+            c.set_source_rgba(0.02, 0, 0, 0.85 * kara); c.set_line_width(6); c.stroke()
+    c.restore()
+    # ---- ön saç: ortadan ayrık, yüze ve omuzlara yapışmış ıslak perdeler
+    for sx in (-1, 1):
+        bas = [R((sx * x_, y_)) for (x_, y_) in ((4, -122), (60, -118), (106, -70), (114, 0), (110, 85))]
+        sark = [(sx * 128, 200), (sx * 138, 300), (sx * 118, 345), (sx * 100, 300), (sx * 96, 230), (sx * 86, 150)]
+        ic = [R((sx * x_, y_)) for (x_, y_) in ((80, 75), (86, 5), (80, -48), (52, -90), (10, -104))]
+        _yumusak(c, bas + sark + ic); c.set_source_rgb(*KIZ_SAC); c.fill()
+        for k in range(4):  # ıslak parıltı çizgileri
+            p0 = R((sx * (30 + 18 * k), -112 + 6 * k)); p1 = R((sx * (90 + 5 * k), -20)); p2 = (sx * (108 + 6 * k), 200 + 30 * k)
+            c.move_to(*p0); c.curve_to(p1[0], p1[1], p1[0], p1[1] + 60, p2[0], p2[1])
+            c.set_source_rgba(0.55, 0.62, 0.75, 0.16); c.set_line_width(3); c.stroke()
+        tutam = ((26, -100, 46, 3), (54, -88, 70, 5)) if sx < 0 else ((38, -96, 58, 4),)
+        for (x_, y_, L, sap) in tutam:  # alna yapışık ince ıslak tutam, uca doğru incelir
+            p0 = R((sx * x_ - 6, y_)); p1 = R((sx * (x_ + sap), y_ + L * 0.55)); p2 = R((sx * (x_ + sap * 2), y_ + L))
+            p0b = R((sx * x_ + 6, y_))
+            c.move_to(*p0); c.curve_to(p1[0], p1[1], p1[0], p1[1], p2[0], p2[1])
+            c.curve_to(p1[0], p1[1], p1[0], p1[1], p0b[0], p0b[1]); c.close_path()
+            c.set_source_rgb(*KIZ_SAC); c.fill()
+    c.restore()
+    return avuc
 
 
-def st_kiz(t, ifade="uzgun", aci=0.0, kara=0.0, agiz_k=0.0, **kw):
-    a = max(agiz(t, k) for k in KIZ_L)
-    st = dict(ifade=ifade, bak=(0, 0), kirp=False, agiz=0.0, bas_aci=aci,
-              bob=4 * math.sin(t * 9) if kara < 0.5 else 0.0,
-              on_ciz=kiz_on(aci, kara, agiz_k, a_konus=a))
-    st.update(kw)
-    return st
+def kiz_agiz(t):
+    return max(agiz(t, k) for k in KIZ_L)
 
 
 # ================================================================ setler
@@ -270,21 +433,14 @@ def set_pencere(c, t, u, kotu=False):
     g.add_color_stop_rgb(0, 0.08, 0.1, 0.2); g.add_color_stop_rgb(1, 0.03, 0.04, 0.08)
     c.rectangle(x0, y0, w, h); c.set_source(g); c.fill()
     O.servi(c, 200, 1100, 600, renk="#060814"); O.servi(c, 900, 1150, 700, renk="#060814")
-    sv = son_vurus(t)
-    it = 30 * math.exp(-(t - sv) / 0.07) if 0 <= t - sv < 0.4 else 0.0
     if kotu:
         k0 = C["kotu"][0]
         aci = -62 * ease(ramp(t, k0 + 0.6, k0 + 2.6))
         kara = ramp(t, k0 + 1.2, k0 + 2.0)
-        st = st_kiz(t, "bos", aci=aci, kara=kara, agiz_k=0.0, eller={"sol": (-170, -60), "sag": (170, -60)},
-                    el_sol="acik", el_sag="acik")
-        st["bob"] = 0.0
-        kisi(c, 540, 1180, 2.05, "kiz", st, t)
+        avuc = kiz_ciz(c, 540, 830, 2.0, t, aci=aci, kara=kara, aglama=1 - ramp(t, k0, k0 + 0.6),
+                       a_konus=kiz_agiz(t), el_dy=-40 * ease(ramp(t, k0 + 0.6, k0 + 2.6)))
     else:
-        st = st_kiz(t, "uzgun", eller={"sol": (-190, -40), "sag": (190, -40)}, el_sol="acik", el_sag="acik")
-        kisi(c, 540, 1180 - it, 2.05 + it * 0.004, "kiz", st, t)
-    el = st["_el"]
-    avuc = [(540 + el["sol"][0] * 2.05, 1180 + el["sol"][1] * 2.05), (540 + el["sag"][0] * 2.05, 1180 + el["sag"][1] * 2.05)]
+        avuc = kiz_ciz(c, 540, 830, 2.0, t, a_konus=kiz_agiz(t), el_dy=18 * ramp(t, 4.0, 12.0))
     c.restore()
     cam_ustu(c, t, x0, y0, w, h, avuc)
     pencere_cerceve(c, x0, y0, w, h)
@@ -293,8 +449,9 @@ def set_pencere(c, t, u, kotu=False):
     O.karanlik(c, isiklar=[(540, 860, 900, 0.9 if not kotu else 0.75), (900, 1780, 500, 0.8)], taban=0.7 if not kotu else 0.8,
                renk=(0.02, 0.02, 0.04))
     O.isik_parla(c, 540, 900, 700, (1, 0.78, 0.5), 0.18 * lm)
-    if it > 0:
-        c.rectangle(0, 0, W, H); c.set_source_rgba(1, 1, 1, 0.05 * it / 30); c.fill()
+    sv = son_vurus(t)
+    if 0 <= t - sv < 0.2:  # vuruşta cam titrer: ince parlama
+        c.rectangle(x0, y0, w, h); c.set_source_rgba(1, 1, 1, 0.05 * math.exp(-(t - sv) / 0.05)); c.fill()
 
 
 def set_cemil_irk(c, t, u):
@@ -449,9 +606,8 @@ def set_korku(c, t, u):
     p = ease(u / 0.16)
     sc = 1.4 + 2.6 * p
     j = np.random.default_rng(int(t * 60) + 3).uniform(-16, 16, 2)
-    st = st_kiz(t, "bos", aci=-62 + 40 * p, kara=1.0, agiz_k=1.0)
-    st["bob"] = 0.0
-    kisi(c, 540 + j[0], 1150 + 420 * p + j[1], sc, "kiz", st, t)
+    kiz_ciz(c, 540 + j[0], 760 + 140 * p + j[1], sc * 0.95, t, aci=-62 + 40 * p, kara=1.0, agiz_k=1.0,
+            eller=False, aglama=0.0)
     g = cairo.RadialGradient(540, 900, 60, 540, 900, 800)
     g.add_color_stop_rgba(0, 0, 0, 0, 0); g.add_color_stop_rgba(1, 0, 0, 0, 0.85)
     c.rectangle(-50, -50, W + 100, H + 100); c.set_source(g); c.fill()
@@ -518,7 +674,7 @@ def kare(t):
     dx, dy = 4 * math.sin(t * 1.3), 3 * math.sin(t * 1.7 + 1)
     if cek in ("cemil_irk", "cemil_kapi", "pencere_kotu", "camur"):
         r = np.random.default_rng(int(t * 30)).uniform(-3, 3, 2); dx += r[0]; dy += r[1]
-    for t_, g in [(v, 22) for v in C["vur"]] + [(C["uyari"][0], 16), (C["korku"][0], 40)]:
+    for t_, g in [(v, 9) for v in C["vur"]] + [(C["uyari"][0], 16), (C["korku"][0], 40)]:
         a, b = B.sars(t, t_, g, 0.3); dx += a; dy += b
     egim = {"pencere_kotu": -0.04, "uyari": 0.05, "camur": 0.03}.get(cek, 0.0)
     pz = 0.045 * math.exp(-u / 0.12) if (t0 > 0 and cek not in ("korku", "kart")) else 0.0
