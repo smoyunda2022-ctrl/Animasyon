@@ -351,7 +351,7 @@ def set_doldur(c, t, u):
     O.isik_parla(c, 540, 1250, 400 + 500 * p, (1, 0.78, 0.45), 0.2 + 0.3 * p)
     a = ramp(u, 0.6, 0.9)
     if a > 0:
-        M.altyazi(c, "HAYRİ'NİN 34 GECESİ KALDI.", 1720, "#ffd23f", a=a, boyut=46)
+        M.altyazi(c, "HAYRİ'NİN 32 GECESİ KALDI.", 1720, "#ffd23f", a=a, boyut=46)
 
 
 def set_telefon(c, t, u):
@@ -488,7 +488,7 @@ def set_kart(c, t, u):
     sc = 0.7 + 0.3 * ease(ramp(u, 0.3, 0.65))
     c.save(); c.translate(540, 850); c.scale(sc, sc)
     B._buyuk(c, "HAYRİ'NİN", 0, -70, 100, (1, 1, 1, ramp(u, 0.3, 0.5)))
-    B._buyuk(c, "34 GECESİ KALDI.", 0, 60, 92, (0.9, 0.08, 0.06, ramp(u, 0.3, 0.5)))
+    B._buyuk(c, "32 GECESİ KALDI.", 0, 60, 92, (0.9, 0.08, 0.06, ramp(u, 0.3, 0.5)))
     c.restore()
     a = ramp(u, 0.9, 1.3)
     if a > 0:
@@ -529,8 +529,8 @@ def hud(c, t):
     e = c.text_extents(m)
     c.move_to(540 - e.x_advance / 2, 232); c.set_source_rgba(0.95, 0.95, 1, 0.95); c.show_text(goster)
     c.select_font_face("DejaVu Sans", 0, 1); c.set_font_size(34)
-    e = c.text_extents("GECE 5")
-    c.move_to(540 - e.x_advance / 2, 285); c.set_source_rgba(1, 0.2, 0.15, 0.95); c.show_text("GECE 5")
+    e = c.text_extents("GECE 8")
+    c.move_to(540 - e.x_advance / 2, 285); c.set_source_rgba(1, 0.2, 0.15, 0.95); c.show_text("GECE 8")
     c.restore()
 
 

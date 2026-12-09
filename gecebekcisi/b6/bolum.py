@@ -550,8 +550,8 @@ def hud(c, t):
     e = c.text_extents(m)
     c.move_to(540 - e.x_advance / 2, 232); c.set_source_rgba(0.95, 0.95, 1, 0.95); c.show_text(goster)
     c.select_font_face("DejaVu Sans", 0, 1); c.set_font_size(34)
-    e = c.text_extents("GECE 5")
-    c.move_to(540 - e.x_advance / 2, 285); c.set_source_rgba(1, 0.2, 0.15, 0.95); c.show_text("GECE 5")
+    e = c.text_extents("GECE 6")
+    c.move_to(540 - e.x_advance / 2, 285); c.set_source_rgba(1, 0.2, 0.15, 0.95); c.show_text("GECE 6")
     c.restore()
 
 
