@@ -109,11 +109,12 @@ def zaman():
     def son(k):
         return C[k][0] + C[k][1] - 0.1
 
-    CEK.append((0.0, "kanca"))
-    at("A08", 0.12); at("K03", 0.16)
-    e = max(son("A08"), son("K03")) + 0.5
-    CEK.append((e, "cemil_kapi"))
-    at("C32", e + 0.1); e = son("C32")
+    CEK.append((0.0, "kanca_yuz"))
+    C["yuz_ses"] = 0.04
+    CEK.append((0.9, "kanca"))
+    at("A08", 0.95); at("K03", 0.0)
+    e = son("A08") + 0.35
+    C["kanca_son"] = e
     CEK.append((e, "anne_kapi"))
     at("K01", e + 0.05); e = son("K01")
     CEK.append((e, "ev_bos"))
@@ -135,12 +136,12 @@ def zaman():
     at("C35", e + 0.05); e = son("C35")
     CEK.append((e, "gulumse"))
     C["gulumse"] = e
-    C["kaybol"] = e + 1.4
-    e += 2.1
+    C["kaybol"] = e + 1.5
+    e += 2.2
     CEK.append((e, "ev_kapi"))
     C["ev_kapi"] = e
-    C["tak"] = [e + 0.3 + d for d in (0.0, 0.64, 1.26, 1.92)]
-    at("T08", e + 2.45); e = son("T08")
+    C["tak"] = [e + 0.3 + d for d in (0.0, 0.64, 1.26)]
+    at("T08", e + 2.05); e = son("T08")
     at("A03", e + 0.35); e = C["A03"][0] + C["A03"][1]
     C["kesik"] = e + 0.15
     CEK.append((C["kesik"], "siyah"))
@@ -283,7 +284,7 @@ def set_kanca(c, t, u):
     dis_arka(c, t, 0, 540, (380, 520))
     sars = 7 * math.sin(t * 38) * (0.6 + 0.4 * math.sin(t * 5))
     x, y, s = 270 + sars * 0.6, 1230, 1.25
-    st = anne_kapida(c, t, x, y, s, "panik", sars, ("K03",))
+    st = anne_kapida(c, t, x, y, s, "bos", sars, ())
     demir_kapi(c, 0, 540, 520, H, sars, 70)
     el_kapat(c, st, x, y, s, M.KARAKTER["anne"]["ten"])
     kar_on(c, t, 0, 540)
@@ -310,6 +311,75 @@ def set_kanca(c, t, u):
         e = c.text_extents(tag)
         yuv(c, xx - e.x_advance / 2 - 18, 1640, e.x_advance + 36, 60, 14); c.set_source_rgba(0, 0, 0, 0.65); c.fill()
         c.move_to(xx - e.x_advance / 2, 1683); c.set_source_rgb(1, 0.82, 0.25); c.show_text(tag); c.restore()
+
+
+def kapi_yuz(c, x, y, s, t, gul=1.0, egik=None):
+    """Kapıdaki şeyin yakın yüzü (anne kılığı). gul 0: normal anne, 1: kulaklara uzanan gülüş, simsiyah göz."""
+    ten = (0.86, 0.75, 0.66)
+    egik = (0.42 * ease(gul)) if egik is None else egik
+    c.save(); c.translate(x, y); c.rotate(egik); c.scale(s, s)
+    # saç arkası
+    c.move_to(-300, -40); c.curve_to(-330, -420, 330, -420, 300, -40); c.line_to(330, 520); c.curve_to(150, 560, -150, 560, -330, 520)
+    c.close_path(); c.set_source_rgb(0.1, 0.07, 0.05); c.fill()
+    # yüz (gülerken aşağı uzar)
+    uz = 1 + 0.12 * gul
+    c.save(); c.scale(1, uz)
+    elips(c, 0, 0, 230, 270); c.set_source_rgb(*[v * (1 - 0.18 * gul) for v in ten]); c.fill_preserve(); kont(c, 6, (0.15, 0.1, 0.08))
+    c.restore()
+    # yüz gölgeleri: çökük göz altları
+    for sx in (-1, 1):
+        g = cairo.RadialGradient(sx * 85, -30, 10, sx * 85, -30, 110)
+        g.add_color_stop_rgba(0, 0.2, 0.05, 0.08, 0.55 * gul); g.add_color_stop_rgba(1, 0.2, 0.05, 0.08, 0)
+        c.arc(sx * 85, -30, 110, 0, 6.3); c.set_source(g); c.fill()
+    # kâkül + pembe saç bandı
+    c.move_to(-235, -120); c.curve_to(-200, -300, 200, -300, 235, -120); c.curve_to(120, -200, -120, -200, -235, -120)
+    c.set_source_rgb(0.1, 0.07, 0.05); c.fill()
+    c.move_to(-225, -170); c.curve_to(-160, -300, 160, -300, 225, -170); c.set_source_rgb(0.85, 0.42, 0.45); c.set_line_width(26); c.stroke()
+    # gözler
+    for sx in (-1, 1):
+        gx, gy = sx * 88, -40
+        if gul < 0.5:
+            elips(c, gx, gy, 44, 30); c.set_source_rgb(0.97, 0.97, 0.95); c.fill_preserve(); kont(c, 4, (0.1, 0.08, 0.06))
+            elips(c, gx, gy, 18, 18); c.set_source_rgb(0.2, 0.13, 0.1); c.fill()
+        k = ease(ramp(gul, 0.35, 0.8))
+        if k > 0:
+            elips(c, gx, gy + 2, 48 + 6 * k, 34 + 10 * k); c.set_source_rgba(0.0, 0.0, 0.0, k); c.fill()
+            r = 9 + 2 * math.sin(t * 9)
+            g = cairo.RadialGradient(gx, gy, 0, gx, gy, 60)
+            g.add_color_stop_rgba(0, 1, 0.15, 0.1, 0.9 * k); g.add_color_stop_rgba(0.25, 1, 0.1, 0.05, 0.35 * k); g.add_color_stop_rgba(1, 1, 0, 0, 0)
+            c.arc(gx, gy, 60, 0, 6.3); c.set_source(g); c.fill()
+            elips(c, gx, gy, r, r); c.set_source_rgba(1, 0.3, 0.2, k); c.fill()
+    # burun
+    c.move_to(0, 10); c.line_to(-12, 70); c.line_to(8, 74); c.set_source_rgba(0.3, 0.18, 0.12, 0.6); c.set_line_width(4); c.stroke()
+    # ağız: küçük gülümsemeden kulaklara uzanan yarığa
+    gw = 60 + 150 * ease(gul); gy = 125 + 20 * gul; ac = 12 + 70 * ease(gul)
+    c.move_to(-gw, gy - 20 * gul); c.curve_to(-gw * 0.5, gy + ac, gw * 0.5, gy + ac, gw, gy - 20 * gul)
+    c.curve_to(gw * 0.5, gy + ac * 0.35, -gw * 0.5, gy + ac * 0.35, -gw, gy - 20 * gul); c.close_path()
+    c.set_source_rgb(0.12, 0.02, 0.03); c.fill_preserve(); kont(c, 4, (0.08, 0.02, 0.02))
+    if gul > 0.4:  # dişler
+        n = 14
+        for i in range(n):
+            px = -gw * 0.85 + i * (1.7 * gw / (n - 1))
+            yy = gy + ac * 0.36 - 4 * abs(px / gw)
+            c.move_to(px - 7, yy); c.line_to(px + 7, yy); c.line_to(px, yy + 22 * (gul - 0.3)); c.close_path()
+            c.set_source_rgba(0.92, 0.88, 0.78, min(1, (gul - 0.4) * 3)); c.fill()
+        for sx in (-1, 1):  # gerilmiş deri çizgileri
+            c.move_to(sx * gw, gy - 20 * gul); c.curve_to(sx * (gw + 25), gy - 45, sx * (gw + 30), gy - 70, sx * (gw + 20), gy - 95)
+            c.set_source_rgba(0.25, 0.1, 0.1, 0.6 * gul); c.set_line_width(4); c.stroke()
+    c.restore()
+
+
+def set_kanca_yuz(c, t, u, gul=None):
+    """KANCA ilk kare: kapıdaki şey yüzünü demirlerin arasından itiyor."""
+    dis_arka(c, t, 0, W, (820, 380))
+    z = 1.0 + 0.18 * ease(u / 0.9)
+    sars = 10 * math.sin(t * 40)
+    c.save(); c.translate(540, 1000); c.scale(z, z); c.translate(-540, -1000)
+    kapi_yuz(c, 540 + sars * 0.4, 1170, 1.4, t, 1.0 if gul is None else gul)
+    demir_kapi(c, -80, W + 80, 300, H + 200, sars, 300)
+    c.restore()
+    kar_on(c, t)
+    O.karanlik(c, isiklar=[(540, 1000, 900, 0.92)], taban=0.85, renk=(0.0, 0.01, 0.05))
 
 
 def set_cemil_kapi(c, t, u):
@@ -495,27 +565,22 @@ def set_cemil_geri(c, t, u):
 
 
 def set_gulumse(c, t, u):
-    """Kapıdaki anne yavaşça gülümser, gözleri kızarır, karın içinde silinir."""
+    """Kapıdaki anne yavaşça gülümser, gözleri kararır, karın içinde silinir."""
     dis_arka(c, t, 0, W, (820, 420))
-    kay = ramp(t, C["kaybol"], C["kaybol"] + 0.8)
-    z = 1.08 + 0.12 * ease(u / 2.4)
+    kay = ramp(t, C["kaybol"], C["kaybol"] + 0.6)
+    gul = ease(ramp(u, 0.15, 1.2))
+    z = 1.0 + 0.15 * ease(u / 1.6)
     c.save(); c.translate(540, 1000); c.scale(z, z); c.translate(-540, -1000)
     c.push_group()
-    x, y, s = 540, 1270, 1.8
-    gul = ease(ramp(u, 0.2, 0.9))
-    st = anne_kapida(c, t, x, y, s, "bos", 0.0, (), gulus=gul, bak=(0, 0))
-    if gul > 0.3:
-        for sx in (-1, 1):
-            O.parlayan_goz(c, x + sx * 40 * s, y - 165 * s + 20, 1.0, (gul - 0.3) / 0.7, (1, 0.25, 0.15))
+    kapi_yuz(c, 540, 1050, 1.35, t, gul)
     c.pop_group_to_source(); c.paint_with_alpha(1 - kay)
-    if kay > 0:  # toynak izleri karda
+    if kay > 0:
         for i in range(4):
             toynak_izi(c, 480 + (i % 2) * 90, 1800 - i * 70, 1.2, ramp(kay, i * 0.15, i * 0.15 + 0.2))
-    demir_kapi(c, -40, W + 40, 380, H, 0.0, 160)
-    el_kapat(c, st, x, y, s, M.KARAKTER["anne"]["ten"]) if kay < 0.5 else None
+    demir_kapi(c, -40, W + 40, 300, H + 200, 0.0, 260)
     c.restore()
     kar_on(c, t)
-    O.karanlik(c, isiklar=[(540, 900, 760, 0.9)], taban=0.88, renk=(0.0, 0.01, 0.05))
+    O.karanlik(c, isiklar=[(540, 1000, 820, 0.92)], taban=0.86, renk=(0.0, 0.01, 0.05))
 
 
 def set_ev_kapi(c, t, u):
@@ -574,7 +639,7 @@ def set_kart(c, t, u):
     c.set_source_rgba(1, 1, 1, 0.85); c.show_text(O.FILIGRAN); c.restore()
 
 
-SET = {"kanca": set_kanca, "cemil_kapi": set_cemil_kapi, "anne_kapi": set_anne_kapi,
+SET = {"kanca_yuz": set_kanca_yuz, "kanca": set_kanca, "cemil_kapi": set_cemil_kapi, "anne_kapi": set_anne_kapi,
        "ev_bos": set_ev_bos, "cemil_yakin": set_cemil_yakin,
        "anne_kapi2": lambda c, t, u: set_anne_kapi(c, t, u, "ninni"),
        "ev_anne": set_ev_anne, "lamba": set_lamba, "nefes": set_nefes, "cemil_geri": set_cemil_geri,
@@ -614,6 +679,9 @@ def hiz():
 
 
 def altyazilar(c, t):
+    if t < 0.9:
+        A2.ciz(c, t, C["yuz_ses"], [("Cemil!", 0.0, 0.75)], VURGU["K"], son_pay=0.1, y=1720)
+        return
     ak = [k for k in LINES if aktif(t, k, 0.4) and k != "K03"]
     for k in sorted(ak, key=lambda q: -C[q][0]):
         if A2.ciz(c, t, C[k][0], hiz()[k]["kelimeler"], VURGU[k[0]]):
@@ -625,7 +693,7 @@ def kare(t):
     t0, cek = aktif_cekim(t)
     u = t - t0
     dx, dy = 4 * math.sin(t * 1.3), 3 * math.sin(t * 1.7 + 1)
-    if cek in ("kanca", "anne_kapi", "nefes", "ev_kapi", "cemil_geri"):
+    if cek in ("kanca_yuz", "kanca", "anne_kapi", "nefes", "ev_kapi", "cemil_geri"):
         r = np.random.default_rng(int(t * 30)).uniform(-3, 3, 2); dx += r[0]; dy += r[1]
     for t_, g in [(0.0, 22), (C["kaybol"], 14), (C["kesik"], 20)] + [(k, 10) for k in C["tak"]]:
         a, b = B.sars(t, t_, g, 0.3); dx += a; dy += b
@@ -636,7 +704,7 @@ def kare(t):
     c.translate(540, 960); c.rotate(egim); c.scale(zz, zz); c.translate(-540, -960)
     SET[cek](c, t, u)
     c.restore()
-    if cek not in ("kart", "siyah", "kanca", "nefes"):
+    if cek not in ("kart", "siyah", "kanca", "nefes", "kanca_yuz"):
         B.renk_ayar(s, 0.25)
     if cek not in ("kart", "siyah"):
         O.vinyet(c, 0.7)
@@ -650,8 +718,8 @@ def kare(t):
         pul = 1 + 0.08 * math.exp(-t / 0.1)
         a = 1 - ramp(t, C["cemil_kapi_t"] - 0.3, C["cemil_kapi_t"])
         c.save(); c.translate(540, 470); c.scale(pul, pul)
-        B._buyuk(c, "İKİSİ DE ANNEM.", 0, -55, 88, (1, 1, 1, a))
-        B._buyuk(c, "BİRİ İNSAN DEĞİL.", 0, 55, 78, (0.92, 0.06, 0.05, a))
+        B._buyuk(c, "ANNEM", 0, -60, 110, (1, 1, 1, a))
+        B._buyuk(c, "NEFES ALMIYOR.", 0, 60, 96, (0.92, 0.06, 0.05, a))
         c.restore()
     gl = 0.0
     for t_, d, g in ((0.0, 0.1, 0.6), (C["nefes"], 0.12, 0.4), (C["kaybol"], 0.3, 0.8), (C["T08"][0], 0.15, 0.5),
@@ -740,18 +808,25 @@ def miks(yol):
     ic = np.convolve(ic, np.ones(int(0.15 * SR)) / int(0.15 * SR), "same")
     m.put(m.sfx, r * (0.55 - 0.4 * ic), 0.0, 1.0)
     # kanca: zil + demir + darbe, ilk karede
-    m.put(m.sfx, fx("vurus"), 0.0, 1.0)
-    m.put(m.sfx, fx("zil"), 0.0, 0.7, -0.5)
-    m.put(m.sfx, fx("demir_kapi"), 0.0, 0.75, -0.6)
+    m.put(m.sfx, fx("vurus"), 0.0, 1.1)
+    m.put(m.sfx, fx("demir_kapi"), 0.0, 0.8, -0.3)
+    m.put(m.sfx, fx("gulus"), 0.3, 0.5, 0.3)
+    m.put(m.sfx, fx("vurus"), 0.9, 0.7)
+    m.put(m.sfx, fx("zil"), 0.9, 0.45, -0.5)
+    # yüzün sesi: K03'ün ilk kelimesi, kalın ve bozuk
+    x = vox("K03")[:int(0.75 * SR)]
+    yav = np.interp(np.arange(0, len(x), 0.8), np.arange(len(x)), x)
+    m.ses(yav * 1.0, C["yuz_ses"], 1.0)
+    m.ses(np.interp(np.arange(0, len(x), 1.0), np.arange(len(x)), x) * 0.35, C["yuz_ses"] + 0.01, 1.0)
     m.put(m.sfx, fx("demir_kapi"), C["K01"][0] - 0.2, 0.7)
-    m.put(m.sfx, fx("kar_adim"), CEKD["cemil_kapi"], 0.45, 0.2)
+    m.put(m.sfx, fx("kar_adim"), CEKD["cemil_yakin"], 0.45, 0.2)
     for t0, cek in CEK[1:]:
         if cek not in ("kart", "siyah", "nefes"):
             m.put(m.sfx, S.whoosh(0.28), max(0, t0 - 0.12), 0.3)
     # kalp atışı: gerilim boyunca, giderek yükselir
-    kt = dongu(fx("kalp"), C["kesik"] - C["C32"][0])
+    kt = dongu(fx("kalp"), C["kesik"] - 0.9)
     kt *= np.linspace(0.25, 0.8, len(kt))
-    m.put(m.sfx, kt, C["C32"][0], 1.0)
+    m.put(m.sfx, kt, 0.9, 1.0)
     for k in ("C33", "C34", "C35"):
         m.put(m.sfx, fx("nefes_korku"), C[k][0] - 0.6, 0.35, -0.2)
     m.put(m.sfx, fx("alev"), C["lamba"] + 0.05, 0.9)
@@ -760,7 +835,7 @@ def miks(yol):
     m.put(m.sfx, fx("gulus"), C["gulumse"] + 0.5, 0.75, 0.2)
     m.put(m.sfx, fx("vurus"), C["kaybol"], 1.0)
     m.put(m.sfx, fx("toynak"), C["kaybol"] + 0.2, 0.7, 0.4)
-    m.put(m.sfx, fx("kapi_vurma"), C["tak"][0] - 0.40, 1.0, -0.4)
+    m.put(m.sfx, fx("kapi_vurma")[:int(2.05 * SR)], C["tak"][0] - 0.40, 1.0, -0.4)
     m.put(m.sfx, fx("yukselen"), C["kesik"] - 4.8, 0.55)
     m.put(m.sfx, fx("vurus"), C["kesik"], 1.0)
     m.put(m.sfx, fx("hat_kesik"), C["kesik"] + 0.05, 0.6)
@@ -768,14 +843,15 @@ def miks(yol):
     B3.sessiz(m, C["nefes"] - 0.1, C["nefes"] + 0.7, 0.3, 0.5)
     B3.sessiz(m, C["ev_kapi"] - 0.1, C["tak"][0] - 0.1, 0.3, 0.4)
     for k in LINES:
-        m.ses(vox(k), C[k][0], 0.95 if k in ("A08", "K03") else 1.0)
+        if k not in ("K03", "C32"):
+            m.ses(vox(k), C[k][0], 1.0)
     m.yaz(yol)
 
 
 if os.path.exists(os.path.join(VP, "bosluk.json")):
     C, CEK, KART, TOPLAM = zaman()
     CEKD = {k: v for v, k in CEK}
-    C["cemil_kapi_t"] = CEKD["cemil_kapi"]
+    C["cemil_kapi_t"] = C["kanca_son"]
 
 if __name__ == "__main__":
     cmd = sys.argv[1]
@@ -786,7 +862,7 @@ if __name__ == "__main__":
             f.cache_clear()
         C, CEK, KART, TOPLAM = zaman()
         CEKD = {k: v for v, k in CEK}
-        C["cemil_kapi_t"] = CEKD["cemil_kapi"]
+        C["cemil_kapi_t"] = C["kanca_son"]
         os.makedirs(os.path.join(HERE, "render"), exist_ok=True)
         miks(os.path.join(HERE, "render", "audio.wav"))
         for t0, cek in CEK:
