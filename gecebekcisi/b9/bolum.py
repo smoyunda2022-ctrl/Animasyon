@@ -17,6 +17,7 @@ import numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, ".."))
 import ortak as O  # noqa: E402
+import altyazi2 as A2  # noqa: E402
 from ortak import M, W, H, dol, kont, elips, yuv, ease, ramp, kisi  # noqa: E402
 
 sys.path.insert(0, O.TD)
@@ -51,7 +52,7 @@ LINES = {
     "A08": ("anne_tel", 1.05, ["Cemil!", "Cemil! O ben değilim!"], None),
     "K03": ("anne_kapi", 1.05, ["Cemil!", "Cemil! O ben değilim!"], None),
     "C32": ("cemil", 1.05, ["Anne?", "Anne? Sen...", "Anne? Sen... burada mısın?"], None),
-    "K01": ("anne_kapi", 1.1, ["Cemil!", "Cemil! Aç! O şey evdeydi!"], None),
+    "K01": ("anne_kapi", 1.1, ["Cemil!", "Cemil! Ah! O şey evdeydi!"], None),
     "A05": ("anne_tel", 1.05, ["Cemil...", "Cemil... yatak boş.", "Pencere açık."], None),
     "C33": ("cemil", 1.08, ["Anne...", "Anne... beni uyuturken hangi şarkıyı söylerdin?"], None),
     "K02": ("anne_kapi_bozuk", 1.0, ["♪ Dandini dandini dastana"], None),
@@ -138,8 +139,8 @@ def zaman():
     e += 2.1
     CEK.append((e, "ev_kapi"))
     C["ev_kapi"] = e
-    C["tak"] = [e + 0.3, e + 0.65, e + 1.0]
-    at("T08", e + 1.3); e = son("T08")
+    C["tak"] = [e + 0.3 + d for d in (0.0, 0.64, 1.26, 1.92)]
+    at("T08", e + 2.45); e = son("T08")
     at("A03", e + 0.35); e = C["A03"][0] + C["A03"][1]
     C["kesik"] = e + 0.15
     CEK.append((C["kesik"], "siyah"))
@@ -476,8 +477,8 @@ def set_nefes(c, t, u):
         c.save(); c.select_font_face("DejaVu Sans", 0, 1); c.set_font_size(46)
         for x_, s_, col in ((270, "BUHAR VAR", (0.5, 1, 0.6)), (810, "NEFES YOK", (1, 0.2, 0.15))):
             e = c.text_extents(s_)
-            yuv(c, x_ - e.x_advance / 2 - 16, 1300, e.x_advance + 32, 66, 14); c.set_source_rgba(0, 0, 0, 0.7 * a); c.fill()
-            c.move_to(x_ - e.x_advance / 2, 1348); c.set_source_rgba(*col, a); c.show_text(s_)
+            yuv(c, x_ - e.x_advance / 2 - 16, 690, e.x_advance + 32, 66, 14); c.set_source_rgba(0, 0, 0, 0.7 * a); c.fill()
+            c.move_to(x_ - e.x_advance / 2, 738); c.set_source_rgba(*col, a); c.show_text(s_)
         c.restore()
 
 
@@ -603,12 +604,20 @@ RENK = {"A08": "#ffe0c0", "A05": "#ffe0c0", "A06": "#ffe0c0", "A03": "#ffe0c0",
         "K03": "#ff9a8a", "K01": "#ff9a8a", "K02": "#ff9a8a", "T08": "#ff4a3a", "H16": "#ffd23f"}
 
 
+VURGU = {"C": (1.0, 0.55, 0.1), "A": (1.0, 0.82, 0.25), "K": (1.0, 0.22, 0.15), "T": (1.0, 0.22, 0.15),
+         "H": (0.55, 0.85, 1.0)}
+
+
+@functools.lru_cache(None)
+def hiz():
+    return json.load(open(os.path.join(VP, "hizalama.json")))
+
+
 def altyazilar(c, t):
-    ak = [k for k in LINES if aktif(t, k, 0.1) and k != "K03"]
-    if ak:
-        k = max(ak, key=lambda q: C[q][0])
-        M.altyazi(c, parca(min(t, C[k][0] + C[k][1] - 0.01), k), 1500, RENK.get(k, "#ffffff"),
-                  italik=k[0] in "AKTH", boyut=56)
+    ak = [k for k in LINES if aktif(t, k, 0.4) and k != "K03"]
+    for k in sorted(ak, key=lambda q: -C[q][0]):
+        if A2.ciz(c, t, C[k][0], hiz()[k]["kelimeler"], VURGU[k[0]]):
+            return
 
 
 def kare(t):
@@ -700,31 +709,64 @@ def gerilim(d):
     return out + yay * z * 0.12
 
 
+SFX = os.path.join(HERE, "..", "sfx")
+
+
+@functools.lru_cache(None)
+def fx(ad):
+    x = S.load(os.path.join(SFX, ad + ".mp3"))
+    return x / (np.abs(x).max() + 1e-9)
+
+
+def dongu(x, d):
+    n = int(d * SR); out = np.zeros(n); i = 0; f = int(0.5 * SR)
+    while i < n:
+        k = min(len(x), n - i); out[i:i + k] += x[:k]
+        i += len(x) - f
+    return out
+
+
 def miks(yol):
     m = S.Miks(TOPLAM)
-    m.put(m.muz, B.drone(TOPLAM - 0.2, 44, 1.0), 0.0, 0.9)
-    m.put(m.muz, gerilim(TOPLAM), 0.0, 1.0)
-    m.put(m.sfx, ruzgar(C["kesik"]), 0.0, 0.8)
-    m.put(m.sfx, B.vurgu(2.5, 1.3), 0.0, 1.1)
-    m.put(m.sfx, B.zil_ses(1.3), 0.0, 0.8, -0.5)
-    m.put(m.sfx, demir_sangirti(2.6), 0.0, 0.6, -0.6)
-    m.put(m.sfx, demir_sangirti(C["K01"][1], 7), C["K01"][0], 0.55)
+    m.put(m.muz, B.drone(TOPLAM - 0.2, 41, 1.0), 0.0, 0.45)
+    # ortam: rüzgâr tüm dış sahnelerde; ev içinde kısık
+    r = dongu(fx("ruzgar"), C["kesik"])
+    tt = np.arange(len(r)) / SR
+    ic = np.zeros(len(r))
+    for t0, cek in CEK:
+        if cek in ("ev_bos", "ev_anne", "ev_kapi"):
+            nxt = [e for e, _ in CEK if e > t0][0]
+            ic[int(t0 * SR):int(nxt * SR)] = 1
+    ic = np.convolve(ic, np.ones(int(0.15 * SR)) / int(0.15 * SR), "same")
+    m.put(m.sfx, r * (0.55 - 0.4 * ic), 0.0, 1.0)
+    # kanca: zil + demir + darbe, ilk karede
+    m.put(m.sfx, fx("vurus"), 0.0, 1.0)
+    m.put(m.sfx, fx("zil"), 0.0, 0.7, -0.5)
+    m.put(m.sfx, fx("demir_kapi"), 0.0, 0.75, -0.6)
+    m.put(m.sfx, fx("demir_kapi"), C["K01"][0] - 0.2, 0.7)
+    m.put(m.sfx, fx("kar_adim"), CEKD["cemil_kapi"], 0.45, 0.2)
     for t0, cek in CEK[1:]:
         if cek not in ("kart", "siyah", "nefes"):
-            m.put(m.sfx, S.whoosh(0.28), max(0, t0 - 0.12), 0.35)
-    m.put(m.sfx, B3.kalp_hiz(70, 140, C["kesik"] - 2.6), 2.6, 0.6)
-    m.put(m.sfx, B6.alev_kukre(1.0), C["lamba"] + 0.1, 0.8)
-    m.put(m.sfx, B.vurgu(1.6, 0.9), C["nefes"], 0.8)
-    m.put(m.sfx, B.vurgu(2.0, 1.2), C["kaybol"], 1.0)
-    for k in range(3):
-        m.put(m.sfx, B3.toynak_ses(0.9), C["kaybol"] + 0.3 + k * 0.5, 0.7, 0.4)
-    for k in C["tak"]:
-        m.put(m.sfx, kapi_tak(), k, 1.0, -0.4)
-    m.put(m.sfx, B3.yukselen(C["kesik"] - C["T08"][0]), C["T08"][0], 0.5)
-    m.put(m.sfx, B.vurgu(2.0, 1.0), C["kesik"], 0.9)
-    m.put(m.sfx, B.vurgu(2.2, 0.6), KART, 0.6)
-    B3.sessiz(m, C["nefes"] - 0.1, C["nefes"] + 0.8, 0.2, 0.4)
-    B3.sessiz(m, C["ev_kapi"] - 0.1, C["tak"][0], 0.2, 0.3)
+            m.put(m.sfx, S.whoosh(0.28), max(0, t0 - 0.12), 0.3)
+    # kalp atışı: gerilim boyunca, giderek yükselir
+    kt = dongu(fx("kalp"), C["kesik"] - C["C32"][0])
+    kt *= np.linspace(0.25, 0.8, len(kt))
+    m.put(m.sfx, kt, C["C32"][0], 1.0)
+    for k in ("C33", "C34", "C35"):
+        m.put(m.sfx, fx("nefes_korku"), C[k][0] - 0.6, 0.35, -0.2)
+    m.put(m.sfx, fx("alev"), C["lamba"] + 0.05, 0.9)
+    m.put(m.sfx, fx("vurus"), C["nefes"], 0.75)
+    m.put(m.sfx, fx("yukselen"), C["gulumse"] - 0.4, 0.5)
+    m.put(m.sfx, fx("gulus"), C["gulumse"] + 0.5, 0.75, 0.2)
+    m.put(m.sfx, fx("vurus"), C["kaybol"], 1.0)
+    m.put(m.sfx, fx("toynak"), C["kaybol"] + 0.2, 0.7, 0.4)
+    m.put(m.sfx, fx("kapi_vurma"), C["tak"][0] - 0.40, 1.0, -0.4)
+    m.put(m.sfx, fx("yukselen"), C["kesik"] - 4.8, 0.55)
+    m.put(m.sfx, fx("vurus"), C["kesik"], 1.0)
+    m.put(m.sfx, fx("hat_kesik"), C["kesik"] + 0.05, 0.6)
+    m.put(m.sfx, fx("vurus"), KART, 0.5)
+    B3.sessiz(m, C["nefes"] - 0.1, C["nefes"] + 0.7, 0.3, 0.5)
+    B3.sessiz(m, C["ev_kapi"] - 0.1, C["tak"][0] - 0.1, 0.3, 0.4)
     for k in LINES:
         m.ses(vox(k), C[k][0], 0.95 if k in ("A08", "K03") else 1.0)
     m.yaz(yol)
@@ -739,7 +781,8 @@ if __name__ == "__main__":
     cmd = sys.argv[1]
     if cmd == "ses":
         ses_hazirla()
-        for f in (vox, bosluklar, zarf):
+        A2.hizala(VP, LINES)
+        for f in (vox, bosluklar, zarf, hiz):
             f.cache_clear()
         C, CEK, KART, TOPLAM = zaman()
         CEKD = {k: v for v, k in CEK}
