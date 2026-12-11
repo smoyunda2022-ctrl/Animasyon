@@ -21,7 +21,7 @@ def ariza_ses(y, sr):
     y = y * (0.55 + 0.45 * np.sin(2 * np.pi * 38 * t))            # metalik titreşim (halka modülasyonu)
     q = np.round(y * 24) / 24                                      # bit kırma
     q = np.repeat(q[::4], 4)[:n]
-    y = 0.45 * y + 0.75 * q
+    y = 0.85 * y + 0.4 * q
     # kelime içi takılmalar: kısa parçayı tekrar ettir (süre değişmez)
     for t0 in (0.42, 1.55, 2.3, 2.55, 2.8, 3.05):
         a = int(t0 * sr); L = int(0.07 * sr)
@@ -29,7 +29,7 @@ def ariza_ses(y, sr):
             for j in range(1, 3):
                 y[a + j * L:a + (j + 1) * L] = y[a:a + L]
     for t0 in (0.9, 2.0):                                          # dijital kopma
-        a = int(t0 * sr); y[a:a + int(0.05 * sr)] = r.normal(0, 0.25, int(0.05 * sr))
+        a = int(t0 * sr); y[a:a + int(0.05 * sr)] = r.normal(0, 0.05, int(0.05 * sr))
     # son 0.9 sn: kaset durur gibi pes düşüş
     d = int(0.9 * sr); b = n - d
     hiz = np.linspace(1.0, 0.25, d)

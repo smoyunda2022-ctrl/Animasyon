@@ -97,7 +97,10 @@ globals().update(_E)
 def vox(k):
     x = S.load(os.path.join(VP, k + ".wav"))
     r = np.sqrt((x[np.abs(x) > 0.02] ** 2).mean())
-    return x * (0.16 / max(r, 1e-6))
+    x = x * (0.16 / max(r, 1e-6))
+    if k == "L07":                                  # arıza sesi: tepeleri ez, gövdeyi büyüt
+        x = np.tanh(x * 2.5) * 0.55
+    return x
 
 
 @functools.lru_cache(None)
@@ -1835,7 +1838,7 @@ def miks(yol):
     muz(dongu("muzik_gerilim", KART - GECE), GECE, 0.5)
     muz(fx("muzik_final", 0.6), KART, 0.8)
     for k, t0 in BASLA.items():
-        m.ses(vox(k), t0, {"N11": 1.15, "L12": 1.2, "N07": 1.1}.get(k, 1.0))
+        m.ses(vox(k), t0, {"N11": 1.15, "L12": 1.2, "N07": 1.1, "L07": 2.0}.get(k, 1.0))
     m.yaz(yol)
 
 
