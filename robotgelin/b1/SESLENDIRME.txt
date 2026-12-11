@@ -13,8 +13,10 @@ NASIL YAPILIR
 SES SEÇİMİ (karakter -> ElevenLabs sesi)
 ---------------------------------------
 NAZİFE (kaynana, 60'larında, sivri dilli, dramatik)
-  Ana ses : Sultan - Theatrical, Narrator      Voice ID: gyxPK6bLXQAkBSCeAKvk
-  Yedek   : Ayla - Warm & Reassuring (yaşlı)   Voice ID: 5Sv4oz4UmgctrUXTqWne
+  Ana ses : Sermin - Fluent, Intense, Casual   Voice ID: 9GYMX9eMWSq1yjiwXb7B
+  Yedek 1 : İrem - Authoritarian (otoriter)    Voice ID: uvU9jrgGLWNPeNA4NgNT
+  Yedek 2 : Dilek Iyigun - Emotional (40+)     Voice ID: vWs6DV3PkGKMP80V1Hv6
+  Yedek 3 : Hanife - Tiring and Slow           Voice ID: 9u6Mj3aHb83me7Jy6dpl
   Ayar (v4): Stability %25 (Creative tarafı) | Similarity %75 | Clone strength %50
 
 LİNA (robot gelin, düz, kibar, hiç duygu yok gibi)
