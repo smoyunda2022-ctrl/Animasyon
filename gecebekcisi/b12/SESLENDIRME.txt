@@ -1,0 +1,27 @@
+GECE BEKÇİSİ - BÖLÜM 12 "TAZE TOPRAK" - SESLENDİRME
+Her repliği ayrı üret. Dosya adını parantezdeki gibi ver.
+
+=== CEMİL ===
+C40 (cemilses1)
+[terrified whisper, slow] Bu mezar... dün gece yoktu.
+
+C41 (cemilses2)
+[panicked, shouting into phone] Anne? Anne! Sesimi duyuyor musun?
+
+C42 (cemilses3)
+[reading slowly, voice breaking] Hayri Doğan... Ölüm tarihi... benim ilk gecem.
+
+C43 (cemilses4)
+[shocked whisper, shaking] Sen öldüysen... kuralları kim yazıyor?
+
+=== ANNE ===
+A13 (anneses1)
+[whispering, trembling, eyes closed] Dönmedim oğlum... dönmedim.
+
+=== HAYRİ (lambadan) ===
+H18 (hayrises1)
+[sad, calm, tired old man] Kırkım çıkana kadar... seni ben koruyacaktım evlat.
+
+=== TOPRAKTAN (Hayri'nin sesiyle, çok kalın ve yavaş; bozma efektini ben eklerim) ===
+F10 (topraktanses1)
+[deep, slow, menacing] Ben yazıyorum, Cemil.
