@@ -1870,22 +1870,28 @@ def miks(yol):
 
 
 # ---------------------------------------------------------------- soğuk açılış: kova anı
-SOG_T0 = ATIS - 0.05                     # açılış, su kovadan çıkarken başlar
+SOG_T0 = MEHMET_GEL + 0.12               # açılış: bornozlu, kabarık saçlı, sırılsıklam kaynana
 GUM_Y = 470
-GUM_KEL = [("KAYNANA", 0, "#ffffff"), ("ROBOTU", 0, "#ffffff"), ("SUYLA", 1, "#6fe0ff"), ("BOZMAYA", 1, "#ffe14a"),
-           ("ÇALIŞTI!", 1, "#ff3b3b")]
-GUM_T = [(SPLASH - SOG_T0) + 0.12 + 0.34 * i for i in range(len(GUM_KEL))]
-SOGUK = (BASLA["L07"] + sure("L07") - 0.2) - SOG_T0      # arıza repliğinin sonuna kadar
+GUM_KEL = [("ROBOT", 0, "#6fe0ff"), ("GELİN", 0, "#ffe14a"), ("KAYNANAYI", 1, "#ffffff"), ("YIKADI!", 1, "#ff3b3b")]
+GUM_T = [0.04 + 0.2 * i for i in range(len(GUM_KEL))]
+PRE = 0.85                               # kelimeler konuşmadan önce, kendi başına çakılsın
+SOGUK = PRE + (BASLA["N10"] + sure("N10") + 0.3) - SOG_T0      # "Sorma oğlum. Sorma." bitene kadar
 IP_T0 = BASLA["L08"] - 0.1                               # ters çekim: "Su direnci: IP68."
 IP_SON = BASLA["L08"] + bosluk()["L08"][1][0] + 0.05
-LINA_EK = IP_SON - IP_T0 + 0.55
+LINA_EK = 0.0
 SARMA = 0.42
 TOPLAM2 = SOGUK + LINA_EK + SARMA + TOPLAM
 
 
 def kare_final(t):
     if t < SOGUK:
-        s = kare(SOG_T0 + t, skorsuz=True)
+        if t < PRE:                                 # konuşma başlamadan: sırılsıklam kaynanaya yavaş yaklaşma
+            s = M.yuzey(); c = cairo.Context(s)
+            z = 1.12 - 0.12 * ease(t / PRE)
+            c.translate(540, 900); c.scale(z, z); c.translate(-540, -900)
+            c.set_source_surface(kare(SOG_T0, skorsuz=True), 0, 0); c.paint()
+        else:
+            s = kare(SOG_T0 + t - PRE, skorsuz=True)
         c = cairo.Context(s)
         if any(g <= t < g + 0.1 for g in GUM_T):
             g = max(g for g in GUM_T if g <= t)
@@ -1919,7 +1925,7 @@ def kare_final(t):
     t0 = SOGUK + LINA_EK
     if t < t0 + SARMA:
         p = (t - t0) / SARMA
-        s = kare(SOG_T0 + SOGUK * (1 - p), skorsuz=True)
+        s = kare(SOG_T0 + (SOGUK - PRE) * (1 - p), skorsuz=True)
         a = np.ndarray((H, W, 4), np.uint8, s.get_data(), strides=(s.get_stride(), 4, 1))
         for y in range(int(p * 900) % 240, H, 240):
             a[y:y + 14] = 255 - a[y:y + 14]
@@ -1941,12 +1947,15 @@ def miks_final(yol, tam_wav):
         return x
     tam = oku(tam_wav)
     sr = S.SR
-    p1 = tam[int(SOG_T0 * sr):int((SOG_T0 + SOGUK) * sr)].copy()
+    p1 = np.vstack([np.zeros((int(PRE * sr), 2), np.float32), tam[int(SOG_T0 * sr):int((SOG_T0 + SOGUK - PRE) * sr)]])
+    p1 = p1[:int(SOGUK * sr)].copy()
     p2 = tam[int(IP_T0 * sr):int((IP_T0 + LINA_EK) * sr)].copy()
     f = int(0.04 * sr)
-    p1[-f:] *= np.linspace(1, 0, f)[:, None]; p2[:f] *= np.linspace(0, 1, f)[:, None]
-    son = int((IP_SON - IP_T0) * sr)
-    p2[son:] *= np.linspace(1, 0.15, len(p2) - son)[:, None]
+    p1[-f:] *= np.linspace(1, 0, f)[:, None]
+    if len(p2) > f:
+        p2[:f] *= np.linspace(0, 1, f)[:, None]
+        son = int((IP_SON - IP_T0) * sr)
+        p2[son:] *= np.linspace(1, 0.15, len(p2) - son)[:, None]
     p3 = np.zeros((int(SARMA * sr), 2), np.float32)
     bas = np.vstack([p1, p2, p3])
     m = Miks2(SOGUK + LINA_EK + SARMA)
@@ -1954,7 +1963,7 @@ def miks_final(yol, tam_wav):
     for g in GUM_T:
         on(gum_ses(), g - 0.005, 0.8)
     on(S.whoosh(0.14), SOGUK - 0.04, 0.35)
-    on(fx("gulme_buyuk"), SOGUK + (IP_SON - IP_T0) - 0.05, 0.55)
+    on(fx("gulme_buyuk"), SOGUK - 0.35, 0.5)
     tg = SOGUK + LINA_EK
     on(fx("kayit_cizik"), tg - 0.02, 0.45); on(fx("geri_sar"), tg, 0.55)
     tmp = yol + ".ek.wav"; m.yaz(tmp)
