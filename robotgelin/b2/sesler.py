@@ -34,8 +34,12 @@ if __name__ == "__main__":
         x = S.load(src)
         a, b, bos = aralik(x, S.SR)
         a0, b0 = max(0, a - 0.04), b + 0.08
-        tp = {"L07": 1.0, "L12": 1.05, "N11": 1.05, "N07": 1.08}.get(k, TEMPO[k[0]])   # arıza/fısıltı yavaş kalsın
+        if k == "N08":                                 # baştaki kıkırdamayı at
+            a0 = 0.58
+        tp = {"N08": 1.0, "L07": 1.0, "L12": 1.05, "N11": 1.05, "N07": 1.08}.get(k, TEMPO[k[0]])   # arıza/fısıltı yavaş kalsın
         af = AF_LINA if k[0] == "L" else AF_INSAN
+        if k == "N08":                                 # çocuksu tını yerine kalın, olgun teyze sesi
+            af = "rubberband=pitch=0.82:formant=shifted," + af
         subprocess.run(["ffmpeg", "-v", "error", "-y", "-ss", f"{a0:.3f}", "-to", f"{b0:.3f}", "-i", src,
                         "-af", f"atempo={tp},{af}", "-ac", "1", "-ar", str(S.SR), os.path.join(VP, k + ".wav")], check=True)
         bos = [((p0 - a0) / tp, (p1 - a0) / tp) for p0, p1 in bos]

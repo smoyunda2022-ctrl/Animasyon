@@ -1000,6 +1000,39 @@ def buhar(c, t, y0=1330, a=1.0):
         c.arc(xx, yy, rr, 0, 2 * math.pi); c.set_source(rg); c.fill()
 
 
+def kuvet_on(c, x0, x1, y0, t):
+    """Küvetin ön yüzü: kenarda köpük ve lastik ördek."""
+    yuv(c, x0, y0, x1 - x0, H - y0 + 80, 70); dol(c, "#ffffff", 7)
+    c.rectangle(x0 + 10, y0 + 8, x1 - x0 - 20, 26); c.set_source_rgba(0.82, 0.9, 0.96, 1); c.fill()
+    g = cairo.LinearGradient(0, y0 + 40, 0, y0 + 400)
+    g.add_color_stop_rgba(0, 0.85, 0.9, 0.95, 0.5); g.add_color_stop_rgba(1, 1, 1, 1, 0)
+    c.rectangle(x0 + 7, y0 + 40, x1 - x0 - 14, 360); c.set_source(g); c.fill()
+    r = np.random.default_rng(12)
+    for i in range(26):                             # kenardan taşan köpük
+        bx = x0 + 30 + (x1 - x0 - 60) * i / 25 + r.normal(0, 8)
+        rr = r.uniform(22, 44) * (1 + 0.05 * math.sin(t * 4 + i))
+        elips(c, bx, y0 - 4 + r.normal(0, 6), rr, rr * 0.8); c.set_source_rgba(1, 1, 1, 1); c.fill_preserve()
+        c.set_source_rgba(0.6, 0.75, 0.85, 0.7); c.set_line_width(2.5); c.stroke()
+    dx, dy = x1 - 150, y0 - 52 + 4 * math.sin(t * 3)     # lastik ördek
+    elips(c, dx, dy + 18, 58, 40); dol(c, "#ffd02a", 5)
+    elips(c, dx + 34, dy - 26, 30, 28); dol(c, "#ffd02a", 5)
+    c.move_to(dx + 60, dy - 26); c.line_to(dx + 86, dy - 18); c.line_to(dx + 60, dy - 12); c.close_path(); dol(c, "#ff8a2a", 3)
+    elips(c, dx + 42, dy - 34, 6, 6); c.set_source_rgb(0.1, 0.1, 0.1); c.fill()
+
+
+def dus(c, x, y, s, t):
+    """Kaynananın tepesinde duş başlığı, başına su akar."""
+    c.move_to(x + 120 * s, y - 900 * s); c.line_to(x + 120 * s, y - 560 * s); c.line_to(x + 50 * s, y - 520 * s)
+    c.set_source_rgb(0.7, 0.74, 0.8); c.set_line_width(22 * s); c.set_line_cap(1); c.stroke()
+    c.save(); c.translate(x + 40 * s, y - 505 * s); c.rotate(0.35)
+    elips(c, 0, 0, 70 * s, 26 * s); dol(c, "#c3c9d1", 5); c.restore()
+    for i in range(14):
+        ox = (i - 6.5) * 11 * s
+        f = (t * 3 + i * 0.37) % 1
+        c.move_to(x + 30 * s + ox, y - 485 * s); c.line_to(x + 30 * s + ox * 2.6, y - (485 - 160 * (0.6 + 0.4 * f)) * s)
+        c.set_source_rgba(0.55, 0.82, 1, 0.7); c.set_line_width(5); c.stroke()
+
+
 def buzlu_cam(c, x0, y0, x1, a=1.0):
     c.rectangle(x0, y0, x1 - x0, H - y0); c.set_source_rgba(0.88, 0.95, 1, 0.55 * a); c.fill()
     c.rectangle(x0, y0, x1 - x0, H - y0); c.set_source_rgba(0.75, 0.82, 0.88, a); c.set_line_width(10); c.stroke()
@@ -1186,7 +1219,8 @@ KOV_N, KOV_L = (300, 1180, 1.12), (820, 1160, 1.12)
 
 def su_yolu(p):
     """Kovadan çıkan suyun Lina'nın kafasına uçuşu (p: 0..1)."""
-    x0, y0 = dunya(KOV_N, 260, 60)
+    kx, ky = dunya(KOV_N, 200, -40)                # kovanın Lina'ya dönük ağzı
+    x0, y0 = kx + 105, ky + 3
     x1, y1 = KOV_L[0], KOV_L[1] - KOV_L[2] * 200
     return x0 + (x1 - x0) * p, y0 + (y1 - y0) * p - 380 * math.sin(p * math.pi)
 
@@ -1206,7 +1240,7 @@ def c_kova(c, t):
     kisi(c, *k_n, "nazife", st(ifade, t, None, "n", bak=(0.9, 0), bas_aci=egik, eller=el, el_sol="acik", el_sag="acik",
                                oval=t >= KAYMA, agiz=0.5 if KAYMA <= t < ATIS + 0.3 else 0.0), t)
     kx, ky = dunya(k_n, 200, 80 - 120 * kay)
-    kova(c, kx, ky, 0.95, -1.6 * ease(kay), 1.0 - ramp(t, ATIS, ATIS + 0.2))
+    kova(c, kx, ky, 0.95, 1.6 * ease(kay), 1.0 - ramp(t, ATIS, ATIS + 0.2))
     islak_l = t >= SPLASH
     kisi(c, *KOV_L, "lina", st("bos", t, None, "lina", bak=(-0.9, 0.1), kirp=False,
                                bas_aci=6 if islak_l else 0, eller={"sol": (-128, 380), "sag": (128, 380)}), t)
@@ -1282,23 +1316,50 @@ def glitch(s, guc, seed):
     s.mark_dirty()
 
 
+def mendil(c, x, y, t, s=1.0):
+    """Halay mendili: elde sallanan kırmızı yazma."""
+    c.save(); c.translate(x, y); c.scale(s, s)
+    pts_u, pts_a = [], []
+    for i in range(9):
+        f = i / 8
+        dx = 30 + 150 * f; dy = 50 * f * math.sin(t * 14 - f * 5)
+        pts_u.append((dx, -40 + dy - 10 * f)); pts_a.append((dx - 20 * f, 40 + dy + 30 * f))
+    c.move_to(0, -20)
+    for p_ in pts_u:
+        c.line_to(*p_)
+    for p_ in reversed(pts_a):
+        c.line_to(*p_)
+    c.line_to(0, 20); c.close_path(); dol(c, "#d4202a", 4)
+    for i in range(2, 9, 2):
+        elips(c, (pts_u[i][0] + pts_a[i][0]) / 2, (pts_u[i][1] + pts_a[i][1]) / 2, 7, 7); c.set_source_rgba(1, 0.85, 0.3, 0.9); c.fill()
+    c.restore()
+
+
 def c_zafer(c, t):
+    """Kaynananın zafer halayı: bir el belde, diğerinde mendil; omuz titretme, yana adım."""
     mekan(c, "mutfak", 260)
     yakinlas(c, t, ZAFER, 1.12, 420, 900, 0.15)
-    # arkada çökmüş Lina
     kisi(c, 860, 1180, 1.0, "lina_off", st("bos", t, None, "lina", kirp=True, bas_aci=-18, bas_dy=24,
                                           eller={"sol": (-110, 400), "sag": (110, 400)}), t)
     islak(c, (860, 1180, 1.0), t, 0.7)
-    sek = abs(math.sin((t - ZAFER) * 9))
-    el = {"sol": (-150 + 30 * math.sin(t * 11), -260 + 40 * sek), "sag": (150 - 30 * math.sin(t * 11), -260 + 40 * sek)}
-    kisi(c, 400, 1160 - 30 * sek, 1.3, "nazife", st("gulumse", t, "N08", "n", bak=(0, 0), eller=el,
-                                                    el_sol="acik", el_sag="acik", bob=0, kirp=False), t)
-    r = np.random.default_rng(11)                    # konfeti
-    for i in range(40):
-        x = r.uniform(0, W); ph = r.random(); renk = ("#ff3b3b", "#ffd02a", "#6fe0ff", "#7dff9a")[i % 4]
-        y = -40 + ((t - ZAFER) * r.uniform(300, 600) + ph * 1900) % 1950
-        c.save(); c.translate(x + 30 * math.sin(t * 3 + i), y); c.rotate(t * 5 + i)
-        c.rectangle(-12, -6, 24, 12); c.set_source_rgba(*hx(renk)); c.fill(); c.restore()
+    p = t - ZAFER
+    vurus = (p * 2.4) % 1                           # halay adımı
+    adim = 40 * math.sin(p * 2.4 * math.pi)
+    omuz = 10 * math.sin(p * 30) * (p > 0.6)        # omuz titretme
+    x, y, s_ = 400 + adim, 1160 - 18 * abs(math.sin(p * 2.4 * math.pi)), 1.3
+    el_m = (170 + 20 * math.sin(p * 9), -300 + 30 * math.sin(p * 4.8))
+    kisi(c, x + omuz, y, s_, "nazife", st("sinsi" if p > 0.7 else "gulumse", t, "N08", "n", bak=(0.2, 0), bob=0, kirp=False,
+                                          bas_aci=8 * math.sin(p * 2.4 * math.pi),
+                                          eller={"sol": (-150, 260), "sag": el_m}, el_sag="acik"), t)
+    mx, my = dunya((x + omuz, y, s_), *el_m)
+    mendil(c, mx, my - 10, t, 1.2)
+    for k in range(3):                              # müzik notaları
+        f = (p * 0.8 + k * 0.33) % 1
+        nx, ny = 160 + k * 300 + 40 * math.sin(p * 3 + k), 900 - 500 * f
+        a = math.sin(math.pi * f)
+        elips(c, nx, ny, 20, 15); c.set_source_rgba(0.15, 0.1, 0.12, 0.8 * a); c.fill()
+        c.move_to(nx + 18, ny); c.line_to(nx + 18, ny - 70); c.line_to(nx + 46, ny - 52)
+        c.set_source_rgba(0.15, 0.1, 0.12, 0.8 * a); c.set_line_width(6); c.stroke()
 
 
 RB_N, RB_L = (230, 1220, 1.15), (720, 1140, 1.3)
@@ -1367,6 +1428,8 @@ def c_yikama(c, t, bas=False):
     if kur:
         yazma_bayrak(c, x, y, s, t, ease(ramp(t, KURUTMA, KURUTMA + 0.3)))
     titre = 6 * math.sin(t * 40) if t >= BASLA["N09"] else 0
+    if not kur:
+        dus(c, x, y, s, t)
     ad = "nazife_g" if gl else "nazife"
     kisi(c, x + titre, y, s, ad, st("panik", t, "N09" if t < BASLA["L10"] else None, "n", bak=(0.6, 0), oval=True,
                                     kirp=kur, bugu=0.0 if gl else 0.8,
@@ -1409,8 +1472,8 @@ def c_yikama(c, t, bas=False):
         hx_, hy_ = dunya(YK_L, -260, -40)
         sicak_hava(c, hx_ - 20, hy_, x + 120, y - s * 170, t, ramp(t, KURUTMA, KURUTMA + 0.2))
     # buhar: göğüsten aşağısı görünmez + buzlu cam
-    buzlu_cam(c, 60, 1290, 760, 0.9)
-    buhar(c, t, 1300, 1.0)
+    buhar(c, t, 1420, 0.6)
+    kuvet_on(c, 30, 740, 1330, t)
     if yik and not bas:
         lens_damla(c, t, 0.6, seed=int((t - YIKAMA) * 2) % 5)
 
@@ -1655,7 +1718,8 @@ def miks(yol):
     sfx(fx("kivilcim"), ARIZA + 1.8, 0.3, -0.3)
     sfx(fx("robot_ariza"), ARIZA + 2.4, 0.25, 0.2)
     # zafer
-    sfx(fx("zafer_duduk"), ZAFER, 0.75)
+    sfx(fx("mendil_whoosh"), ZAFER + 0.1, 0.4)
+    sfx(fx("mendil_whoosh"), ZAFER + 1.0, 0.35)
     sfx(S.ding(), SKOR1, 0.45); sfx(fx("seyirci_alkis"), SKOR1 + 0.05, 0.25)
     # sessizlik -> yeniden başlatma
     sfx(fx("robot_acilis"), REBOOT - 0.05, 0.85)
@@ -1668,6 +1732,8 @@ def miks(yol):
     sfx(kes(dongu("camasir_makinesi", 6), BASLA["L10"] + 0.3 - YIKAMA), YIKAMA, 0.7, 0.3)
     sfx(fx("kopuk"), YIKAMA + 0.4, 0.5, -0.3)
     sfx(fx("banyo_buhar"), YIKAMA, 0.4)
+    sfx(kes(fx("dus_akis"), KURUTMA - YIKAMA), YIKAMA, 0.4, -0.3)
+    sfx(fx("lastik_ordek"), YIKAMA + 0.15, 0.5, -0.4)
     sfx(fx("gulme_buyuk"), L("N09") - 0.15, 0.6)
     sfx(fx("reddedildi"), BASLA["L10"] + 0.4, 0.2)
     sfx(fx("sac_kurutma"), KURUTMA, 0.45, 0.2)
@@ -1698,6 +1764,7 @@ def miks(yol):
     muz(dongu("muzik_sitcom", PLANB - 0.0), 0.0, 0.5)
     muz(dongu("sinsi_muzik", KOVA + 0.2 - PLANB), PLANB, 0.6)
     muz(dongu("muzik_sitcom", ARIZA - KOVA), KOVA, 0.45)
+    muz(kes(dongu("halay_davul", SESSIZ - ZAFER + 0.4), SESSIZ - ZAFER + 0.1, 0.08), ZAFER, 0.85)
     muz(dongu("muzik_sitcom", YIKAMA - REBOOT), REBOOT, 0.4)
     robot_arp(REBOOT, BASLA["L08"] + 0.6, m, 0.05)
     muz(dongu("yikama_muzik", MEHMET_GEL - YIKAMA), YIKAMA, 0.6)
@@ -1729,7 +1796,7 @@ def ilk_kare(c, t):
         a = 1 - ramp(t, 0.25, 0.6)                 # lense çarpan su perdesi
         if a > 0:
             g = cairo.LinearGradient(0, 0, W, 0)
-            g.add_color_stop_rgba(0, 0.6, 0.85, 1, 0.5 * a); g.add_color_stop_rgba(0.6, 0.8, 0.95, 1, 0.15 * a)
+            g.add_color_stop_rgba(0, 0.6, 0.85, 1, 0.22 * a); g.add_color_stop_rgba(0.6, 0.8, 0.95, 1, 0.06 * a)
             g.add_color_stop_rgba(1, 0.6, 0.85, 1, 0)
             c.rectangle(0, 0, W, H); c.set_source(g); c.fill()
     if t < GUM_T[0]:
@@ -1798,6 +1865,8 @@ def miks_final(yol, tam_wav):
     on(fx("su_sicrama"), 0.0, 0.45)
     on(fx("su_fiskirma"), 0.0, 0.3)
     on(fx("camasir_makinesi"), 0.0, 0.18)
+    on(fx("dus_akis"), 0.0, 0.2)
+    on(fx("lastik_ordek"), 0.1, 0.35)
     for g in GUM_T:
         on(gum_ses(), g - 0.005, 0.8)
     on(S.whoosh(0.14), SOGUK - 0.04, 0.35)
