@@ -32,7 +32,7 @@ LINES = {
     "N07": ["Öyle mi...", "O zaman plan B."],
     "L07": ["Su...", "su algı... algılandıdıdı..."],
     "N08": ["Bozuldu! Bozuldu! Yaşasın!"],
-    "L08": ["Su direnci:", "IP68.", "Teşekkürler, tam yıkanma vaktiydi."],
+    "L08": ["Su direnci:", "IP68."],
     "L09": ["Yıkama modu başlatılıyor."],
     "N09": ["Mehmet!", "Gelinin beni yıkadı!"],
     "L10": ["Yıkama tamamlandı.", "Kurutma başlıyor."],
@@ -45,9 +45,14 @@ LINES = {
 SIRA = list(LINES)
 
 
+def _l08_son():
+    return json.load(open(os.path.join(VP, "bosluk.json")))["L08"][1][0] + 0.12
+
+
 def _sure0(k):
     import wave
-    w = wave.open(os.path.join(VP, k + ".wav")); return w.getnframes() / w.getframerate()
+    w = wave.open(os.path.join(VP, k + ".wav")); d = w.getnframes() / w.getframerate()
+    return min(d, _l08_son()) if k == "L08" else d
 
 
 def _bos0(k):
@@ -67,21 +72,21 @@ def _plan():
     E["ZAFER"] = son("L07") + 0.05; B["N08"] = E["ZAFER"] + 0.03
     E["SKOR1"] = B["N08"] + 2.2
     E["SESSIZ"] = son("N08") + 0.05
-    E["REBOOT"] = E["SESSIZ"] + 0.45
-    B["L08"] = E["REBOOT"] + 0.55
+    E["REBOOT"] = E["SESSIZ"] + 0.3
+    B["L08"] = E["REBOOT"] + 0.4
     B["L09"] = son("L08") + 0.12; E["DRUM"] = B["L09"] + 0.15
     E["YIKAMA"] = son("L09") + 0.1
     B["N09"] = E["YIKAMA"] + 0.3
     B["L10"] = son("N09") + 0.12
     E["KURUTMA"] = B["L10"] + sum(_bos0("L10")[0]) / 2
     E["GOZLUK"] = E["KURUTMA"] + 0.5
-    E["SKOR2"] = son("L10") + 0.25
-    E["MEHMET_GEL"] = son("L10") + 0.85
+    E["SKOR2"] = son("L10") + 0.55
+    E["MEHMET_GEL"] = son("L10") + 1.25
     B["M03"] = E["MEHMET_GEL"] + 0.4
     B["N10"] = son("M03") + 0.12
     B["L11"] = son("N10") + 0.15
-    E["GECE"] = son("L11") + 0.75
-    E["TELEFON"] = E["GECE"]; E["SIPARIS"] = E["TELEFON"] + 1.0; E["TELEFON_SON"] = E["TELEFON"] + 1.95
+    E["GECE"] = son("L11") + 0.45
+    E["TELEFON"] = E["GECE"]; E["SIPARIS"] = E["TELEFON"] + 0.75; E["TELEFON_SON"] = E["TELEFON"] + 1.45
     B["N11"] = E["TELEFON_SON"] + 0.15
     B["L12"] = son("N11") + 0.15; E["KIRMIZI"] = B["L12"] + 0.3
     E["KART"] = son("L12") + 0.3; E["TOPLAM"] = E["KART"] + 3.0
@@ -98,6 +103,8 @@ def vox(k):
     x = S.load(os.path.join(VP, k + ".wav"))
     r = np.sqrt((x[np.abs(x) > 0.02] ** 2).mean())
     x = x * (0.16 / max(r, 1e-6))
+    if k == "L08":                                  # "Teşekkürler, tam yıkanma vaktiydi" kesildi
+        n = int(_l08_son() * S.SR); x = x[:n].copy(); f = int(0.06 * S.SR); x[-f:] *= np.linspace(1, 0, f)[:, None] if x.ndim == 2 else np.linspace(1, 0, f)
     if k == "L07":                                  # arıza sesi: tepeleri ez, gövdeyi büyüt
         x = np.tanh(x * 2.5) * 0.55
     return x
@@ -1478,6 +1485,9 @@ def c_yikama(c, t, bas=False):
         c.translate(540, 980); c.scale(1.38, 1.38); c.translate(-600, -960)
     else:
         yakinlas(c, t, YIKAMA, 1.05, 540, 900, 4)
+        if t >= KURUTMA + 0.45:                     # saç kabarınca kaynananın yüzüne ani yakınlaşma
+            yakinlas(c, t, KURUTMA + 0.45, 1.55, YK_N[0], YK_N[1] - YK_N[2] * 190, 0.1)
+            sars(c, t, KURUTMA + 0.45, 0.35, 22)
     sars(c, t, BASLA["N09"], 0.3, 14)
     kur = t >= KURUTMA
     gl = t >= GOZLUK
@@ -1542,8 +1552,14 @@ def c_yikama_ust(c, t):
         yazi(c, "MOD: HASSAS YIKAMA · 40°C", 540, 560, 44, "#8ff0ff", 8, 0.95, font="DejaVu Sans Mono")
     elif t < KURUTMA:
         damga(c, "YIKAMA TAMAMLANDI ✓", 540, 600, BASLA["L10"] + 0.4, t, "#2fd07a", 60, -0.06)
-    else:
+    elif t < KURUTMA + 0.45:
         damga(c, "KURUTMA: 90°C", 540, 600, KURUTMA + 0.05, t, "#ff8a2a", 66, -0.06)
+    else:
+        p = ease(ramp(t, KURUTMA + 0.45, KURUTMA + 0.6))
+        c.save(); c.translate(330, 650); c.rotate(-0.2); c.scale(0.4 + 0.6 * p * (1 + 0.15 * math.sin((t - KURUTMA) * 30) * (1 - ramp(t, KURUTMA + 0.6, KURUTMA + 1.0))), 0.4 + 0.6 * p)
+        yazi(c, "POF!", 0, 0, 170, "#ffe14a", 18)
+        c.restore()
+        yazi(c, "SAÇ HACMİ: %400", 540, 1650, 62, "#ff8a2a", 9, ramp(t, KURUTMA + 0.75, KURUTMA + 0.9), font="DejaVu Sans Mono")
 
 
 MH_N, MH_L, MH_M = (520, 1160, 1.2), (160, 1160, 1.1), (930, 1170, 1.15)
@@ -1599,7 +1615,7 @@ def c_telefon(c, t):
             c.set_source_rgba(1, 1, 1, 0.6); c.set_line_width(5); c.stroke()
         yazi(c, "Robotlar bundan korkuyor!", 200, 820, 34, "#222222", 0, hiza=0)
         yazi(c, "880 B izlenme · 2 gün önce", 200, 870, 28, "#777777", 0, hiza=0)
-        q = ramp(t, TELEFON + 0.6, TELEFON + 0.9)
+        q = ramp(t, TELEFON + 0.4, TELEFON + 0.65)
         if q > 0:
             fx_, fy_ = 620 + 180 * (1 - q), 600 + 500 * (1 - q)
             elips(c, fx_, fy_, 60, 75); dol(c, "#e9b996", 4)
@@ -1657,6 +1673,13 @@ def gece_ust(c, t):
     yazi(c, "ÖN KAMERA", 980, 432, 28, "#ffffff", 5, 0.8, font="DejaVu Sans Mono", hiza=1)
     yuv(c, 140, 470, 800, 70, 35); c.set_source_rgba(0.1, 0.5, 0.25, 0.8); c.fill()
     yazi(c, "KARGO: YOLDA · 3 GÜN", 540, 518, 36, "#ffffff", 0, 0.95, font="DejaVu Sans Mono")
+    if t >= KIRMIZI + 0.2:                          # Lina'nın kırmızı ekranı: karşı plan
+        for i, m_ in enumerate(("TEHDİT: MIKNATIS", "KARŞI PLAN: HAZIR", "HEDEF: KAYNANA")):
+            t0 = KIRMIZI + 0.2 + i * 0.45
+            n = int(max(0, t - t0) * 28)
+            if n > 0:
+                yazi(c, m_[:n] + ("_" if n < len(m_) and int(t * 8) % 2 else ""), 70, 600 + i * 62, 44, "#ff3b3b", 7, 0.95,
+                     font="DejaVu Sans Mono", hiza=0)
 
 
 def c_kart(c, t):
@@ -1804,6 +1827,10 @@ def miks(yol):
     sfx(fx("reddedildi"), BASLA["L10"] + 0.4, 0.2)
     sfx(fx("sac_kurutma"), KURUTMA, 0.45, 0.2)
     sfx(fx("gozluk_ucus"), GOZLUK, 0.7, -0.4)
+    sfx(fx("crash_zoom"), KURUTMA + 0.4, 0.6)
+    sfx(fx("kopuk"), KURUTMA + 0.45, 0.8)
+    sfx(fx("rimshot"), KURUTMA + 0.5, 0.45)
+    sfx(fx("gulme_buyuk"), KURUTMA + 0.65, 0.65)
     sfx(S.ding(), SKOR2, 0.45); sfx(fx("seyirci_kahkaha2"), SKOR2 + 0.05, 0.5)
     # Mehmet
     sfx(fx("kapi_zili"), MEHMET_GEL - 0.3, 0.0)
