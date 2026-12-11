@@ -192,13 +192,15 @@ def altyazi(c, t):
             aktif = j
     y = 1290 if not (GECE <= t < KART) else 1330
     c.save()
-    c.select_font_face("DejaVu Sans", 0, 1); boy = 62; c.set_font_size(boy)
-    bosl = 44
+    telefonda = TELEFON <= t < TELEFON_SON
+    c.select_font_face("DejaVu Sans", 0, 1); boy = 50 if telefonda else 62; c.set_font_size(boy)
+    bosl = 36 if telefonda else 44
+    sinir = 640 if telefonda else 960
     # satırlara sar
     satirlar, cur, gen = [], [], 0
     for j, w in enumerate(satir):
         e = c.text_extents(w[1]).x_advance
-        if cur and gen + bosl + e > 960:
+        if cur and gen + bosl + e > sinir:
             satirlar.append(cur); cur, gen = [], 0
         cur.append((j, w[1], e)); gen += (bosl if len(cur) > 1 else 0) + e
     if cur:
@@ -1473,7 +1475,7 @@ SARMA = 0.55                     # "◄◄ 1 SAAT ÖNCE"
 SOG_T0 = BASLA["N03"] - 0.02     # çığlık sahnesinin bölümdeki yeri
 GUM_KEL = [("OĞLUM", 0, "#ffffff"), ("ÇİN'DEN", 0, "#ffffff"), ("ROBOT", 1, "#ffe14a"), ("GELİN", 1, "#ffe14a"),
            ("ALDI!", 1, "#ff3b3b")]
-GUM_T = [0.06 + 0.36 * i for i in range(len(GUM_KEL))]
+GUM_T = [0.66 + 0.36 * i for i in range(len(GUM_KEL))]     # "Aaaa!" bittikten sonra
 TOPLAM2 = SOGUK + SARMA + (TOPLAM - KAPI)
 
 
