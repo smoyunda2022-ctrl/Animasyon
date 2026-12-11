@@ -71,7 +71,7 @@ def _plan():
     E["ARIZA"] = E["SPLASH"] + 0.3; B["L07"] = E["ARIZA"] + 0.08
     E["ZAFER"] = son("L07") + 0.05; B["N08"] = E["ZAFER"] + 0.03
     E["SKOR1"] = B["N08"] + 2.2
-    E["SESSIZ"] = son("N08") + 0.05
+    E["SESSIZ"] = son("N08") + 1.1                       # replikten sonra halay müziği tek başına
     E["REBOOT"] = E["SESSIZ"] + 0.3
     B["L08"] = E["REBOOT"] + 0.4
     B["L09"] = son("L08") + 0.12; E["DRUM"] = B["L09"] + 0.15
@@ -1421,6 +1421,14 @@ def c_zafer(c, t):
     diz = 26 * abs(math.sin(vur))                   # her vuruşta diz kırıp yaylanma
     omuz = 13 * math.sin(p * 34) * min(1, p / 0.3)  # sürekli omuz titretme
     x, y, s_ = 400 + adim, 1150 + diz, 1.3
+    vurus = (p * 2.6) % 1                           # davul vuruşunda kamera nabzı
+    if p > 0:
+        z = 1 + 0.035 * math.exp(-vurus * 7)
+        c.translate(540, 1000); c.scale(z, z); c.translate(-540, -1000)
+    c.save()                                        # gövde ritimle sağa sola yatar, vuruşta basılır
+    egim = 0.09 * math.sin(vur / 2)
+    c.translate(x, y + 520); c.rotate(egim); c.scale(1 + 0.03 * abs(math.sin(vur)), 1 - 0.04 * abs(math.sin(vur)))
+    c.translate(-x, -(y + 520))
     w = p * 10                                      # mendil başın üstünde daire çizer
     el_m = (215 + 35 * math.cos(w), -380 + 28 * math.sin(w))
     kisi(c, x + omuz, y, s_, "nazife", st("sinsi" if p > 0.7 else "gulumse", t, "N08", "n", bak=(0.2, 0), bob=0, kirp=False,
@@ -1428,6 +1436,10 @@ def c_zafer(c, t):
                                           eller={"sol": (-95, 215), "sag": el_m}, el_sag="acik"), t)
     mx, my = dunya((x + omuz, y, s_), *el_m)
     mendil(c, mx, my - 6, t, 1.15, -1.1 + w)
+    c.restore()
+    for k in range(2):                              # yerde ritimle ses dalgası halkaları
+        f = (vurus + k * 0.5) % 1
+        elips(c, x, 1720, 120 + 260 * f, 22 + 40 * f); c.set_source_rgba(1, 0.85, 0.3, 0.5 * (1 - f)); c.set_line_width(6); c.stroke()
     for k in range(3):                              # müzik notaları
         f = (p * 0.8 + k * 0.33) % 1
         nx, ny = 160 + k * 300 + 40 * math.sin(p * 3 + k), 900 - 500 * f
@@ -1867,7 +1879,8 @@ def miks(yol):
     muz(dongu("muzik_sitcom", PLANB - 0.0), 0.0, 0.5)
     muz(dongu("sinsi_muzik", KOVA + 0.2 - PLANB), PLANB, 0.6)
     muz(dongu("muzik_sitcom", ARIZA - KOVA), KOVA, 0.45)
-    muz(kes(dongu("halay_davul", SESSIZ - ZAFER + 0.4), SESSIZ - ZAFER + 0.1, 0.08), ZAFER, 0.85)
+    hz = kes(dongu("halay_zurna1", SESSIZ - ZAFER + 0.4), SESSIZ - ZAFER, 0.06)
+    m.put(m.vox, hz * np.clip((np.arange(len(hz)) / S.SR - (BASLA["N08"] + sure("N08") - ZAFER)) / 0.25, 0.32, 1.0)[:, None], ZAFER, 0.5)
     muz(dongu("muzik_sitcom", YIKAMA - REBOOT), REBOOT, 0.4)
     robot_arp(REBOOT, BASLA["L08"] + 0.6, m, 0.05)
     muz(dongu("yikama_muzik", MEHMET_GEL - YIKAMA), YIKAMA, 0.6)
