@@ -1,0 +1,17 @@
+c00 dizi kayra13 67.30 70.15
+c01 vid kayra 1.80 5.50
+c02 vid kayra 148.60 154.00
+c03 ep2 kayra2 56.90 60.20
+c04 ep3 kayra3 73.30 78.00
+c05 dizi kayra4 62.40 66.40
+c06 dizi kayra5 45.40 49.50
+c07 dizi kayra6 57.60 62.70
+c08 dizi kayra7 52.80 56.90
+c09 dizi kayra8 38.10 42.20
+c10 dizi kayra9 51.00 55.10
+c11 dizi kayra10 46.40 49.80
+c12 dizi kayra11 35.80 39.20
+c13 dizi kayra11 46.90 49.95
+c14 dizi kayra12 0.00 2.60
+c15 dizi kayra13 50.40 55.50
+c16 dizi kayra13 62.30 66.30
