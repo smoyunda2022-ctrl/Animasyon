@@ -1477,6 +1477,22 @@ GUM_T = [0.06 + 0.36 * i for i in range(len(GUM_KEL))]
 TOPLAM2 = SOGUK + SARMA + (TOPLAM - KAPI)
 
 
+@functools.lru_cache(None)
+def gum_ses():
+    """Telefon hoparlöründe de duyulan GÜM: ElevenLabs darbesi + doyurulmuş orta frekans gövde + tık."""
+    sr = S.SR
+    n = int(0.55 * sr); tt = np.arange(n) / sr
+    f = 320 * np.exp(-tt / 0.05) + 130                     # perdesi düşen gövde
+    govde = np.sin(2 * np.pi * np.cumsum(f) / sr) * np.exp(-tt / 0.16)
+    govde = np.tanh(govde * 7.0) / np.tanh(7.0)             # doyurma: telefonda duyulan harmonikler
+    tik = S.bp(np.random.default_rng(3).normal(0, 1, n), 1200, 4500) * np.exp(-tt / 0.012) * 0.6
+    el = fx("gum1", 1.0)[:n]
+    el = np.pad(el, (0, n - len(el)))
+    x = 0.75 * govde + 0.45 * S.hp(el, 110) + tik
+    x = S.hp(x, 125)
+    return x / max(np.abs(x).max(), 1e-6) * 0.95
+
+
 def kelime_gum(c, t):
     c.save()
     c.select_font_face("DejaVu Sans", 0, 1)
@@ -1549,8 +1565,7 @@ def miks_final(yol, tam_wav):
     on(fx("sprey"), 0.0, 0.35)
     on(fx("tespih"), 0.35, 0.3)
     for g in GUM_T:                              # GÜM: kalın darbe + kısa çarpma
-        on(fx("bas_vurus"), g - 0.01, 0.75)
-        on(S.lp(fx("crash_zoom")[:int(0.12 * S.SR)], 900), g - 0.03, 0.35)
+        on(gum_ses(), g - 0.005, 0.8)
     on(fx("gulme_buyuk"), SOGUK - 0.4, 0.45)
     on(fx("kayit_cizik"), SOGUK - 0.02, 0.45); on(fx("geri_sar"), SOGUK, 0.55)
     tmp = yol + ".bas.wav"; m.yaz(tmp)
