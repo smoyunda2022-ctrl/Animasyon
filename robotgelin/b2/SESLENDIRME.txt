@@ -1,0 +1,29 @@
+ROBOT GELİN - BÖLÜM 2 "SU" - SESLENDİRME
+=========================================
+Her repliği ayrı üret, dosyayı KOD.mp3 olarak adlandır (ör. L06.mp3). Hepsini tek zip yap.
+Sesler ve ayarlar 1. bölümle AYNI (karakterler her bölüm aynı duyulmalı):
+
+  Lina   : Eda Atlas          (mBUB5zYuPwfVE6DTcEjf)   Stability 90 / Similarity 85 / Clone 60
+  Nazife : Sermin             (9GYMX9eMWSq1yjiwXb7B)   Stability 25 / Similarity 75 / Clone 50
+  Mehmet : Arman Yılmazkurt   (qUGjOGoUuQBTUqwY8n0e)   Stability 40 / Similarity 75 / Clone 50
+  Dil: Turkish. Robot efektini ben eklerim, Lina'yı temiz kaydet.
+
+---------------- LİNA (7) ----------------
+L06 — [calm, polite, flat] Teşekkürler anneciğim. Ben elektrikle beslenirim.
+L07 — [glitching, stuttering, slowing down] Su... su algı... algılan-dı-dı-dı...
+L08 — [cheerful, calm] Su direnci: IP68. Teşekkürler, tam yıkanma vaktiydi.
+L09 — [flat, announcing] Yıkama modu başlatılıyor.
+L10 — [flat, announcing] Yıkama tamamlandı. Kurutma başlıyor.
+L11 — [proud, cheerful] Annenizi yıkadım. Program: hassas yıkama, kırk derece.
+L12 — [slow, quiet, slightly menacing] Kargonuzu... takip ediyorum.
+
+---------------- NAZİFE (6) ----------------
+N06 — [fake sweet, overly kind] Lina kızım... susamışsındır. Al, iç şu suyu.
+N07 — [whispering, sly] Öyle mi... O zaman plan B.
+N08 — [triumphant, excited, laughing] Bozuldu! Bozuldu! Yaşasın!
+N09 — [shrieking, soaked, outraged] Mehmet! Gelinin beni yıkadı!
+N10 — [through gritted teeth, dripping, angry] Sorma oğlum. Sorma.
+N11 — [sinister whisper] Çin'den gelen... Çin'le gider.
+
+---------------- MEHMET (1) ----------------
+M03 — [confused, surprised] Anne... neden ıslaksın?
