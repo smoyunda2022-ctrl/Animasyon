@@ -1159,7 +1159,7 @@ def kare(t, skorsuz=False):
     # kesmelerde savrulma (whip pan): yatay hareket bulanıklığı + kayma
     for i, kt in enumerate((BASLA["N01"] - 0.02, KAPI, SALON_KUTU, YAN_BAKIS, TARAMA, CIGLIK, DUELLO, HUD_YAS, MEHMET,
                             GECE, TELEFON, TELEFON_SON, KART)):
-        if kt <= t < kt + 0.12:
+        if kt <= t < kt + 0.12 and not skorsuz:
             import cv2
             p = (t - kt) / 0.12
             a = np.ndarray((H, W, 4), np.uint8, s.get_data(), strides=(s.get_stride(), 4, 1))
@@ -1528,6 +1528,33 @@ def kelime_gum(c, t):
     c.restore()
 
 
+def ilk_kare(c, t):
+    """Sessiz izleyen için de ilk an dolu olsun: soldan yüze sprey jeti + 'BU NE?!' yazısı."""
+    yx, yy = 540, 920                              # kaynananın yüzü (ekran)
+    if t < 0.75:
+        a = 1 - ramp(t, 0.45, 0.75)
+        rng_ = np.random.default_rng(7)
+        for i in range(70):                        # damlacıklar soldan yüze akar
+            f = (t * 2.6 + rng_.random()) % 1
+            x = -40 + (yx - 60 + 40) * f
+            y = 760 + (yy - 760) * f + rng_.normal(0, 26) * f
+            r = 3 + 5 * rng_.random()
+            elips(c, x, y, r, r); c.set_source_rgba(0.85, 0.95, 1, 0.85 * a); c.fill()
+        c.move_to(-40, 745); c.line_to(yx - 40, yy - 70); c.line_to(yx - 40, yy + 70); c.line_to(-40, 790); c.close_path()
+        g = cairo.LinearGradient(-40, 0, yx, 0)
+        g.add_color_stop_rgba(0, 1, 1, 1, 0.75 * a); g.add_color_stop_rgba(1, 0.85, 0.95, 1, 0.25 * a)
+        c.set_source(g); c.fill()
+        for k in range(5):                         # yüzde patlayan bulut
+            p = ramp(t, 0.0 + k * 0.05, 0.4 + k * 0.05)
+            elips(c, yx - 30 + 40 * math.cos(k * 1.7), yy + 30 * math.sin(k * 2.3), 60 + 170 * p, 50 + 140 * p)
+            c.set_source_rgba(0.95, 0.98, 1, 0.55 * (1 - p) * a); c.fill()
+    if t < GUM_T[0]:                               # büyük kelimeler gelene kadar
+        p = 0.65 + 0.35 * ease(ramp(t, 0, 0.06))      # ilk karede de görünür
+        c.save(); c.translate(540 + 8 * math.sin(t * 60), 600); c.rotate(-0.06); c.scale(1.6 - 0.6 * p, 1.6 - 0.6 * p)
+        yazi(c, "BU NE?!", 0, 40, 130, "#ffe14a", 20, p)
+        c.restore()
+
+
 def kare_final(t):
     """Yayın sırası: çığlık (soğuk açılış) -> geri sarma -> bölüm kapı zilinden devam."""
     if t < SOGUK:
@@ -1542,6 +1569,7 @@ def kare_final(t):
             arr = _np.ndarray((H, W, 4), _np.uint8, s.get_data(), strides=(s.get_stride(), 4, 1))
             arr[:] = _np.roll(arr, int(18 * a * (1 if int(g * 10) % 2 else -1)), axis=0); s.mark_dirty()
             c = cairo.Context(s)
+        ilk_kare(c, t)
         kelime_gum(c, t)
         return s
     if t < SOGUK + LINA_EK:                      # ters çekim: Lina'ya yakın, ifadesiz
