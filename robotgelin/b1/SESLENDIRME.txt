@@ -1,0 +1,69 @@
+ROBOT GELİN - BÖLÜM 1 "HOŞ GELDİN GELİN" - SESLENDİRME
+=======================================================
+
+NASIL YAPILIR
+- ElevenLabs > Voices > Voice Library'de aşağıdaki ses adını ya da Voice ID'yi ara,
+  "Add to my voices" ile ekle.
+- Model: Eleven v3 (köşeli parantezli duygu etiketlerini [fısıltı] gibi okur).
+  v3 yoksa Multilingual v2 seç ve etiketleri sil.
+- Her repliği AYRI üret, dosyayı KOD ile adlandır: L01.mp3, N01.mp3 ...
+- Toplam 12 dosya. Hepsini tek zip olarak gönder.
+- Lina'nın robot efektini, yankıyı ve ses seviyelerini ben eklerim; temiz kaydet.
+
+SES SEÇİMİ (karakter -> ElevenLabs sesi)
+---------------------------------------
+NAZİFE (kaynana, 60'larında, sivri dilli, dramatik)
+  Ana ses : Sultan - Theatrical, Narrator      Voice ID: gyxPK6bLXQAkBSCeAKvk
+  Yedek   : Ayla - Warm & Reassuring (yaşlı)   Voice ID: 5Sv4oz4UmgctrUXTqWne
+  Ayar    : Stability 0.30 (abartılı oyun için düşük), Style 0.6
+
+LİNA (robot gelin, düz, kibar, hiç duygu yok gibi)
+  Ana ses : Eda Atlas - Smooth, Clear          Voice ID: mBUB5zYuPwfVE6DTcEjf
+  Yedek   : Gozde Arikan - Soft, Warm, Clear   Voice ID: aEJD8mYP0nuof1XHShVY
+  Ayar    : Stability 0.85 (tekdüze, robotik), Style 0
+
+MEHMET (30'larında, saf, ezik, iki kadın arasında kalan)
+  Ana ses : Arman Yılmazkurt - Upbeat, Casual  Voice ID: qUGjOGoUuQBTUqwY8n0e
+  Yedek   : Yunus - Charismatic Turkish Male   Voice ID: Q5n6GDIjpN0pLOlycRFT
+  Ayar    : Stability 0.40, Style 0.4
+
+Not: Sesleri ilk bölümde seçtikten sonra hiç değiştirme; dizi boyunca aynı kalmalı.
+
+REPLİKLER
+---------
+
+L01 (Lina)
+[flat, robotic, curious] Terlik algılandı. Bu bir sevgi gösterisi mi?
+
+N01 (Nazife)
+[shouting, shocked] Mehmet! Bu ne biçim gelin?!
+
+M01 (Mehmet)
+[excited, childlike] Anne, bak! Geldi! Gelinin geldi!
+
+L02 (Lina)
+[sweet, robotic, calm] Merhaba Mehmet. Ben Lina. Sana sonsuza kadar hizmet edeceğim.
+
+N02 (Nazife)
+[sly, sweet but poisonous] Gel bakalım gelin hanım... önce elimi öp.
+
+L03 (Lina)
+[flat, polite] Bakteri tespit edildi. Öpme işlemi reddedildi. Dezenfekte ediliyor.
+
+N03 (Nazife)
+[screaming, dramatic] Aaaa! Gözüm! Mehmet, kadın beni ilaçladı!
+
+N04 (Nazife)
+[cold, threatening, slow] Bu evde iki kadın olmaz.
+
+L04 (Lina)
+[flat, innocent] Haklısınız. Ben kadın değilim. Siz de... yakında emekli olacaksınız.
+
+M02 (Mehmet)
+[pleading, helpless] Anne... Lina... lütfen... ikiniz de sakin.
+
+N05 (Nazife)
+[whispering, sly] Bu robotu nasıl bozarım... YouTube'a soracağım.
+
+L05 (Lina)
+[whispering, robotic, ominous] Ben de sizi nasıl bozarım... araştırıyorum.
