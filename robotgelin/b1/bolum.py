@@ -585,53 +585,125 @@ POP.update(nazife=(0.62, BASLA["N01"], YAN_BAKIS, SPREY + 0.05, CIGLIK, DUELLO +
 # ---------------------------------------------------------------- çekimler
 YAKALA = 0.62
 GUM1, GUM2 = 0.02, 0.26
-NAZ_K, LIN_K = (300, 1150, 1.08), (790, 1130, 1.08)      # kanca ikili kadrajı
+NAZ_K, LIN_K = (250, 1150, 1.08), (850, 1130, 1.08)
+ATIS = 0.24          # kaynananın elinden çıkış
+KOL_UZA = 0.44       # teleskopik kolun fırlaması
+KOL_GERI = 1.15      # kanca ikili kadrajı
+
+
+YAK_XY = (575, 905)
 
 
 def terlik_yol(t):
-    """Nazife'nin elinden Lina'nın eline, ağır çekim."""
-    hx_, hy_ = LIN_K[0] + LIN_K[2] * -150, LIN_K[1] + LIN_K[2] * -230
-    if t >= YAKALA:
-        return hx_ + 10, hy_ - 30, 0.95, 0.2
-    p = ease(t / YAKALA)
-    x0, y0 = 450, 760
-    return x0 + (hx_ - x0) * p, y0 + (hy_ - 30 - y0) * p - 60 * math.sin(p * math.pi), 0.95, -1.0 + 3.0 * p
+    """Kaynananın elinden Lina'nın yüzüne; teleskopik kol yarı yolda yakalar, sonra geri çeker."""
+    x0, y0 = NAZ_K[0] + NAZ_K[2] * 215, NAZ_K[1] - NAZ_K[2] * 250
+    if t < ATIS:
+        return x0, y0, 0.95, -0.6
+    if t < YAKALA:
+        p = (t - ATIS) / (YAKALA - ATIS)
+        return x0 + (YAK_XY[0] - x0) * p, y0 + (YAK_XY[1] - y0) * p - 70 * math.sin(p * math.pi), 0.95, -0.6 + 4.2 * p
+    hx_, hy_ = kol_uc(t)
+    return hx_ + 5, hy_ - 35, 0.95, 0.2
+
+
+def kol_uc(t):
+    """Teleskopik kolun ucu (dünya koordinatı)."""
+    lx, ly, ls = LIN_K
+    om = (lx - ls * 100, ly + ls * 40)
+    dur = (lx - ls * 140, ly + ls * 300)
+    if t < KOL_UZA:
+        return dur
+    if t < YAKALA:
+        p = ease((t - KOL_UZA) / (YAKALA - KOL_UZA))
+        return dur[0] + (YAK_XY[0] - dur[0]) * p, dur[1] + (YAK_XY[1] - dur[1]) * p
+    p = ease(ramp(t, KOL_GERI, KOL_GERI + 0.35))
+    son = (lx - ls * 205, ly - ls * 60)          # terliği göğsünün önünde tutar
+    return YAK_XY[0] + (son[0] - YAK_XY[0]) * p, YAK_XY[1] + (son[1] - YAK_XY[1]) * p
+
+
+def teleskop_kol(c, t):
+    lx, ly, ls = LIN_K
+    ox, oy = lx - ls * 100, ly + ls * 40
+    hx_, hy_ = kol_uc(t)
+    dx, dy = hx_ - ox, hy_ - oy
+    L = math.hypot(dx, dy); ux, uy = dx / L, dy / L
+    c.save(); c.set_line_cap(1)
+    for i, (w, renk) in enumerate(((56, "#c9d0db"), (44, "#dfe4ec"), (34, "#eef1f6"))):
+        a = L * i / 3; b = L
+        c.move_to(ox + ux * a, oy + uy * a); c.line_to(ox + ux * b, oy + uy * b)
+        c.set_source_rgb(0.12, 0.1, 0.12); c.set_line_width(w + 8); c.stroke()
+        c.move_to(ox + ux * a, oy + uy * a); c.line_to(ox + ux * b, oy + uy * b)
+        c.set_source_rgba(*hx(renk)); c.set_line_width(w); c.stroke()
+        if i:                                       # boğum halkası + mavi led
+            elips(c, ox + ux * a, oy + uy * a, w / 2 + 6, w / 2 + 6); dol(c, "#9aa3b2", 3.5)
+            elips(c, ox + ux * a, oy + uy * a, 6, 6); c.set_source_rgba(0.3, 0.9, 1, 1); c.fill()
+    elips(c, hx_, hy_, 30, 30); dol(c, "#f4f6fa", 4)
+    for k in range(4):
+        a = math.atan2(uy, ux) + (k - 1.5) * 0.45
+        c.move_to(hx_ + 22 * math.cos(a), hy_ + 22 * math.sin(a)); c.line_to(hx_ + 44 * math.cos(a), hy_ + 44 * math.sin(a))
+        c.set_source_rgb(0.12, 0.1, 0.12); c.set_line_width(17); c.stroke()
+        c.move_to(hx_ + 22 * math.cos(a), hy_ + 22 * math.sin(a)); c.line_to(hx_ + 44 * math.cos(a), hy_ + 44 * math.sin(a))
+        c.set_source_rgba(*hx("#f4f6fa")); c.set_line_width(10); c.stroke()
+    c.restore()
 
 
 def c_kanca(c, t):
-    """İkili kadraj: kaynana terliği fırlatır, Lina bakmadan tek eliyle yakalar."""
+    """1) Yakın plan: kaynana köpürür, terliği fırlatır. 2) Savrulma: Lina bakmadan teleskopik koluyla havada kapar."""
     salon(c, 280, True)
-    yakinlas(c, t, 0, 1.0 + 0.03 * t, 540, 1000, 3)
-    yakala = t >= YAKALA
-    sars(c, t, GUM1, 0.2, 26); sars(c, t, GUM2, 0.22, 30)
-    if yakala:
-        sars(c, t, YAKALA, 0.3, 18)
     nx, ny, ns = NAZ_K
-    atis = ease(ramp(t, -0.2, 0.2))
-    kisi(c, nx, ny, ns, "nazife", st("saskin" if t > YAKALA + 0.15 else "kizgin", t, None, "n", bak=(0.8, 0),
-                                      eller={"sol": (-128, 380), "sag": (150 + 60 * atis, -260 + 120 * atis)}, el_sag="acik"), t)
+    yakin = t < 0.30
+    if yakin:                                       # kaynananın yüzüne çarpma yakınlaşma
+        z = 2.05 - 0.15 * ease(ramp(t, 0, 0.3))
+        fx_, fy_ = nx + 40, ny - ns * 175
+        c.translate(540, 820); c.scale(z, z); c.translate(-fx_, -fy_)
+    else:
+        yakinlas(c, t, 0.3, 1.0 + 0.04 * (t - 0.3), 540, 1000, 3)
+    sars(c, t, GUM1, 0.2, 16); sars(c, t, GUM2, 0.22, 30)
+    yakala = t >= YAKALA
+    if yakala:
+        sars(c, t, YAKALA, 0.3, 22)
+    geri = ease(ramp(t, -0.05, ATIS))              # kolu arkaya alıp fırlatır
+    ileri = ease(ramp(t, ATIS - 0.04, ATIS + 0.06))
+    el_s = (60 + 150 * ileri - 30 * geri * (1 - ileri), -330 + 90 * ileri)
+    kisi(c, nx, ny, ns, "nazife", st("saskin" if t > YAKALA + 0.1 else "kizgin", t, None, "n", bak=(0.8, 0),
+                                      eller={"sol": (-128, 380), "sag": el_s}, el_sag="acik",
+                                      ofke=1.0 if t < YAKALA else 0.6, oval=t > YAKALA + 0.1), t)
     lx, ly, ls = LIN_K
-    kalk = ease(ramp(t, 0.3, YAKALA))
-    kisi(c, lx, ly, ls, "lina", st("bos" if t < YAKALA + 0.4 else "gulumse", t, "L01", "lina", bak=(0.5, 0), kirp=False,
-                                    eller={"sol": (-128 - 22 * kalk, 380 - 610 * kalk), "sag": (128, 380)}, el_sol="acik"), t)
+    uza = t >= KOL_UZA
+    kisi(c, lx, ly, ls, "lina", st("bos" if t < YAKALA + 0.5 else "gulumse", t, "L01", "lina", bak=(0.3, 0), kirp=False,
+                                    eller={"sol": (-150, 330) if not uza else (-60, 40), "sag": (128, 380)}), t)
+    if uza:
+        teleskop_kol(c, t)
+        if KOL_UZA <= t < YAKALA + 0.1:            # kolun fırlama izi
+            hx_, hy_ = kol_uc(t)
+            for k in range(3):
+                c.move_to(hx_ + 40 + k * 30, hy_ + 30 + k * 18); c.line_to(hx_ + 150 + k * 40, hy_ + 100 + k * 26)
+                c.set_source_rgba(0.5, 0.95, 1, 0.8); c.set_line_width(6); c.stroke()
     tx, ty, s_, aci = terlik_yol(t)
-    terlik(c, tx, ty, s_, aci)
-    if not yakala:                              # hız çizgileri
+    if t >= ATIS - 0.02 or yakin:
+        terlik(c, tx, ty, s_, aci)
+    if ATIS <= t < YAKALA:                         # hız çizgileri
         for k in range(4):
             c.move_to(tx - 90 - k * 30, ty - 30 + k * 22); c.line_to(tx - 220 - k * 40, ty - 10 + k * 26)
             c.set_source_rgba(1, 1, 1, 0.7); c.set_line_width(6); c.stroke()
-    else:
-        for k in range(10):                     # darbe çizgileri
-            a = k * 0.63
-            r0 = 120 + 260 * ramp(t, YAKALA, YAKALA + 0.25)
-            c.move_to(tx + math.cos(a) * r0, ty + math.sin(a) * r0)
-            c.line_to(tx + math.cos(a) * (r0 + 80), ty + math.sin(a) * (r0 + 80))
-            c.set_source_rgba(1, 1, 1, 0.85 * (1 - ramp(t, YAKALA, YAKALA + 0.35))); c.set_line_width(7); c.stroke()
+    if yakala:
+        for k in range(12):                         # darbe çizgileri
+            a = k * 0.53
+            r0 = 90 + 300 * ramp(t, YAKALA, YAKALA + 0.25)
+            c.move_to(YAK_XY[0] + math.cos(a) * r0, YAK_XY[1] + math.sin(a) * r0)
+            c.line_to(YAK_XY[0] + math.cos(a) * (r0 + 90), YAK_XY[1] + math.sin(a) * (r0 + 90))
+            c.set_source_rgba(1, 1, 1, 0.9 * (1 - ramp(t, YAKALA, YAKALA + 0.35))); c.set_line_width(8); c.stroke()
+        q = ramp(t, YAKALA, YAKALA + 0.08) * (1 - ramp(t, YAKALA + 0.45, YAKALA + 0.6))
+        if q > 0:
+            c.save(); c.translate(YAK_XY[0] - 120, YAK_XY[1] - 150); c.rotate(-0.2); c.scale(0.6 + 0.4 * q, 0.6 + 0.4 * q)
+            yazi(c, "ŞAK!", 0, 0, 96, "#ffe14a", 14, q); c.restore()
 
 
 def c_kanca_ust(c, t):
     tx, ty, s_, _ = terlik_yol(t)
-    if t < YAKALA:
+    if t < 0.3:
+        pass
+    elif t < YAKALA:
         hedef(c, tx, ty, 120, t, "HEDEF: TERLİK · 42 km/s")
     else:
         hedef(c, tx, ty, 120, t, "YAKALANDI", (0.3, 1, 0.5))
@@ -1312,7 +1384,10 @@ def miks(yol):
     sfx(fx("terlik_ucus"), 0.0, 0.7)
     sfx(fx("hud_tarama"), 0.0, 0.35, 0.3)
     sfx(fx("terlik_yakala"), YAKALA - 0.05, 0.9); sfx(fx("bas_vurus"), YAKALA - 0.03, 0.45)
-    sfx(fx("robot_servo"), YAKALA + 0.05, 0.4, -0.3)
+    sfx(S.whoosh(0.18), ATIS - 0.03, 0.6, -0.3)
+    sfx(fx("robot_servo"), KOL_UZA - 0.02, 0.7, 0.3); sfx(S.whoosh(0.16), KOL_UZA, 0.5, 0.3)
+    sfx(fx("robot_servo"), KOL_GERI, 0.45, 0.3)
+    sfx(fx("seyirci_ooo"), YAKALA + 0.15, 0.3)
     for g in (GUM1, GUM2):                          # konu cümlesi çakılırken GÜM
         sfx(fx("bas_vurus"), g - 0.01, 1.0); sfx(fx("crash_zoom"), g - 0.12, 0.35)
     # skor tabelası
