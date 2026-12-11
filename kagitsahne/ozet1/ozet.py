@@ -176,10 +176,10 @@ def kare(n):
         # ilk kare: yazı tam görünür (Reels önizlemesi); sonra hafif nabız
         sc = 1.0 + 0.04 * math.sin(u * 7)
         bant = Image.new("RGBA", im.size, (0, 0, 0, 0))
-        ImageDraw.Draw(bant).rectangle((0, 360, W, 700), fill=(0, 0, 0, 150))
+        ImageDraw.Draw(bant).rectangle((0, 720, W, 1040), fill=(0, 0, 0, 150))
         im.alpha_composite(bant)
-        yazi(im, "1. SEZONDA", 450, 112, (255, 255, 255), sc)
-        yazi(im, "NE OLDU?", 600, 150, (235, 30, 25), sc)
+        yazi(im, "1. SEZONDA", 810, 112, (255, 255, 255), sc)
+        yazi(im, "NE OLDU?", 960, 150, (235, 30, 25), sc)
         yazi(im, "KAYRA · 13 BÖLÜM · 1 DAKİKA", 1290, 40, (255, 214, 80))
         damga(im)
         return im.convert("RGB")
@@ -208,8 +208,8 @@ def kare(n):
             ImageDraw.Draw(bant).rectangle((0, 1232 if ust else 1262, W, 1340), fill=(0, 0, 0, int(120 * a)))
             im.alpha_composite(bant)
         if ust:
-            yazi(im, ust, 1265, 50, (255, 255, 255), pop, a)
-        yazi(im, alt, 1306 if ust else 1300, 66, (240, 38, 30), pop, a)
+            yazi(im, ust, 1228, 50, (255, 255, 255), pop, a)
+        yazi(im, alt, 1310 if ust else 1300, 66, (240, 38, 30), pop, a)
         rozet(im, bolum)
         ilerleme(im, bolum, ease(u / sure(k)) if k == [q for q in KLIPLER if q[1] == bolum][-1] else min(1.0, u / sure(k) * 0.5))
         if u < 0.1:   # beyaz kesme flaşı
