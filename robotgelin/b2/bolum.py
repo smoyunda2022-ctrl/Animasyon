@@ -1880,8 +1880,8 @@ def miks(yol):
     muz(dongu("sinsi_muzik", KOVA + 0.2 - PLANB), PLANB, 0.6)
     muz(dongu("muzik_sitcom", ARIZA - KOVA), KOVA, 0.45)
     hz = kes(dongu("halay_zurna1", SESSIZ - ZAFER + 0.4), SESSIZ - ZAFER, 0.06)
-    env = np.clip((np.arange(len(hz)) / S.SR - (BASLA["N08"] + sure("N08") - ZAFER)) / 0.25, 0.22, 1.0)
-    m.put(m.vox, hz * (env[:, None] if hz.ndim == 2 else env), ZAFER, 0.75)
+    env = np.clip((np.arange(len(hz)) / S.SR - (BASLA["N08"] + sure("N08") - ZAFER)) / 0.25, 0.35, 1.0)
+    m.put(m.vox, hz * (env[:, None] if hz.ndim == 2 else env), ZAFER, 1.2)
     muz(dongu("muzik_sitcom", YIKAMA - REBOOT), REBOOT, 0.4)
     robot_arp(REBOOT, BASLA["L08"] + 0.6, m, 0.05)
     muz(dongu("yikama_muzik", MEHMET_GEL - YIKAMA), YIKAMA, 0.6)
@@ -1900,7 +1900,7 @@ GUM_KEL = [("KAYNANA", 0, "#ffffff"), ("ROBOTU", 0, "#ffffff"), ("SUYLA", 1, "#6
            ("ÇALIŞTI!", 1, "#ff3b3b")]
 GUM_T = [0.04 + 0.2 * i for i in range(len(GUM_KEL))]
 PRE = 1.05                               # kelimeler konuşmadan önce, kendi başına çakılsın
-SOGUK = PRE + (BASLA["L11"] - 0.03) - SOG_T0      # "Sorma oğlum. Sorma." bitene kadar
+SOGUK = PRE + (BASLA["M03"] + sure("M03") + 0.2) - SOG_T0      # "Sorma oğlum. Sorma." bitene kadar
 IP_T0 = BASLA["L08"] - 0.1                               # ters çekim: "Su direnci: IP68."
 IP_SON = BASLA["L08"] + bosluk()["L08"][1][0] + 0.05
 LINA_EK = 0.0
@@ -1988,7 +1988,7 @@ def miks_final(yol, tam_wav):
     for g in GUM_T:
         on(gum_ses(), g - 0.005, 0.8)
     on(S.whoosh(0.14), SOGUK - 0.04, 0.35)
-    on(fx("gulme_buyuk"), SOGUK - 0.35, 0.5)
+    on(fx("gulme_kisa"), SOGUK - 0.25, 0.45)
     tg = SOGUK + LINA_EK
     on(fx("kayit_cizik"), tg - 0.02, 0.45); on(fx("geri_sar"), tg, 0.55)
     tmp = yol + ".ek.wav"; m.yaz(tmp)
