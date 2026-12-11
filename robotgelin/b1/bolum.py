@@ -20,7 +20,7 @@ sys.path.insert(0, os.path.join(HERE, "..", "..", "tupludamat"))
 import sesmotor as S  # noqa: E402
 from motor import W, H, FPS, hx, dol, kont, elips, yuv, koyu  # noqa: E402
 
-FILIGRAN = "@robotgelin"
+FILIGRAN = "@robotgelinanimasyondizi"
 VP = os.path.join(HERE, "voices_p")
 RENDER = os.path.join(HERE, "render")
 rng = np.random.default_rng(7)
