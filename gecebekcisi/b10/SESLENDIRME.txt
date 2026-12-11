@@ -1,0 +1,37 @@
+GECE BEKÇİSİ - BÖLÜM 10 "TUZ" - SESLENDİRME
+Her repliği ayrı üret, dosyayı KOD adıyla kaydet (örn. C36.mp3).
+
+=== CEMİL ===
+C36
+[shocked, whispering] Nefes... nefes almayı öğrenmiş.
+
+C37
+[shouting, panicked] Anne! Tuz! Kapının dibine tuz dök!
+
+=== ANNE ===
+A09
+[scared, whispering fast] Cemil! Hat koptu... Kapıda sen varsın! Nefesin buhar yapıyor!
+
+A10
+[trembling, breathless] Döktüm... döktüm oğlum.
+
+A11
+[relieved, shaky exhale] Gitti... gitti oğlum.
+
+=== KAPIDAKİ (Cemil'in sesiyle) ===
+T09
+[desperate, shouting] Anne! Aç! Benim!
+
+T10
+[shivering, pleading] Anne... donuyorum... aç kapıyı.
+
+T11
+[screaming, angry] Anneee!
+
+=== HAYRİ (lambadan) ===
+H17
+[calm, grave] Eşiğe tuz dök, evlat. Tuzu insan geçer... o geçemez.
+
+=== FISILTI ===
+F08
+[whispering, slow, menacing] Kapıdan... girmedim ki.
