@@ -1905,7 +1905,8 @@ IP_T0 = BASLA["L08"] - 0.1                               # ters çekim: "Su dire
 IP_SON = BASLA["L08"] + bosluk()["L08"][1][0] + 0.05
 LINA_EK = 0.0
 SARMA = 0.42
-TOPLAM2 = SOGUK + LINA_EK + SARMA + TOPLAM
+GOVDE_T0 = BASLA["N06"] + kelimeler("N06")[3][2] - 0.16   # bölüm "Al, iç şu suyu." ile başlar
+TOPLAM2 = SOGUK + LINA_EK + SARMA + TOPLAM - GOVDE_T0
 
 
 def kare_final(t):
@@ -1958,9 +1959,9 @@ def kare_final(t):
         s.mark_dirty()
         c = cairo.Context(s)
         yazi(c, "◄◄", 540, 760, 110, "#ffffff", 12, 0.9)
-        yazi(c, "1 SAAT ÖNCE", 540, 930, 100, "#ffe14a", 16)
+        yazi(c, "NASIL OLDU?", 540, 930, 104, "#ffe14a", 16)
         return s
-    return kare(t - t0 - SARMA)
+    return kare(t - t0 - SARMA + GOVDE_T0)
 
 
 def miks_final(yol, tam_wav):
@@ -1994,6 +1995,8 @@ def miks_final(yol, tam_wav):
     tmp = yol + ".ek.wav"; m.yaz(tmp)
     ek = oku(tmp)[:len(bas)]
     ek = np.vstack([ek, np.zeros((len(bas) - len(ek), 2), np.float32)]) if len(ek) < len(bas) else ek
+    tam = tam[int(GOVDE_T0 * sr):].copy()
+    f2 = int(0.03 * sr); tam[:f2] *= np.linspace(0, 1, f2)[:, None]
     x = np.vstack([bas + ek * 0.55, tam])
     w = wave.open(yol, "wb"); w.setnchannels(2); w.setsampwidth(2); w.setframerate(sr)
     w.writeframes(np.clip(x, -32767, 32767).astype(np.int16).tobytes()); w.close()
