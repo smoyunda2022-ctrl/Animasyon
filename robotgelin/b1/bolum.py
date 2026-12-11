@@ -1094,7 +1094,7 @@ def c_kart(c, t):
 
 
 # ---------------------------------------------------------------- kare
-def kare(t):
+def kare(t, skorsuz=False):
     s = M.yuzey()
     c = cairo.Context(s)
     ust = None
@@ -1151,7 +1151,7 @@ def kare(t):
             c_hud_yas_ust(c, t)
         elif ust[0] == "gece":
             gece_ust(c, t)
-    if TARAMA <= t < GECE:
+    if TARAMA <= t < GECE and not skorsuz:
         skor_tabela(c, t)
     if t < KART:
         altyazi(c, t)
@@ -1467,6 +1467,104 @@ def miks(yol):
     m.yaz(yol)
 
 
+# ---------------------------------------------------------------- soğuk açılış: çığlık + kelime kelime GÜM
+SOGUK = 3.55                     # çığlık sahnesi
+SARMA = 0.55                     # "◄◄ 1 SAAT ÖNCE"
+SOG_T0 = BASLA["N03"] - 0.02     # çığlık sahnesinin bölümdeki yeri
+GUM_KEL = [("OĞLUM", 0, "#ffffff"), ("ÇİN'DEN", 0, "#ffffff"), ("ROBOT", 1, "#ffe14a"), ("GELİN", 1, "#ffe14a"),
+           ("ALDI!", 1, "#ff3b3b")]
+GUM_T = [0.06 + 0.2 * i for i in range(len(GUM_KEL))]
+TOPLAM2 = SOGUK + SARMA + (TOPLAM - KAPI)
+
+
+def kelime_gum(c, t):
+    c.save()
+    c.select_font_face("DejaVu Sans", 0, 1)
+    boy = 108; c.set_font_size(boy)
+    bosl = 34
+    satirlar = {0: [], 1: []}
+    for (k, sat, renk), t0 in zip(GUM_KEL, GUM_T):
+        satirlar[sat].append((k, renk, t0, c.text_extents(k).x_advance))
+    for sat, kel in satirlar.items():
+        gen = sum(e for *_, e in kel) + bosl * (len(kel) - 1)
+        olc = min(1.0, 940 / gen)
+        c.save(); c.translate(W / 2, 560 + sat * 130); c.scale(olc, olc); c.translate(-W / 2, -(560 + sat * 130))
+        x = W / 2 - gen / 2
+        y = 560 + sat * 130
+        for k, renk, t0, e in kel:
+            if t >= t0:
+                p = ease(ramp(t, t0, t0 + 0.07))
+                sc = 2.8 - 1.8 * p
+                c.save(); c.translate(x + e / 2, y - boy * 0.35); c.rotate((-0.05 if sat else 0.03) * (1 - p) * 4)
+                c.scale(sc, sc); c.translate(-e / 2, boy * 0.35)
+                c.move_to(0, 0); c.text_path(k)
+                c.set_source_rgba(0, 0, 0, min(1, p * 2)); c.set_line_width(20); c.set_line_join(1); c.stroke_preserve()
+                c.set_source_rgba(*hx(renk, min(1, p * 2))); c.fill()
+                c.restore()
+            x += e + bosl
+        c.restore()
+    c.restore()
+
+
+def kare_final(t):
+    """Yayın sırası: çığlık (soğuk açılış) -> geri sarma -> bölüm kapı zilinden devam."""
+    if t < SOGUK:
+        sh = sum(1 for g in GUM_T if g <= t < g + 0.1)
+        s = kare(SOG_T0 + t, skorsuz=True)
+        c = cairo.Context(s)
+        if sh:                                   # her GÜM'de sarsıntı + flaş
+            g = max(g for g in GUM_T if g <= t)
+            a = 1 - (t - g) / 0.1
+            c.rectangle(0, 0, W, H); c.set_source_rgba(1, 1, 1, 0.28 * a); c.fill()
+            import numpy as _np
+            arr = _np.ndarray((H, W, 4), _np.uint8, s.get_data(), strides=(s.get_stride(), 4, 1))
+            arr[:] = _np.roll(arr, int(18 * a * (1 if int(g * 10) % 2 else -1)), axis=0); s.mark_dirty()
+            c = cairo.Context(s)
+        kelime_gum(c, t)
+        return s
+    if t < SOGUK + SARMA:                        # hızlı geri sarma, siyah-beyaz
+        p = (t - SOGUK) / SARMA
+        s = kare(SOG_T0 + SOGUK * (1 - p), skorsuz=True)
+        a = np.ndarray((H, W, 4), np.uint8, s.get_data(), strides=(s.get_stride(), 4, 1))
+        g = (0.11 * a[..., 0] + 0.59 * a[..., 1] + 0.3 * a[..., 2]).astype(np.uint8)
+        for ch in range(3):
+            a[..., ch] = g
+        for y in range(int(p * 900) % 240, H, 240):
+            a[y:y + 14] = 255 - a[y:y + 14]
+        s.mark_dirty()
+        c = cairo.Context(s)
+        yazi(c, "◄◄", 540, 760, 110, "#ffffff", 12, 0.9)
+        yazi(c, "1 SAAT ÖNCE", 540, 930, 110, "#ffffff", 16)
+        return s
+    return kare(KAPI + (t - SOGUK - SARMA))
+
+
+def miks_final(yol, tam_wav):
+    """Soğuk açılış sesi + geri sarma + bölüm sesinin kapı zilinden sonrası."""
+    import wave
+    m = Miks2(SOGUK + SARMA)
+    m.ses(vox("N03"), BASLA["N03"] - SOG_T0, 1.0)
+    m.put(m.sfx, fx("sprey"), 0.0, 0.5)
+    m.put(m.sfx, fx("tespih"), 0.35, 0.45)
+    m.put(m.sfx, fx("gulme_buyuk"), SOGUK - 0.45, 0.6)
+    for g in GUM_T:
+        m.put(m.sfx, fx("bas_vurus"), g - 0.01, 0.85)
+    m.put(m.sfx, fx("geri_sar"), SOGUK, 0.9); m.put(m.sfx, fx("kayit_cizik"), SOGUK - 0.02, 0.7)
+    tmp = yol + ".bas.wav"; m.yaz(tmp)
+    def oku(p_):
+        w = wave.open(p_); x = np.frombuffer(w.readframes(w.getnframes()), np.int16).reshape(-1, 2).astype(np.float32); w.close()
+        return x
+    a = oku(tmp); b = oku(tam_wav)[int(KAPI * S.SR):]
+    n = int((SOGUK + SARMA) * S.SR)
+    a = a[:n]
+    if len(a) < n:
+        a = np.vstack([a, np.zeros((n - len(a), 2), np.float32)])
+    x = np.vstack([a * 0.97, b])
+    w = wave.open(yol, "wb"); w.setnchannels(2); w.setsampwidth(2); w.setframerate(S.SR)
+    w.writeframes(np.clip(x, -32767, 32767).astype(np.int16).tobytes()); w.close()
+    os.remove(tmp)
+
+
 # ---------------------------------------------------------------- komutlar
 def still(ts):
     d = os.path.join(HERE, "kontrol"); os.makedirs(d, exist_ok=True)
@@ -1478,13 +1576,18 @@ if __name__ == "__main__":
     cmd = sys.argv[1] if len(sys.argv) > 1 else "render"
     if cmd == "still":
         still(sys.argv[2:])
+    elif cmd == "still2":
+        d = os.path.join(HERE, "kontrol"); os.makedirs(d, exist_ok=True)
+        for t_ in sys.argv[2:]:
+            kare_final(float(t_)).write_to_png(os.path.join(d, "f_%05.2f.png" % float(t_)))
     elif cmd == "ses":
         os.makedirs(RENDER, exist_ok=True); miks(os.path.join(RENDER, "ses.wav"))
     elif cmd == "render":
         os.makedirs(RENDER, exist_ok=True)
-        ses = os.path.join(RENDER, "ses.wav"); miks(ses)
+        tam = os.path.join(RENDER, "ses_tam.wav"); miks(tam)
+        ses = os.path.join(RENDER, "ses.wav"); miks_final(ses, tam)
         ham = os.path.join(RENDER, "_ham.mp4")
-        M.render(kare, TOPLAM, ham, None, is_say=4)
+        M.render(kare_final, TOPLAM2, ham, None, is_say=4)
         cik = os.path.join(RENDER, "ROBOT_GELIN_B1.mp4")
         subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", ham, "-i", ses, "-c:v", "copy", "-af", "loudnorm=I=-14:TP=-1.5:LRA=9",
                         "-c:a", "aac", "-b:a", "192k", "-ar", "44100", "-shortest", cik], check=True)
