@@ -1,12 +1,16 @@
-GECE BEKÇİSİ - BÖLÜM 12 "TAZE TOPRAK" - SESLENDİRME
+GECE BEKÇİSİ - BÖLÜM 12 "TAZE TOPRAK" - SESLENDİRME (8 replik)
 Her repliği ayrı üret. Dosya adını parantezdeki gibi ver.
 
-=== CEMİL ===
-C40 (cemilses1)
-[terrified whisper, slow] Bu mezar... dün gece yoktu.
+=== YARATIK (Cemil'in sesiyle, annenin yüzünün dibinde) ===
+T14 (yaratikcemilses1)
+[whispering, very close, sweet, menacing] Aç gözlerini, anne...
 
-C41 (cemilses2)
-[panicked, shouting into phone] Anne? Anne! Sesimi duyuyor musun?
+=== CEMİL ===
+C44 (cemilses1)
+[screaming into phone, desperate] Anne! Gözlerini açma!
+
+C40 (cemilses2)
+[terrified whisper, slow] Bu mezar... dün gece yoktu.
 
 C42 (cemilses3)
 [reading slowly, voice breaking] Hayri Doğan... Ölüm tarihi... benim ilk gecem.
@@ -16,7 +20,7 @@ C43 (cemilses4)
 
 === ANNE ===
 A13 (anneses1)
-[whispering, trembling, eyes closed] Dönmedim oğlum... dönmedim.
+[exhausted whisper, trembling, crying] Gözlerimi açmadım oğlum... üç saat açmadım.
 
 === HAYRİ (lambadan) ===
 H18 (hayrises1)
