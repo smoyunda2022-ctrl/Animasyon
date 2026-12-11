@@ -17,7 +17,17 @@ surf = cairo.ImageSurface(cairo.FORMAT_ARGB32, W * S, H * S)
 c = cairo.Context(surf)
 c.scale(S, S)
 c.save(); c.translate(540, 1200); c.scale(1.12, 1.12); c.translate(-540, -1050)
-BB.set_kanca(c, 0.3, 0.3)
+t = 0.3
+BB.fayans_duvar(c, -200, -200, W + 200, 1560)
+BB.fayans_zemin(c, 1560)
+BB.banyo_kapisi(c, t, 200, 330, 680, 1240, sil=1.0, goz=1.0, gol_toy=1.0)
+for px in (200 + 680 * 0.35, 200 + 680 * 0.62):
+    for sx in (-1, 1):
+        bx = px + sx * 20
+        yay = (bx - 540) * 1.6
+        c.move_to(bx - 10, 1572); c.line_to(bx + 10, 1572); c.line_to(bx + 50 + yay, H + 100); c.line_to(bx - 50 + yay, H + 100)
+        c.close_path(); c.set_source_rgba(0, 0, 0, 0.55); c.fill()
+BB.isik_kat(c, t, 540, 900, 1000, 0.8, ((540, 700, 420, 0.8),))
 c.restore()
 c.rectangle(0, 0, W, H); c.set_source_rgba(0.35, 0.0, 0.0, 0.12); c.fill()
 g = cairo.RadialGradient(540, 1000, 380, 540, 1000, 1300)

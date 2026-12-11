@@ -101,7 +101,7 @@ def zaman():
         CEK.append((t0, ad)); C[ad] = t0
 
     cek(0.0, "kanca")
-    at("T12", 0.15); e = son("T12") + 0.2
+    at("T12", 0.2); e = son("T12") + 0.35
     C["kanca_son"] = e
     cek(e, "anne_yer")
     at("A12", e + 0.15); e = son("A12") + 0.05
@@ -229,7 +229,7 @@ def siluet(c, x, y, s, a, t, egik=0.0, goz=1.0):
     c.restore()
 
 
-def banyo_kapisi(c, t, x, y, w, h, sars=0.0, sil=1.0, egik=0.0, goz=1.0, gol_toy=None, isik_alt=1.0):
+def banyo_kapisi(c, t, x, y, w, h, sars=0.0, sil=1.0, egik=0.0, goz=1.0, gol_toy=None, isik_alt=1.0, kol_aci=0.0):
     """Banyo kapısı (içeriden): krem boyalı, üstte buzlu cam; camda siluet; altında ışık aralığı."""
     dx = sars
     c.rectangle(x - 30, y - 30, w + 60, h + 30); dol(c, "#8f8a7c", 6)
@@ -247,7 +247,11 @@ def banyo_kapisi(c, t, x, y, w, h, sars=0.0, sil=1.0, egik=0.0, goz=1.0, gol_toy
     c.restore()
     c.rectangle(gx, gy, gw, gh); kont(c, 8, (0.3, 0.28, 0.24))
     c.rectangle(x + dx + w * 0.14, y + h * 0.6, w * 0.72, h * 0.3); kont(c, 5, (0.55, 0.5, 0.42))
-    elips(c, x + dx + w * 0.86, y + h * 0.53, 22, 22); dol(c, "#a89a6a", 3)          # kol
+    kx, ky = x + dx + w * 0.86, y + h * 0.53                                          # kol (kapı kolu)
+    c.save(); c.translate(kx, ky); c.rotate(kol_aci)
+    yuv(c, -w * 0.2, -9, w * 0.2 + 10, 18, 8); dol(c, "#b8ad80", 3)
+    c.restore()
+    elips(c, kx, ky, 20, 20); dol(c, "#a89a6a", 3)
     c.rectangle(x + dx + w * 0.8, y + h * 0.5, 50, 16); dol(c, "#8a8a8a", 2)          # sürgü kilit
     # alt aralık
     c.rectangle(x, y + h - 4, w, 12); c.set_source_rgba(0.85, 0.88, 0.8, 0.9 * isik_alt); c.fill()
@@ -315,24 +319,53 @@ def perde(c, x, y, w, h, t, golge=0.0, dalga=1.0, ac=0.0, toynak=0.0):
 
 # ================================================================ setler
 def set_kanca(c, t, u):
-    """İLK KARE: banyo kapısı alttan; buzlu camda bereli siluet ve kırmızı gözler; kapı altında toynaklar."""
-    v = B10.vurus_egrisi(t, 0.55)
-    z = 1.06 + 0.03 * v + 0.05 * ease(u / 2.5)
-    c.save(); c.translate(540, 1050); c.scale(z, z); c.translate(-540, -1050)
-    fayans_duvar(c, -200, -200, W + 200, 1560)
-    fayans_zemin(c, 1560)
-    banyo_kapisi(c, t, 200, 330, 680, 1240, sars=6 * v, sil=1.0, egik=0.05 * math.sin(t * 2), goz=0.9 + 0.1 * math.sin(t * 9),
-                 gol_toy=1.0)
-    # kapı altından odaya uzanan toynak gölgeleri
-    for px in (200 + 680 * 0.35, 200 + 680 * 0.62):
+    """KANCA (yazısız): önde annenin yüzü, eli ağzında, telefon ışığında ağlıyor.
+    Arkasında banyo kapısı: buzlu camda kırmızı gözlü siluet, kol deli gibi sallanıyor, altında toynaklar."""
+    v = B10.vurus_egrisi(t, 0.5)
+    sars_kol = 0.45 * math.sin(t * 38) * (0.6 + 0.4 * math.sin(t * 7)) if t < C["kanca_son"] - 0.6 else 0.0
+    z = 1.0 + 0.1 * ease(u / 3.0) + 0.025 * v
+    c.save(); c.translate(400, 900); c.scale(z, z); c.translate(-400, -900)
+    fayans_duvar(c, -300, -300, W + 300, 1380)
+    fayans_zemin(c, 1380)
+    banyo_kapisi(c, t, 40, 180, 560, 1200, sars=5 * v, sil=1.0, egik=0.04 * math.sin(t * 2) + 0.25 * ease(ramp(u, 1.6, 2.4)),
+                 goz=0.85 + 0.15 * math.sin(t * 9), gol_toy=1.0, kol_aci=sars_kol - 0.05)
+    for px in (40 + 560 * 0.35, 40 + 560 * 0.62):   # kapı altından uzanan toynak gölgeleri
         for sx in (-1, 1):
-            bx = px + sx * 20 + 3 * math.sin(t * 7)
-            yay = (bx - 540) * 1.6
-            c.move_to(bx - 10, 1572); c.line_to(bx + 10, 1572); c.line_to(bx + 50 + yay, H + 100); c.line_to(bx - 50 + yay, H + 100)
-            c.close_path(); c.set_source_rgba(0, 0, 0, 0.55); c.fill()
+            bx = px + sx * 18 + 3 * math.sin(t * 7)
+            yay = (bx - 400) * 1.4
+            c.move_to(bx - 9, 1390); c.line_to(bx + 9, 1390); c.line_to(bx + 45 + yay, H + 100); c.line_to(bx - 45 + yay, H + 100)
+            c.close_path(); c.set_source_rgba(0, 0, 0, 0.6); c.fill()
     c.restore()
-    isik_kat(c, t, 540, 900, 1000, 0.8, ((540, 700, 420, 0.8),))
-    O.isik_parla(c, 540, 700, 380, (0.6, 0.7, 0.9), 0.15)
+    # ön plan: anne
+    z2 = 1.0 + 0.06 * ease(u / 3.0)
+    c.save(); c.translate(760, 1500); c.scale(z2, z2); c.translate(-760, -1500)
+    x, y, s = 690, 1830, 2.45
+    tit = 3 * math.sin(t * 31)
+    ten = M.KARAKTER["anne"]["ten"]
+
+    def el_agiz(cc):  # titreyen el ağzını kapatıyor
+        cc.save(); cc.translate(18 + 2 * math.sin(t * 40), -78); cc.rotate(-0.2)
+        elips(cc, 0, 0, 62, 44); dol(cc, ten, 4)
+        for k in range(4):
+            yuv(cc, -70 + k * 34, -30, 30, 78, 14); dol(cc, ten, 3.5)
+        cc.restore()
+    st = st_anne(t, "panik", kirp=False, bak=(-0.9, -0.35), bas_aci=8, bob=tit, on_ciz=el_agiz,
+                 eller={"sol": (-150, 120), "sag": (140, 200)})
+    kisi(c, x + tit, y, s, "anne", st, t)
+    for k in range(2):   # gözyaşı izleri
+        c.move_to(x - 110 * s / 2.75 + k * 230 * s / 2.75, y - 125 * s); c.curve_to(x - 115 * s / 2.75 + k * 230 * s / 2.75, y - 90 * s,
+                                                                                   x - 105 * s / 2.75 + k * 230 * s / 2.75, y - 70 * s,
+                                                                                   x - 112 * s / 2.75 + k * 230 * s / 2.75, y - 40 * s)
+        c.set_source_rgba(0.6, 0.85, 1, 0.7); c.set_line_width(7); c.stroke()
+    c.save(); c.translate(300, 1690); c.rotate(-0.18)   # titreyen elde telefon: oğlu arıyor
+    elips(c, 0, 150, 115, 120); dol(c, ten, 5)
+    B10.telefon_ekran(c, 0, 0, 0.55, t + 20, "CEMİL", "arıyor...")
+    c.restore()
+    c.restore()
+    O.karanlik(c, isiklar=[(230, 560, 430, 0.85), (690, 1420, 620, 0.9), (300, 1640, 280, 0.9)], taban=0.88,
+               renk=(0.0, 0.01, 0.02))
+    O.isik_parla(c, 380, 1550, 560, (0.55, 0.95, 0.6), 0.25)   # telefon ışığı yüze
+    O.isik_parla(c, 230, 560, 300, (0.6, 0.7, 0.9), 0.15)
 
 
 def set_anne_yer(c, t, u):
@@ -583,7 +616,7 @@ def hiz():
 
 
 def altyazilar(c, t, cek):
-    y = 1250 if cek == "kanca" else min(A2.Y, 1300)
+    y = 930 if cek == "kanca" else min(A2.Y, 1300)
     ak = [k for k in LINES if aktif(t, k, 0.4)]
     for k in sorted(ak, key=lambda q: -C[q][0]):
         if A2.ciz(c, t, C[k][0], hiz()[k]["kelimeler"], VURGU[k[0]], y=y):
@@ -606,26 +639,19 @@ def kare(t):
     zz = 1.03 + abs(egim) * 0.9 + pz + (0.07 * math.exp(-t / 0.1) if cek == "kanca" else 0)
     c.save(); c.translate(dx, dy)
     c.translate(540, 960); c.rotate(egim); c.scale(zz, zz); c.translate(-540, -960)
-    SET[cek](c, t, u)
+    if cek == "kanca" and t < 0.1:
+        set_yuz(c, t, t)
+    else:
+        SET[cek](c, t, u)
     c.restore()
     if cek not in ("kart", "siyah", "kanca", "telefon", "yuz"):
         B.renk_ayar(s, 0.3)
-    if cek not in ("kart", "siyah", "yuz"):
+    if cek not in ("kart", "siyah", "yuz") and not (cek == "kanca" and t < 0.1):
         O.vinyet(c, 0.75)
         O.gren(c, t, 0.06)
         hud(c, t)
         altyazilar(c, t, cek)
         M.filigran(c, O.FILIGRAN)
-    if cek == "kanca":
-        pul = 1 + 0.1 * math.exp(-t / 0.1)
-        a = 1 - ramp(t, C["kanca_son"] - 0.25, C["kanca_son"])
-        c.save(); c.translate(540, 470); c.scale(pul, pul)
-        B._buyuk(c, "ANNEM BANYOYA KİLİTLENDİ.", 0, -50, 54, (1, 1, 1, a))
-        B._buyuk(c, "KAPIDA OĞLUMUN SESİ VAR.", 0, 45, 57, (0.92, 0.06, 0.05, a))
-        c.restore()
-    for t_ in (C["yazi"][1], C["perde"]):   # kırmızı flaş
-        if t_ <= t < t_ + 0.25:
-            c.rectangle(0, 0, W, H); c.set_source_rgba(0.85, 0.02, 0.0, 0.35 * (1 - (t - t_) / 0.25)); c.fill()
     gl = 0.0
     for t_, d, g in ((0.0, 0.14, 0.8), (C["yuz"], 0.8, 0.7), (C["yazi"][1], 0.15, 0.6), (C["perde"], 0.15, 0.5), (C["F09"][0], 0.12, 0.4), (C["kesik"] - 0.15, 0.15, 0.9)):
         if t_ <= t < t_ + d:
@@ -695,6 +721,11 @@ def miks(yol):
     m.put(m.sfx, fx("stinger"), 0.0, 0.75)
     m.put(m.sfx, fx("toynak_fayans"), 0.0, 0.6, -0.2)
     m.put(m.sfx, fx("banyo_vur"), 0.0, 0.55, 0.1)
+    m.put(m.sfx, fx("kanca_vurus"), 0.0, 0.9)
+    kol = fx("kilit")
+    for d_ in (0.1, 0.9, 1.7):
+        m.put(m.sfx, kol, d_, 0.7, -0.4)
+    m.put(m.sfx, fx("nefes_tut"), 0.3, 0.25, 0.3)
     m.put(m.sfx, fx("banyo_vur"), C["kanca_son"] + 0.4, 0.45, 0.1)
     for t0, cek in CEK[1:]:
         if cek not in ("kart", "siyah", "sessizlik", "ayna"):
