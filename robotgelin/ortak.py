@@ -144,3 +144,122 @@ def _yuz2(c, K, st, t):
 
 
 M._yuz = _yuz2
+
+# ---------------------------------------------------------------- v3: dudak senkronu (harf -> ağız), LED ağız, buğu
+VISEME = {}
+for _h in "aâ":
+    VISEME[_h] = "A"
+for _h in "eiıîİI":
+    VISEME[_h] = "E"
+for _h in "oöuüOÖUÜ":
+    VISEME[_h] = "O"
+for _h in "mbpMBP":
+    VISEME[_h] = "M"
+for _h in "fvFV":
+    VISEME[_h] = "F"
+
+
+def harf_sekil(h):
+    if not h.strip() or not h.isalpha():
+        return None
+    return VISEME.get(h, VISEME.get(h.lower(), "S"))
+
+
+def _agiz_sekil(c, K, sekil, m):
+    my = -88
+    elips(c, 0, my + 6, 40, 20); c.set_source_rgba(*hx(K["ten"])); c.fill()
+    koyu_ = "#6b1f24"
+    if sekil == "M":
+        c.move_to(-24, my + 2); c.curve_to(-8, my + 6, 8, my + 6, 24, my + 2); kont(c, 5.5)
+        c.move_to(-14, my + 9); c.curve_to(-5, my + 12, 5, my + 12, 14, my + 9); kont(c, 2.5, (0.55, 0.3, 0.28))
+        return
+    if sekil == "F":
+        yuv(c, -22, my - 2, 44, 16, 6); dol(c, koyu_, 3.5)
+        c.rectangle(-18, my - 1, 36, 7); c.set_source_rgb(1, 1, 1); c.fill()
+        c.move_to(-22, my + 12); c.curve_to(-8, my + 6, 8, my + 6, 22, my + 12); kont(c, 4)
+        return
+    if sekil == "O":
+        w, h = 12 + 6 * m, 10 + 18 * m
+    elif sekil == "A":
+        w, h = 22 + 12 * m, 8 + 24 * m
+    elif sekil == "E":
+        w, h = 28 + 8 * m, 5 + 12 * m
+    else:   # S: dişler görünür, dar açıklık
+        w, h = 22 + 6 * m, 5 + 8 * m
+    yc = my + h * 0.35
+    elips(c, 0, yc, w, h); dol(c, koyu_, 3.5)
+    c.save(); elips(c, 0, yc, w, h); c.clip()
+    if sekil in ("A", "O"):
+        elips(c, 0, yc + h * 0.75, w * 0.6, h * 0.45); c.set_source_rgba(*hx("#e0707a")); c.fill()
+    if sekil in ("E", "S", "A"):
+        c.rectangle(-w, yc - h, 2 * w, h * (0.55 if sekil == "S" else 0.4)); c.set_source_rgb(1, 1, 1); c.fill()
+    if sekil == "S":
+        c.rectangle(-w, yc + h * 0.35, 2 * w, h); c.set_source_rgb(0.97, 0.97, 0.97); c.fill()
+    c.restore()
+
+
+def _led_agiz(c, m, t, kirmizi=False):
+    my = -86
+    elips(c, 0, my + 4, 46, 22); c.set_source_rgba(*hx("#eef0f4")); c.fill()
+    yuv(c, -40, my - 10, 80, 24, 10); dol(c, "#1a2230", 3)
+    col = (1, 0.2, 0.2) if kirmizi else (0.3, 0.9, 1)
+    for i in range(7):
+        x = -30 + i * 10
+        if m < 0.06:
+            h = 2
+        else:
+            h = 2 + 18 * m * (0.45 + 0.55 * abs(math.sin(t * 23 + i * 1.7)) * (1 - abs(i - 3) / 5))
+        c.rectangle(x - 3, my + 2 - h / 2, 6, h); c.set_source_rgba(*col, 0.95); c.fill()
+
+
+_yuz_v2 = M._yuz
+
+
+def _yuz3(c, K, st, t):
+    sekil = st.get("vis")
+    m = st.get("agiz", 0.0)
+    robot = K.get("robot")
+    if robot or (sekil and not st.get("oval")):
+        _yuz_v2(c, K, dict(st, agiz=0.0), t)
+        if robot:
+            # yüz ek yeri çizgileri + yanak sensörleri
+            for sx in (-1, 1):
+                c.move_to(sx * 70, -235); c.curve_to(sx * 95, -170, sx * 92, -120, sx * 60, -60)
+                c.set_source_rgba(0.45, 0.5, 0.62, 0.6); c.set_line_width(2.5); c.stroke()
+                elips(c, sx * 78, -110, 5, 5); c.set_source_rgba(0.3, 0.85, 1, 0.7); c.fill()
+            _led_agiz(c, m, t, K.get("goz") == "#ff2a2a")
+        elif m >= 0.06 or sekil == "M":
+            _agiz_sekil(c, K, sekil, m)
+    else:
+        _yuz_v2(c, K, st, t)
+    if st.get("bugu"):                                 # sprey sonrası buğulu gözlük
+        a = st["bugu"]
+        for sx in (-1, 1):
+            elips(c, sx * 42, -165, 32, 26); c.set_source_rgba(0.95, 0.97, 1, 0.85 * a); c.fill()
+            for j in range(4):
+                elips(c, sx * 42 - 14 + j * 9, -162 + (j % 2) * 9, 3, 4); c.set_source_rgba(0.7, 0.85, 1, 0.9 * a); c.fill()
+
+
+M._yuz = _yuz3
+
+_govde_v2 = M._govde
+
+
+def _govde3(c, K):
+    _govde_v2(c, K)
+    if K.get("robot"):                                 # boyun halkaları + göğüs çekirdeği + omuz cıvataları
+        for k in range(3):
+            c.move_to(-26, -44 + k * 14); c.line_to(26, -44 + k * 14)
+            c.set_source_rgba(0.45, 0.5, 0.62, 0.8); c.set_line_width(3); c.stroke()
+        col = (1, 0.2, 0.2) if K.get("goz") == "#ff2a2a" else (0.3, 0.9, 1)
+        rg = cairo.RadialGradient(0, 110, 0, 0, 110, 60)
+        rg.add_color_stop_rgba(0, *col, 0.9); rg.add_color_stop_rgba(1, *col, 0)
+        c.arc(0, 110, 60, 0, 2 * math.pi); c.set_source(rg); c.fill()
+        elips(c, 0, 110, 20, 20); c.set_source_rgba(*col, 1); c.fill_preserve(); kont(c, 3, (0.3, 0.35, 0.45))
+        for sx in (-1, 1):
+            elips(c, sx * 120, 20, 9, 9); dol(c, "#b8c0cc", 2.5)
+            c.move_to(sx * 60, 180); c.line_to(sx * 90, 500)
+            c.set_source_rgba(0.55, 0.6, 0.7, 0.5); c.set_line_width(2.5); c.stroke()
+
+
+M._govde = _govde3

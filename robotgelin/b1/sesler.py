@@ -6,7 +6,7 @@ sys.path.insert(0, os.path.join(HERE, "..", "..", "tupludamat"))
 import sesmotor as S
 
 VP = os.path.join(HERE, "voices_p")
-TEMPO = {"L": 1.06, "N": 1.10, "M": 1.12}
+TEMPO = {"L": 1.13, "N": 1.15, "M": 1.18}
 SIRA = ["L01", "N01", "M01", "L02", "N02", "L03", "N03", "N04", "L04", "M02", "N05", "L05"]
 AF_INSAN = "highpass=f=80,acompressor=threshold=-22dB:ratio=2.6:attack=4:release=70"
 AF_LINA = ("highpass=f=140,flanger=delay=2:depth=1.5:regen=25:speed=0.6:width=60,"
@@ -41,7 +41,7 @@ if __name__ == "__main__":
         bos = [((p0 - a0) / tp, (p1 - a0) / tp) for p0, p1 in bos]
         y = S.load(os.path.join(VP, k + ".wav"))
         # iç duraklamaları sıkıştır (sitcom temposu): en fazla MAXB sn kalsın
-        MAXB = 0.30 if k == "L04" else 0.22
+        MAXB = 0.26 if k == "L04" else 0.16
         parca, yeni, kayma, son = [], [], 0.0, 0
         for p0, p1 in bos:
             if p1 - p0 > MAXB:
@@ -58,3 +58,20 @@ if __name__ == "__main__":
         bilgi[k] = yeni
         print(k, round(len(y) / S.SR, 2), [tuple(round(float(v), 2) for v in p) for p in bilgi[k]])
     json.dump(bilgi, open(os.path.join(VP, "bosluk.json"), "w"))
+    # harf zamanları (dudak senkronu + altyazı): ElevenLabs forced alignment, işlenmiş wav üzerinde
+    METIN = {"L01": "Terlik algılandı. Bu bir sevgi gösterisi mi?", "N01": "Mehmet! Bu ne biçim gelin?!",
+             "M01": "Anne, bak! Geldi! Gelinin geldi!", "L02": "Merhaba Mehmet. Ben Lina. Sana sonsuza kadar hizmet edeceğim.",
+             "N02": "Gel bakalım gelin hanım... önce elimi öp.",
+             "L03": "Bakteri tespit edildi. Öpme işlemi reddedildi. Dezenfekte ediliyor.",
+             "N03": "Aaaa! Gözüm! Mehmet, kadın beni ilaçladı!", "N04": "Bu evde iki kadın olmaz.",
+             "L04": "Haklısınız. Ben kadın değilim. Siz de... yakında emekli olacaksınız.",
+             "M02": "Anne... Lina... lütfen... ikiniz de sakin.", "N05": "Bu robotu nasıl bozarım... YouTube'a soracağım.",
+             "L05": "Ben de sizi nasıl bozarım... araştırıyorum."}
+    for k in SIRA:
+        out = subprocess.run(["curl", "-s", "-X", "POST", "https://api.elevenlabs.io/v1/forced-alignment",
+                              "-H", "xi-api-key: proxy-injected", "-F", "file=@" + os.path.join(VP, k + ".wav"),
+                              "--form-string", "text=" + METIN[k]], capture_output=True, text=True).stdout
+        d = json.loads(out)
+        assert "characters" in d, (k, out[:200])
+        json.dump(d, open(os.path.join(VP, k + ".hiza.json"), "w"), ensure_ascii=False)
+        print(k, "hiza", len(d["characters"]), "harf")
