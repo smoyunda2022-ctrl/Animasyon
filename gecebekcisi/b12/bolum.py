@@ -43,8 +43,9 @@ FPS = M.FPS
 SR = S.SR
 VP = os.path.join(HERE, "voices_p")
 AF = dict(B11.AF)
-AF["toprak"] = (f"asetrate={int(SR * 0.8)},aresample={SR},atempo=1.12,highpass=f=50,lowpass=f=2400,"
-                "acompressor=threshold=-28dB:ratio=5,aecho=0.8:0.55:60|140|260:0.35|0.22|0.12,volume=2.2")
+AF["toprak"] = ("rubberband=pitch=0.78:transients=smooth,highpass=f=45,lowpass=f=3200,"
+                "dynaudnorm=f=120:g=7:p=0.9,acompressor=threshold=-24dB:ratio=4,"
+                "aecho=0.8:0.45:70|180:0.25|0.12,volume=1.6")
 
 LINES = {
     "T14": ("ense", 0.95, ["Aç gözlerini,", "anne..."], None),
@@ -109,9 +110,9 @@ def zaman():
     cek(e, "telefon")
     at("C44", e + 0.05); e = son("C44") + 0.1
     cek(e, "ezan")               # pencere maviye döner, ezan, şey tıslayıp erir
-    C["tiss"] = e + 1.0
-    C["saat"] = (e + 2.0, e + 2.9)
-    e += 3.6
+    C["tiss"] = e + 1.6
+    C["saat"] = (e + 2.6, e + 3.6)
+    e += 4.3
     cek(e, "anne_sabah")
     at("A13", e + 0.2); e = son("A13") + 0.2
     cek(e, "mezar")
@@ -312,26 +313,26 @@ def set_kanca(c, t, u):
 
 def set_ezan(c, t, u):
     """Pencere şafak mavisine döner, ezan. Yaratık tıslar, geri çekilir, karanlığa erir."""
-    sf = ease(ramp(u, 0.3, 3.0))
-    cek_ = ease(ramp(u, 1.0 - 0.0, 2.2))
+    sf = ease(ramp(u, 0.3, 3.6))
+    cek_ = ease(ramp(u, 1.6, 2.8))
     z = 1.0 + 0.04 * ease(u / 3.6)
     c.save(); c.translate(540, 1300); c.scale(z, z); c.translate(-540, -1300)
     B11.fayans_duvar(c, -300, -300, W + 300, H + 300, isik=0.55 + 0.35 * sf)
     banyo_pencere(c, 720, 300, 240, 220, sf)
     isik_huzme(c, 840, 420, sf, 0.45)
     x, y, s = 770, 1760, 2.5
-    st = st_anne(t, "panik" if u < 2.2 else "uzgun", bak=(-0.4, 0.1), bas_aci=-10 + 6 * cek_,
+    st = st_anne(t, "panik" if u < 2.8 else "uzgun", bak=(-0.4, 0.1), bas_aci=-10 + 6 * cek_,
                  bob=3 * math.sin(t * 33) * (1 - cek_), eller={"sol": (-150, 140), "sag": (150, 200)})
     kisi(c, x, y, s, "anne", st, t)
     gozyasi(c, x, y, s, t)
     # yaratık: tıslar (titrer), geri kayar, küçülür, erir; gözleri en son söner
     tis = math.exp(-max(0.0, t - C["tiss"]) / 0.35) if t >= C["tiss"] else 0.0
     r = np.random.default_rng(int(t * 40)).uniform(-12, 12, 2) * tis
-    a = 1.0 - ease(ramp(u, 1.3, 2.5))
+    a = 1.0 - ease(ramp(u, 1.9, 3.1))
     yuz_alfa(c, 320 - 260 * cek_ + r[0], 1110 - 120 * cek_ + r[1], 0.9 - 0.3 * cek_, a, aci=0.32 - 0.2 * cek_, kar=False)
-    if u < 1.0:
+    if u < 1.6:
         nefes_ak(c, 400, 1290, 620, 1340, t, 0.6)
-    ga = ramp(u, 1.3, 1.6) * (1 - ramp(u, 2.6, 3.0))
+    ga = ramp(u, 1.9, 2.2) * (1 - ramp(u, 3.2, 3.7))
     if ga > 0:   # karanlıkta kalan iki kırmızı göz
         O.parlayan_goz(c, 120, 940, 0.9, ga, (1, 0.2, 0.12))
     c.restore()
@@ -472,6 +473,19 @@ def set_firla(c, t, u):
         elips(c, px, py, rr, rr * 0.8); c.set_source_rgb(0.16, 0.12, 0.09); c.fill()
 
 
+def set_flas(c, t, u):
+    """Giriş flaşı (0.1 sn): kapkara; topraktan çıkan şeyin gözleri ve dişleri aşırı yakın, kırmızı."""
+    c.rectangle(0, 0, W, H); c.set_source_rgb(0.12, 0.0, 0.0); c.fill()
+    c.save(); c.translate(540, 1000); c.rotate(-0.12)
+    O.sahte_yuz(c, 0, 120, 3.4, bere=HAYRI_BERE, biyik=True, kar=False)
+    c.restore()
+    c.rectangle(0, 0, W, H); c.set_source_rgba(0.85, 0.0, 0.0, 0.35); c.fill()
+    rng = np.random.default_rng(int(t * 90))
+    for _ in range(18):   # saçılan toprak
+        elips(c, rng.uniform(0, W), rng.uniform(0, H), rng.uniform(15, 60), rng.uniform(10, 40))
+        c.set_source_rgb(0.08, 0.05, 0.03); c.fill()
+
+
 def set_siyah(c, t, u):
     c.rectangle(0, 0, W, H); c.set_source_rgb(0.01, 0.01, 0.02); c.fill()
 
@@ -570,7 +584,7 @@ def kare(t):
     c.translate(540, 960); c.rotate(egim); c.scale(zz, zz); c.translate(-540, -960)
     flash = cek == "kanca" and t < 0.1
     if flash:
-        B11.set_yuz(c, t, t)
+        set_flas(c, t, t)
     else:
         SET[cek](c, t, u)
     c.restore()
@@ -620,60 +634,94 @@ def ezan_uzak():
     return x / (np.abs(x).max() + 1e-9)
 
 
+def zarfla(x, d, gir=0.4, cik=0.8):
+    """x'i d saniyeye kes/döngüle, yumuşak giriş-çıkış ver."""
+    y = dongu(x, d)
+    n = len(y); g = min(int(gir * SR), n); k = min(int(cik * SR), n)
+    y[:g] *= np.linspace(0, 1, g); y[n - k:] *= np.linspace(1, 0, k)
+    return y
+
+
 def miks(yol):
     m = B11.Miks2(TOPLAM)
-    n = int(C["kesik"] * SR)
-    # ortam: banyo floresanı -> sabah sessizliği -> mezarlıkta rüzgâr + kargalar
-    def bant(a_, b_):
-        v = np.zeros(n); v[int(a_ * SR):int(b_ * SR)] = 1
-        k = int(0.15 * SR); return np.convolve(v, np.ones(k) / k, "same")
-    m.put(m.sfx, dongu(fx("floresan"), C["kesik"]) * bant(0, C["ezan"] + 2.0) * 0.3, 0.0, 1.0)
-    m.put(m.sfx, dongu(fx("sabah_sessiz"), C["kesik"]) * bant(C["ezan"] + 2.0, C["mezar"]) * 0.45, 0.0, 1.0)
-    m.put(m.sfx, dongu(fx("ruzgar"), C["kesik"]) * bant(C["mezar"], C["kesik"]) * 0.4, 0.0, 1.0)
-    m.put(m.sfx, fx("kargalar"), C["mezar"] + 0.1, 0.35, 0.3)
-    m.put(m.sfx, dongu(fx("toprak_nefes"), C["toprak"] - C["mezar"]) * 0.9, C["mezar"], 0.45)
-    # müzik
-    m.put(m.muz, B.drone(C["ezan"] + 0.5, 38, 1.0), 0.0, 0.5)
-    m.put(m.muz, fx("gerilim_yatak"), 0.3, 0.5)
-    B3.sessiz(m, C["ezan"] + 0.3, C["ezan"] + 0.4, 0.0, 1.0)           # müzik ezanla kesilir
-    m.put(m.muz, B.drone(C["firla"] - C["mezar"], 33, 1.0), C["mezar"], 0.45)
-    m.put(m.muz, fx("riser"), C["soru"] - 0.5, 0.6)
-    # KANCA: darbe + yüzüne soluyan nefes + kalp
-    m.put(m.sfx, fx("stinger"), 0.0, 0.75)
-    m.put(m.sfx, fx("kanca_vurus"), 0.0, 0.9)
-    m.put(m.sfx, fx("yuz_nefes"), 0.1, 0.5, -0.3)
-    m.put(m.sfx, fx("yuz_nefes"), C["kanca_son"] - 0.6, 0.35, -0.3)
-    kt = dongu(fx("kalp"), C["ezan"] + 1.0)
-    kt *= np.linspace(0.6, 0.9, len(kt))
-    m.put(m.sfx, kt, 0.2, 0.45)
-    for t0, cek in CEK[1:]:
-        if cek not in ("kart", "siyah", "firla", "toprak"):
-            m.put(m.sfx, S.whoosh(0.28), max(0, t0 - 0.12), 0.25)
-    # EZAN: uzaktan; şey tıslar, toynaklar uzaklaşır
+    E, Z = C["ezan"], C["anne_sabah"]
+    MZ, TP, FR = C["mezar"], C["toprak"], C["firla"]
+    # ---------------------------------------------------------------- KANCA (banyo, 03:14)
+    m.put(m.sfx, fx("ters_ciglik")[-int(0.25 * SR):], 0.0, 0.6)          # ilk karede ters çığlık ucu
+    m.put(m.sfx, zarfla(fx("giris_vurus"), 0.55, 0.0, 0.3), 0.0, 1.0)    # yeni giriş darbesi (kısa, sesi örtmesin)
+    m.put(m.sfx, zarfla(fx("sub_dusus"), 0.7, 0.0, 0.4), 0.05, 0.8)
+    m.put(m.muz, zarfla(fx("gerilim_tel"), E + 0.2, 0.15, 0.3), 0.1, 0.38)   # titreyen yaylılar, ezana kadar
+    m.put(m.muz, B.drone(E + 0.3, 41, 1.0), 0.0, 0.22)
+    m.put(m.sfx, zarfla(fx("nefes_derin"), C["kanca_son"], 0.2, 0.3), 0.15, 0.3, -0.4)   # yüzüne soluyan nefes
+    m.put(m.sfx, fx("yuz_nefes"), C["kanca_son"] - 0.7, 0.35, -0.3)
+    m.put(m.sfx, zarfla(fx("hickirik"), E - 0.1, 0.3, 0.4), 0.3, 0.2, 0.35)     # annenin bastırılmış hıçkırığı
+    m.put(m.sfx, zarfla(fx("fisilti_kalabalik"), C["kanca_son"], 0.4, 0.4), 0.2, 0.12)
+    kt = zarfla(fx("kalp_yavas"), E + 0.2, 0.2, 0.2) * np.linspace(0.7, 1.0, int((E + 0.2) * SR))
+    m.put(m.sfx, kt, 0.0, 0.42)
+    m.put(m.sfx, zarfla(fx("floresan"), E + 2.6, 0.1, 1.0), 0.0, 0.18)
+    # telefon
+    m.put(m.sfx, fx("telefon_titresim"), C["telefon"] - 0.05, 0.35)
+    m.put(m.sfx, S.whoosh(0.28), C["telefon"] - 0.12, 0.3)
+    # ---------------------------------------------------------------- EZAN: her şey susar, gerçek ezan uzaktan
+    B3.sessiz(m, E, E + 0.01, 0.0, 0.0)
     ez = ezan_uzak()
-    bitis = C["mezar"] + 0.3 - C["ezan"]
-    ez = ez[:int(bitis * SR)]
-    ez = ez * np.concatenate([np.linspace(0, 1, int(0.6 * SR)), np.ones(max(0, len(ez) - int(1.6 * SR))),
-                              np.linspace(1, 0, int(1.0 * SR))])[:len(ez)]
-    m.put(m.muz, ez, C["ezan"] + 0.1, 0.9)
-    m.put(m.sfx, fx("tiss"), C["tiss"], 0.9)
-    m.put(m.sfx, fx("toynak_uzak"), C["tiss"] + 0.7, 0.45, -0.5)
-    m.put(m.sfx, fx("tahta_gicirti"), C["isaret"] + 0.1, 0.5)
-    m.put(m.sfx, fx("fitil"), C["lamba"], 0.5)
-    # TOPRAK: önce tam sessizlik, sonra çatlama ve ses
-    B3.sessiz(m, C["toprak"], C["catla"], 0.0, 0.0)
-    m.put(m.sfx, fx("toprak_catla"), C["catla"], 1.0)
-    m.put(m.sfx, fx("sub_kesik"), C["catla"], 0.6)
-    # JUMP SCARE
-    B3.sessiz(m, C["firla"] - 0.25, C["firla"], 0.05, 0.05)
-    m.put(m.sfx, fx("stinger"), C["firla"], 1.3)
-    m.put(m.sfx, fx("kanca_vurus"), C["firla"], 1.1)
-    m.put(m.sfx, fx("sub_kesik"), C["firla"], 1.0)
-    m.put(m.sfx, fx("gulus"), C["firla"] + 0.05, 0.5)
-    B3.sessiz(m, C["kesik"] + 0.25, KART, 0.0, 0.0)
-    m.put(m.sfx, fx("vurus"), KART, 0.45)
-    m.put(m.sfx, fx("kanca_vurus"), KART + KART_DEGIS - 0.05, 0.7)
-    kazanc = {"T14": 1.75, "A13": 1.35, "F10": 1.55, "C40": 1.15}
+    sure = MZ + 0.4 - E
+    m.put(m.muz, zarfla(ez, sure, 0.5, 1.2), E + 0.05, 1.0)
+    m.put(m.sfx, fx("tiss"), C["tiss"], 0.95)
+    m.put(m.sfx, fx("ezan_vurus"), C["tiss"], 0.5)
+    m.put(m.sfx, fx("toynak_uzak"), C["tiss"] + 0.8, 0.45, -0.5)
+    m.put(m.sfx, zarfla(fx("sabah_sessiz"), MZ - E - 1.0, 1.0, 0.6), E + 1.0, 0.35)
+    # sabah: sakin ama tekinsiz müzik kutusu
+    m.put(m.muz, zarfla(fx("muzik_kutusu"), MZ + 0.3 - Z, 0.8, 0.6), Z + 0.1, 0.3)
+    # ---------------------------------------------------------------- MEZARLIK (şafak)
+    son_mz = TP
+    m.put(m.sfx, S.whoosh(0.35), MZ - 0.15, 0.35)
+    m.put(m.sfx, zarfla(fx("ruzgar_ulu"), FR - MZ, 0.6, 0.2), MZ, 0.45)
+    m.put(m.sfx, fx("kargalar"), MZ + 0.1, 0.4, 0.3)
+    m.put(m.sfx, fx("kar_adim"), MZ + 0.2, 0.35, -0.5)
+    m.put(m.sfx, zarfla(fx("toprak_nefes"), son_mz - MZ, 0.5, 0.2), MZ, 0.5)
+    m.put(m.muz, zarfla(fx("korku_pad"), son_mz - MZ, 0.8, 0.15), MZ, 0.6)
+    m.put(m.muz, B.drone(son_mz - MZ, 33, 1.0), MZ, 0.4)
+    m.put(m.sfx, fx("tahta_gicirti"), C["isaret"] + 0.1, 0.55)
+    m.put(m.sfx, S.whoosh(0.3), C["isaret"] - 0.12, 0.3)
+    c42s = C["C42"][0] + C["C42"][1]
+    m.put(m.sfx, fx("braam"), c42s - 0.15, 0.55)                       # "benim ilk gecem" -> ifşa vuruşu
+    m.put(m.sfx, fx("fener_gicirti"), C["lamba"], 0.5)
+    m.put(m.sfx, fx("fitil"), C["lamba"] + 0.3, 0.45)
+    m.put(m.sfx, S.whoosh(0.3), C["lamba"] - 0.12, 0.3)
+    # soru: kalp hızlanır, yaylılar geri gelir, yükselen
+    m.put(m.sfx, S.whoosh(0.3), C["soru"] - 0.12, 0.3)
+    hk = zarfla(fx("kalp"), TP - C["soru"], 0.3, 0.05)
+    m.put(m.sfx, hk * np.linspace(0.5, 1.0, len(hk)), C["soru"], 0.55)
+    m.put(m.muz, zarfla(fx("gerilim_tel")[int(8 * SR):], TP - C["soru"] + 0.1, 0.3, 0.05), C["soru"], 0.6)
+    m.put(m.muz, fx("riser"), TP - 2.0, 0.6)
+    m.put(m.sfx, fx("ters_ciglik"), TP - 1.5, 0.35)
+    # ---------------------------------------------------------------- TOPRAK: kesik -> sessizlik -> gürleme
+    B3.sessiz(m, TP, C["catla"], 0.0, 0.0)
+    m.put(m.sfx, zarfla(fx("toprak_gurultu"), C["F10"][0] + 0.4 - C["catla"], 0.02, 0.5), C["catla"] - 0.05, 1.0)
+    m.put(m.sfx, zarfla(fx("toprak_catla"), 0.6, 0.0, 0.3), C["catla"], 0.8)
+    m.put(m.sfx, zarfla(fx("sub_dusus"), 0.6, 0.0, 0.3), C["catla"], 0.7)
+    m.put(m.sfx, fx("kemik_catirti"), C["F10"][0] + 0.2, 0.3, 0.3)
+    m.put(m.sfx, zarfla(fx("fisilti_kalabalik"), C["F10"][1] + 0.3, 0.3, 0.3), C["F10"][0], 0.15)
+    m.put(m.muz, B.drone(FR - C["catla"], 30, 1.0), C["catla"], 0.3)
+    # ---------------------------------------------------------------- JUMP SCARE
+    B3.sessiz(m, FR - 0.2, FR, 0.05, 0.05)
+    m.put(m.sfx, fx("braam"), FR, 1.2)
+    m.put(m.sfx, fx("giris_vurus"), FR, 1.0)
+    m.put(m.sfx, fx("kemik_catirti"), FR + 0.05, 0.8)
+    m.put(m.sfx, fx("ters_ciglik"), FR - 0.4, 0.5)
+    cig = S.load(os.path.join(HERE, "..", "b10", "voices_p", "T11.wav"))
+    cig = S.load(os.path.join(VP, "F10.wav")) if not os.path.exists(os.path.join(HERE, "..", "b10", "voices_p", "T11.wav")) else cig
+    m.put(m.sfx, cig / (np.abs(cig).max() + 1e-9), FR + 0.03, 0.7)
+    # ---------------------------------------------------------------- KART
+    B3.sessiz(m, C["kesik"] + 0.3, KART, 0.0, 0.0)
+    m.put(m.sfx, fx("sub_dusus"), KART, 0.5)
+    m.put(m.muz, zarfla(fx("korku_pad")[int(10 * SR):], TOPLAM - KART, 0.3, 1.0), KART, 0.45)
+    m.put(m.sfx, fx("kart_glitch"), KART + KART_DEGIS - 0.08, 0.9)
+    m.put(m.sfx, fx("braam"), KART + KART_DEGIS - 0.05, 0.6)
+    m.put(m.sfx, fx("kalp_yavas")[:int(2.5 * SR)], KART + 1.8, 0.45)
+    # ---------------------------------------------------------------- SESLER
+    kazanc = {"T14": 2.0, "C44": 1.3, "A13": 1.2, "F10": 1.8, "C40": 1.15}
     for k_ in LINES:
         m.ses(vox(k_), C[k_][0], kazanc.get(k_, 1.0))
     m.yaz(yol)
