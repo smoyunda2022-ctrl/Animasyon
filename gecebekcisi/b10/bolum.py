@@ -181,10 +181,28 @@ B9.agiz = agiz
 B9.CEMIL_L = CEMIL_L
 
 
-def st_anne(t, ifade="endise", **kw):
-    st = dict(ifade=ifade, bak=(0, 0), kirp=((t * 0.27) % 1.0) < 0.04, agiz=agiz_l(t, ANNE_L), bob=2 * math.sin(t * 3))
-    st.update(kw)
+def korku_agzi(st, a, ad, morluk=False):
+    """Konuşurken gülen 'D' ağız yerine korkulu, oval açılan ağız (B5/B9 Cemil ağzı)."""
+    ten = M.KARAKTER[ad]["ten"]
+    eski = st.get("on_ciz")
+
+    def on(c):
+        if morluk:
+            for sx in (-1, 1):
+                c.move_to(sx * 42 - 26, -146); c.curve_to(sx * 42 - 12, -128, sx * 42 + 12, -128, sx * 42 + 26, -146)
+                c.set_source_rgba(0.3, 0.2, 0.35, 0.55); c.set_line_width(7); c.stroke()
+        B9.B5._agiz_ciz(c, a, ten)
+        if eski:
+            eski(c)
+    st["agiz"] = 0.0
+    st["on_ciz"] = on
     return st
+
+
+def st_anne(t, ifade="endise", **kw):
+    st = dict(ifade=ifade, bak=(0, 0), kirp=((t * 0.27) % 1.0) < 0.04, bob=2 * math.sin(t * 3))
+    st.update(kw)
+    return korku_agzi(st, agiz_l(t, ANNE_L), "anne")
 
 
 # ================================================================ dünya
@@ -223,6 +241,7 @@ def sahanlik(c, t, cx, cy, z, mod="vur", vurus=0.0):
         tr = 3 * math.sin(t * 40)
         st = dict(ifade="uzgun", bak=(0, 0), kirp=((t * 0.3) % 1) < 0.03, agiz=a, bob=tr,
                   eller={"sol": (-60 + tr, 120), "sag": (60 - tr, 120)}, bas_aci=-6)
+    korku_agzi(st, a, "cemil", morluk=True)
     kisi(c, x + (3 * math.sin(t * 40) if mod != "vur" else 0), y, s, "cemil", st, t)
     # omuz ve berede kar
     for dx in (-150, -90, 95, 160):
@@ -462,7 +481,7 @@ def set_lamba(c, t, u):
     B6.lamba_buyuk(c, 540, 1050, 2.4, t, tit, 0.05 * math.sin(t * 3), catlak=1.0)
     a = 0.5 * ramp(u, 0.2, 0.8)
     if a > 0:
-        st = dict(ifade="uzgun", bak=(0, 0), kirp=False, agiz=agiz(t, "H17"), bob=0)
+        st = korku_agzi(dict(ifade="uzgun", bak=(0, 0), kirp=False, bob=0), agiz(t, "H17"), "hayri")
         c.push_group()
         kisi(c, 540, 1150, 0.7, "hayri", st, t)
         c.pop_group_to_source(); c.paint_with_alpha(a)
