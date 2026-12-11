@@ -1,0 +1,25 @@
+GECE BEKÇİSİ - BÖLÜM 13 "TABUT" - SESLENDİRME (6 replik)
+Her repliği ayrı üret. Dosya adını parantezdeki gibi ver.
+(Tabut ve lamba boğukluğunu ben eklerim; temiz kaydet.)
+
+=== HAYRİ (tabutun içinden) ===
+H19 (hayritabut1)
+[weak, suffocating, pleading, old man] Evlat... aç beni. Nefesim daralıyor.
+
+H21 (hayritabut2)
+[desperate, shouting, old man] Lambadaki ben değilim! O seni kandırıyor!
+
+=== HAYRİ (lambadan) ===
+H20 (hayrilamba1)
+[urgent, shouting, old man] Açma evlat! Tabuttaki ben değilim!
+
+=== CEMİL ===
+C45 (cemilses1)
+[shocked, breathless, disbelief] Usta?! Sen... yaşıyor musun?
+
+C46 (cemilses2)
+[panicked, voice breaking] Hanginiz... hanginiz gerçek Hayri?
+
+=== FISILTI (Cemil'in kendi sesiyle, kulağının dibinde; bozmayı ben eklerim) ===
+F11 (cemilfisilti1)
+[whispering, very close, slow, menacing] İkimiz de değiliz.
