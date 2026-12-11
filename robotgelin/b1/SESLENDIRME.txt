@@ -4,8 +4,8 @@ ROBOT GELİN - BÖLÜM 1 "HOŞ GELDİN GELİN" - SESLENDİRME
 NASIL YAPILIR
 - ElevenLabs > Voices > Voice Library'de aşağıdaki ses adını ya da Voice ID'yi ara,
   "Add to my voices" ile ekle.
-- Model: Eleven v3 (köşeli parantezli duygu etiketlerini [fısıltı] gibi okur).
-  v3 yoksa Multilingual v2 seç ve etiketleri sil.
+- Model: Eleven v4. Language: Turkish (Auto değil).
+- Önce tek replikle dene: köşeli parantezdeki etiket sesli okunursa etiketleri sil.
 - Her repliği AYRI üret, dosyayı KOD ile adlandır: L01.mp3, N01.mp3 ...
 - Toplam 12 dosya. Hepsini tek zip olarak gönder.
 - Lina'nın robot efektini, yankıyı ve ses seviyelerini ben eklerim; temiz kaydet.
@@ -15,17 +15,17 @@ SES SEÇİMİ (karakter -> ElevenLabs sesi)
 NAZİFE (kaynana, 60'larında, sivri dilli, dramatik)
   Ana ses : Sultan - Theatrical, Narrator      Voice ID: gyxPK6bLXQAkBSCeAKvk
   Yedek   : Ayla - Warm & Reassuring (yaşlı)   Voice ID: 5Sv4oz4UmgctrUXTqWne
-  Ayar    : Stability 0.30 (abartılı oyun için düşük), Style 0.6
+  Ayar (v4): Stability %25 (Creative tarafı) | Similarity %75 | Clone strength %50
 
 LİNA (robot gelin, düz, kibar, hiç duygu yok gibi)
   Ana ses : Eda Atlas - Smooth, Clear          Voice ID: mBUB5zYuPwfVE6DTcEjf
   Yedek   : Gozde Arikan - Soft, Warm, Clear   Voice ID: aEJD8mYP0nuof1XHShVY
-  Ayar    : Stability 0.85 (tekdüze, robotik), Style 0
+  Ayar (v4): Stability %90 (Robust tarafı) | Similarity %85 | Clone strength %60
 
 MEHMET (30'larında, saf, ezik, iki kadın arasında kalan)
   Ana ses : Arman Yılmazkurt - Upbeat, Casual  Voice ID: qUGjOGoUuQBTUqwY8n0e
   Yedek   : Yunus - Charismatic Turkish Male   Voice ID: Q5n6GDIjpN0pLOlycRFT
-  Ayar    : Stability 0.40, Style 0.4
+  Ayar (v4): Stability %40 | Similarity %75 | Clone strength %50
 
 Not: Sesleri ilk bölümde seçtikten sonra hiç değiştirme; dizi boyunca aynı kalmalı.
 
