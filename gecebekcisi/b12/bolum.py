@@ -131,7 +131,7 @@ def zaman():
     cek(C["kesik"], "siyah")
     kart = C["kesik"] + 0.55
     cek(kart, "kart")
-    return C, CEK, kart, kart + 5.2
+    return C, CEK, kart, kart + 6.6
 
 
 def agiz(t, k):
@@ -490,36 +490,72 @@ def set_siyah(c, t, u):
     c.rectangle(0, 0, W, H); c.set_source_rgb(0.01, 0.01, 0.02); c.fill()
 
 
-KART_DEGIS = 1.25
+KART_CIZ = 1.0     # tırnak kuralın üstünü karalar
+KART_YAZ = 1.5     # altına kanla "MEZARI AÇ." yazılır
+
+
+def kan_yazi(c, s_, x, y, fs, p, damla):
+    """Kanla, el yazısı gibi eğik; soldan sağa p oranında açılır, harflerden kan süzülür."""
+    c.save(); c.select_font_face("DejaVu Serif", 1, 1); c.set_font_size(fs)
+    e = c.text_extents(s_)
+    x0 = x - e.x_advance / 2
+    c.rectangle(x0 - 20, y - fs * 1.2, (e.x_advance + 40) * p, fs * 3); c.clip()
+    c.translate(x0, y); c.rotate(-0.04)
+    c.move_to(3, 4); c.text_path(s_); c.set_source_rgba(0.15, 0.0, 0.0, 0.8); c.fill()
+    c.move_to(0, 0); c.text_path(s_)
+    g = cairo.LinearGradient(0, -fs, 0, 0)
+    g.add_color_stop_rgb(0, 1.0, 0.12, 0.06); g.add_color_stop_rgb(1, 0.72, 0.02, 0.02)
+    c.set_source(g); c.fill()
+    rng = np.random.default_rng(7)
+    for k in range(9):
+        dx = rng.uniform(0.05, 0.95) * e.x_advance
+        L = damla * rng.uniform(30, 150)
+        if L > 2:
+            c.move_to(dx, -4); c.line_to(dx, L)
+            c.set_source_rgb(0.78, 0.03, 0.02); c.set_line_width(rng.uniform(5, 9)); c.set_line_cap(1); c.stroke()
+            elips(c, dx, L, 7, 9); c.set_source_rgb(0.78, 0.03, 0.02); c.fill()
+    c.restore()
 
 
 def set_kart(c, t, u):
     c.rectangle(0, 0, W, H); c.set_source_rgb(0.01, 0.01, 0.02); c.fill()
     B9.kar(c, t, 0, W, 40, 21, 120, 5, 0.35, 80)
-    O.parlayan_goz(c, 540, 380, 1.3, 0.8 + 0.2 * math.sin(t * 3), (1, 0.2, 0.12))
-    if u < KART_DEGIS:
-        M.altyazi(c, "KURAL 9: Kırkı çıkmamış mezarı açma.", 600, "#ffffff", a=ramp(u, 0.0, 0.3), boyut=48)
-    else:
-        sc = 1.0 + 0.25 * math.exp(-(u - KART_DEGIS) / 0.12)
-        c.save(); c.translate(540, 610); c.scale(sc, sc)
-        B._buyuk(c, "KURAL 9: MEZARI AÇ.", 0, 0, 62, (0.95, 0.1, 0.06, 1))
+    O.parlayan_goz(c, 540, 330, 1.3, 0.8 + 0.2 * math.sin(t * 3), (1, 0.2, 0.12))
+    # 1) eski kural
+    M.altyazi(c, "KURAL 9: Kırkı çıkmamış mezarı açma.", 560, "#ffffff", a=ramp(u, 0.0, 0.3), boyut=46)
+    # 2) tırnak üstünü karalar
+    p = ease(ramp(u, KART_CIZ, KART_CIZ + 0.35))
+    if p > 0:
+        for k in range(3):
+            y0 = 530 + k * 26
+            c.move_to(90, y0 + 18); c.line_to(90 + 900 * p, y0 + 18 - 30 * p)
+            c.set_source_rgb(0.75, 0.02, 0.02); c.set_line_width(13 - 3 * k); c.set_line_cap(1); c.stroke()
+        if p < 1:
+            O.cam_el(c, 90 + 900 * p, 560, 0.75, -1.35, 1)
+    # 3) altına kanla yeni kural
+    q = ease(ramp(u, KART_YAZ, KART_YAZ + 0.8))
+    if q > 0:
+        kan_yazi(c, "MEZARI AÇ.", 540, 790, 120, q, ramp(u, KART_YAZ + 0.6, KART_YAZ + 2.5))
+    a = ramp(u, 2.5, 2.8)
+    if a > 0:
+        M.altyazi(c, "Kuralı artık O yazıyor.", 930, "#ff4a3a", a=a, boyut=48)
+    a = ramp(u, 3.1, 3.3)
+    if a > 0:
+        sc = 0.7 + 0.3 * ease(ramp(u, 3.1, 3.4))
+        c.save(); c.translate(540, 1120); c.scale(sc, sc)
+        B._buyuk(c, "HAYRİ'NİN", 0, -55, 82, (1, 1, 1, a))
+        B._buyuk(c, "28 GECESİ KALDI.", 0, 50, 76, (0.9, 0.08, 0.06, a))
         c.restore()
-    a = ramp(u, 1.7, 1.9)
-    sc = 0.7 + 0.3 * ease(ramp(u, 1.7, 2.0))
-    c.save(); c.translate(540, 860); c.scale(sc, sc)
-    B._buyuk(c, "HAYRİ'NİN", 0, -70, 100, (1, 1, 1, a))
-    B._buyuk(c, "28 GECESİ KALDI.", 0, 60, 92, (0.9, 0.08, 0.06, a))
-    c.restore()
-    a = ramp(u, 2.4, 2.8)
+    a = ramp(u, 3.7, 4.0)
     if a > 0:
-        M.altyazi(c, "Kuralları kim yazıyor?", 1120, "#ffffff", a=a, boyut=54)
-        M.altyazi(c, "HAYRİ mi, O mu? Yaz.", 1200, "#ffd23f", a=a, boyut=48)
-    a = ramp(u, 3.0, 3.4)
+        M.altyazi(c, "Kuralları kim yazıyor?", 1320, "#ffffff", a=a, boyut=54)
+        M.altyazi(c, "HAYRİ mi, O mu? Yaz.", 1400, "#ffd23f", a=a, boyut=48)
+    a = ramp(u, 4.3, 4.6)
     if a > 0:
-        M.altyazi(c, "13. GECE YAKINDA", 1400, "#ff4a3a", a=a, boyut=56)
-        M.altyazi(c, "Mezarlık bekçisi. Kurallara uymazsa sabahı göremez.", 1500, "#bbbbbb", a=a * 0.9, boyut=36)
+        M.altyazi(c, "13. GECE YAKINDA", 1530, "#ff4a3a", a=a, boyut=56)
+        M.altyazi(c, "Mezarlık bekçisi. Kurallara uymazsa sabahı göremez.", 1620, "#bbbbbb", a=a * 0.9, boyut=36)
     c.save(); c.select_font_face("DejaVu Sans", 0, 1); c.set_font_size(40)
-    e = c.text_extents(O.FILIGRAN); c.move_to(540 - e.x_advance / 2, 1730)
+    e = c.text_extents(O.FILIGRAN); c.move_to(540 - e.x_advance / 2, 1760)
     c.set_source_rgba(1, 1, 1, 0.85); c.show_text(O.FILIGRAN); c.restore()
 
 
@@ -600,7 +636,7 @@ def kare(t):
         M.filigran(c, O.FILIGRAN)
     gl = 0.0
     for t_, d, g in ((0.0, 0.14, 0.8), (C["tiss"], 0.2, 0.6), (C["catla"], 0.15, 0.5), (C["F10"][0], 0.15, 0.5),
-                     (C["firla"], 0.85, 0.7), (C["kesik"] - 0.15, 0.15, 0.9), (KART + KART_DEGIS - 0.12, 0.2, 0.9)):
+                     (C["firla"], 0.85, 0.7), (C["kesik"] - 0.15, 0.15, 0.9), (KART + KART_CIZ, 0.12, 0.5)):
         if t_ <= t < t_ + d:
             gl = max(gl, g * (1 - (t - t_) / d * 0.6))
     if gl > 0:
@@ -717,9 +753,11 @@ def miks(yol):
     B3.sessiz(m, C["kesik"] + 0.3, KART, 0.0, 0.0)
     m.put(m.sfx, fx("sub_dusus"), KART, 0.5)
     m.put(m.muz, zarfla(fx("korku_pad")[int(10 * SR):], TOPLAM - KART, 0.3, 1.0), KART, 0.45)
-    m.put(m.sfx, fx("kart_glitch"), KART + KART_DEGIS - 0.08, 0.9)
-    m.put(m.sfx, fx("braam"), KART + KART_DEGIS - 0.05, 0.6)
-    m.put(m.sfx, fx("kalp_yavas")[:int(2.5 * SR)], KART + 1.8, 0.45)
+    m.put(m.sfx, fx("tirmik"), KART + KART_CIZ - 0.05, 1.0)
+    m.put(m.sfx, fx("kan_yazi"), KART + KART_YAZ, 0.9)
+    m.put(m.sfx, fx("braam"), KART + KART_YAZ + 0.8, 0.55)
+    m.put(m.sfx, fx("fisilti_kalabalik")[:int(1.5 * SR)], KART + 2.5, 0.35)
+    m.put(m.sfx, fx("kalp_yavas")[:int(2.5 * SR)], KART + 3.1, 0.45)
     # ---------------------------------------------------------------- SESLER
     kazanc = {"T14": 2.0, "C44": 1.3, "A13": 1.2, "F10": 1.8, "C40": 1.15}
     for k_ in LINES:
