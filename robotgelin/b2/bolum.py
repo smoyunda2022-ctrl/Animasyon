@@ -1381,22 +1381,30 @@ def glitch(s, guc, seed):
     s.mark_dirty()
 
 
-def mendil(c, x, y, t, s=1.0):
-    """Halay mendili: elde sallanan kırmızı yazma."""
-    c.save(); c.translate(x, y); c.scale(s, s)
+def mendil(c, x, y, t, s=1.0, aci=0.0):
+    """Halay mendili: beyaz, kenarı renkli oyalı; elde döndürülür."""
+    c.save(); c.translate(x, y); c.rotate(aci); c.scale(s, s)
     pts_u, pts_a = [], []
     for i in range(9):
         f = i / 8
-        dx = 30 + 150 * f; dy = 50 * f * math.sin(t * 14 - f * 5)
-        pts_u.append((dx, -40 + dy - 10 * f)); pts_a.append((dx - 20 * f, 40 + dy + 30 * f))
-    c.move_to(0, -20)
+        dx = 20 + 165 * f; dy = 38 * f * math.sin(t * 16 - f * 5)
+        pts_u.append((dx, -34 + dy - 8 * f)); pts_a.append((dx - 18 * f, 34 + dy + 26 * f))
+    c.move_to(0, -16)
     for p_ in pts_u:
         c.line_to(*p_)
     for p_ in reversed(pts_a):
         c.line_to(*p_)
-    c.line_to(0, 20); c.close_path(); dol(c, "#d4202a", 4)
-    for i in range(2, 9, 2):
-        elips(c, (pts_u[i][0] + pts_a[i][0]) / 2, (pts_u[i][1] + pts_a[i][1]) / 2, 7, 7); c.set_source_rgba(1, 0.85, 0.3, 0.9); c.fill()
+    c.line_to(0, 16); c.close_path(); dol(c, "#fbf8f0", 4)
+    oya = ("#e8417a", "#2fae5a", "#f5b622", "#3a86d8")
+    for i, (u, a_) in enumerate(zip(pts_u, pts_a)):   # oya kenarı
+        if i % 1 == 0 and i > 0:
+            for q, (px, py) in enumerate((u, a_)):
+                elips(c, px, py, 8, 8); c.set_source_rgba(*hx(oya[(i + q) % 4])); c.fill()
+    for i in (3, 5, 7):                              # ortada küçük çiçek nakış
+        cx, cy = (pts_u[i][0] + pts_a[i][0]) / 2, (pts_u[i][1] + pts_a[i][1]) / 2
+        for k in range(5):
+            elips(c, cx + 7 * math.cos(k * 1.26), cy + 7 * math.sin(k * 1.26), 5, 5); c.set_source_rgba(*hx("#e8417a", 0.9)); c.fill()
+        elips(c, cx, cy, 3.5, 3.5); c.set_source_rgba(*hx("#f5b622")); c.fill()
     c.restore()
 
 
@@ -1408,16 +1416,18 @@ def c_zafer(c, t):
                                           eller={"sol": (-110, 400), "sag": (110, 400)}), t)
     islak(c, (860, 1180, 1.0), t, 0.7)
     p = t - ZAFER
-    vurus = (p * 2.4) % 1                           # halay adımı
-    adim = 40 * math.sin(p * 2.4 * math.pi)
-    omuz = 10 * math.sin(p * 30) * (p > 0.6)        # omuz titretme
-    x, y, s_ = 400 + adim, 1160 - 18 * abs(math.sin(p * 2.4 * math.pi)), 1.3
-    el_m = (170 + 20 * math.sin(p * 9), -300 + 30 * math.sin(p * 4.8))
+    vur = p * 2.6 * math.pi                         # halay ritmi: adım-adım-diz kırma
+    adim = 34 * math.sin(vur / 2)                   # yana sallanarak adım
+    diz = 26 * abs(math.sin(vur))                   # her vuruşta diz kırıp yaylanma
+    omuz = 13 * math.sin(p * 34) * min(1, p / 0.3)  # sürekli omuz titretme
+    x, y, s_ = 400 + adim, 1150 + diz, 1.3
+    w = p * 10                                      # mendil başın üstünde daire çizer
+    el_m = (215 + 35 * math.cos(w), -380 + 28 * math.sin(w))
     kisi(c, x + omuz, y, s_, "nazife", st("sinsi" if p > 0.7 else "gulumse", t, "N08", "n", bak=(0.2, 0), bob=0, kirp=False,
-                                          bas_aci=8 * math.sin(p * 2.4 * math.pi),
-                                          eller={"sol": (-150, 260), "sag": el_m}, el_sag="acik"), t)
+                                          bas_aci=-6 + 7 * math.sin(vur / 2),
+                                          eller={"sol": (-95, 215), "sag": el_m}, el_sag="acik"), t)
     mx, my = dunya((x + omuz, y, s_), *el_m)
-    mendil(c, mx, my - 10, t, 1.2)
+    mendil(c, mx, my - 6, t, 1.15, -1.1 + w)
     for k in range(3):                              # müzik notaları
         f = (p * 0.8 + k * 0.33) % 1
         nx, ny = 160 + k * 300 + 40 * math.sin(p * 3 + k), 900 - 500 * f
@@ -1872,7 +1882,7 @@ def miks(yol):
 # ---------------------------------------------------------------- soğuk açılış: kova anı
 SOG_T0 = MEHMET_GEL + 0.12               # açılış: bornozlu, kabarık saçlı, sırılsıklam kaynana
 GUM_Y = 470
-GUM_KEL = [("ROBOT", 0, "#6fe0ff"), ("GELİN", 0, "#ffe14a"), ("KAYNANAYI", 1, "#ffffff"), ("YIKADI!", 1, "#ff3b3b")]
+GUM_KEL = [("KAYNANA", 0, "#ffffff"), ("SUYLA", 1, "#6fe0ff"), ("DENİYOR!", 1, "#ff3b3b")]
 GUM_T = [0.04 + 0.2 * i for i in range(len(GUM_KEL))]
 PRE = 0.85                               # kelimeler konuşmadan önce, kendi başına çakılsın
 SOGUK = PRE + (BASLA["L11"] - 0.03) - SOG_T0      # "Sorma oğlum. Sorma." bitene kadar
