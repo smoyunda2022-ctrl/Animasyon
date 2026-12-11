@@ -1,0 +1,719 @@
+"""Gece Bekçisi – Bölüm 12 "Taze Toprak".
+
+python3 bolum.py ses | still t.. | render  -> render/GECE_BEKCISI_B12.mp4
+B11'in son saniyesinden devam: anne döndü ama gözleri sımsıkı kapalı; şey yüzüne soluyor.
+Sabah ezanıyla çekilir (03:14 -> 06:41). Şafakta mezarlıkta bir gecede belirmiş taze mezar: HAYRİ DOĞAN.
+Geri sayım = Hayri'nin kırkı. "Sen öldüysen... kuralları kim yazıyor?" Topraktan: "Ben yazıyorum, Cemil." -> jump scare.
+"""
+import functools
+import importlib.util
+import json
+import math
+import os
+import subprocess
+import sys
+
+import cairo
+import numpy as np
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.join(HERE, ".."))
+import ortak as O  # noqa: E402
+import altyazi2 as A2  # noqa: E402
+from ortak import M, W, H, dol, kont, elips, yuv, ease, ramp, kisi  # noqa: E402
+
+sys.path.insert(0, O.TD)
+import sesmotor as S  # noqa: E402
+
+
+def _yukle(ad, yol):
+    sp = importlib.util.spec_from_file_location(ad, yol)
+    m = importlib.util.module_from_spec(sp); sp.loader.exec_module(m)
+    return m
+
+
+B11 = _yukle("b11bolum_b12", os.path.join(HERE, "..", "b11", "bolum.py"))
+B10 = B11.B10
+B = B11.B
+B3 = B11.B3
+B6 = B10.B6
+B9 = B11.B9
+
+FPS = M.FPS
+SR = S.SR
+VP = os.path.join(HERE, "voices_p")
+AF = dict(B11.AF)
+AF["toprak"] = (f"asetrate={int(SR * 0.8)},aresample={SR},atempo=1.12,highpass=f=50,lowpass=f=2400,"
+                "acompressor=threshold=-28dB:ratio=5,aecho=0.8:0.55:60|140|260:0.35|0.22|0.12,volume=2.2")
+
+LINES = {
+    "T14": ("ense", 0.95, ["Aç gözlerini,", "anne..."], None),
+    "C44": ("cemil_tel", 1.05, ["Anne!", "Gözlerini açma!"], None),
+    "A13": ("anne_ev", 1.1, ["Gözlerimi açmadım oğlum...", "üç saat açmadım."], None),
+    "C40": ("cemil", 1.05, ["Bu mezar...", "dün gece yoktu."], None),
+    "C42": ("cemil", 1.12, ["Hayri Doğan...", "Ölüm tarihi...", "benim ilk gecem."], None),
+    "H18": ("hayri_lamba", 1.1, ["Kırkım çıkana kadar...", "seni ben koruyacaktım evlat."], None),
+    "C43": ("cemil", 1.05, ["Sen öldüysen...", "kuralları kim yazıyor?"], None),
+    "F10": ("toprak", 1.0, ["Ben yazıyorum,", "Cemil."], None),
+}
+CEMIL_L = ("C40", "C42", "C43")
+ANNE_L = ("A13",)
+HAYRI_BERE = ((0.2, 0.19, 0.17), (0.14, 0.13, 0.12), (0.08, 0.07, 0.06))
+
+
+def ses_hazirla():
+    B.LINES, B.VP, B.HERE, B.AF = LINES, VP, HERE, AF
+    B.ses_hazirla()
+
+
+@functools.lru_cache(None)
+def vox(k):
+    x = S.load(os.path.join(VP, k + ".wav"))
+    on = x[np.abs(x) > 0.02 * np.abs(x).max()]
+    rms = np.sqrt((on ** 2).mean()) + 1e-9
+    x = x * (0.16 / rms)
+    return np.tanh(x * 1.2) / 1.2
+
+
+def dur(k):
+    return len(vox(k)) / SR
+
+
+@functools.lru_cache(None)
+def zarf(k):
+    x = vox(k); hop = SR // FPS
+    e = np.array([np.sqrt((x[i:i + hop] ** 2).mean()) for i in range(0, len(x), hop)])
+    ref = np.percentile(e[e > 0.02], 90) if (e > 0.02).any() else 1
+    v = np.clip((e / ref - 0.12) / 0.8, 0, 1)
+    for i in range(1, len(v)):
+        v[i] = max(v[i], v[i - 1] * 0.55)
+    return v
+
+
+# ================================================================ zaman
+def zaman():
+    C = {}; CEK = []
+
+    def at(k, bas):
+        C[k] = (bas, dur(k)); return bas + dur(k)
+
+    def son(k):
+        return C[k][0] + C[k][1] - 0.1
+
+    def cek(t0, ad):
+        CEK.append((t0, ad)); C[ad] = t0
+
+    cek(0.0, "kanca")
+    at("T14", 0.25); e = son("T14") + 0.3
+    C["kanca_son"] = e
+    cek(e, "telefon")
+    at("C44", e + 0.05); e = son("C44") + 0.1
+    cek(e, "ezan")               # pencere maviye döner, ezan, şey tıslayıp erir
+    C["tiss"] = e + 1.0
+    C["saat"] = (e + 2.0, e + 2.9)
+    e += 3.6
+    cek(e, "anne_sabah")
+    at("A13", e + 0.2); e = son("A13") + 0.2
+    cek(e, "mezar")
+    at("C40", e + 0.5); e = son("C40") + 0.15
+    cek(e, "isaret")
+    at("C42", e + 0.25); e = son("C42") + 0.15
+    cek(e, "lamba")
+    at("H18", e + 0.2); e = son("H18") + 0.1
+    cek(e, "soru")
+    at("C43", e + 0.1); e = son("C43") + 0.05
+    cek(e, "toprak")             # sessizlik -> çatlak -> topraktan ses, tırnaklı el
+    C["catla"] = e + 0.45
+    at("F10", e + 0.85); e = son("F10") + 0.25
+    cek(e, "firla")              # JUMP SCARE: Hayri yüzlü şey ekrana atılır
+    C["kesik"] = e + 0.85
+    cek(C["kesik"], "siyah")
+    kart = C["kesik"] + 0.55
+    cek(kart, "kart")
+    return C, CEK, kart, kart + 5.2
+
+
+def agiz(t, k):
+    if k not in C:
+        return 0.0
+    s, d = C[k]
+    if not (s <= t < s + d):
+        return 0.0
+    z = zarf(k); i = int((t - s) * FPS)
+    return float(z[min(i, len(z) - 1)])
+
+
+def agiz_l(t, ks):
+    return max([agiz(t, k) for k in ks] + [0.0])
+
+
+def aktif(t, k, pay=0.0):
+    return k in C and C[k][0] - pay <= t < C[k][0] + C[k][1] + pay
+
+
+def aktif_cekim(t):
+    son = CEK[0]
+    for e in CEK:
+        if t >= e[0]:
+            son = e
+    return son
+
+
+B9.agiz_l = agiz_l
+B9.agiz = agiz
+B9.CEMIL_L = CEMIL_L
+
+
+def st_anne(t, ifade="panik", **kw):
+    st = dict(ifade=ifade, bak=(0, 0), kirp=True, bob=2 * math.sin(t * 3))
+    st.update(kw)
+    return B10.korku_agzi(st, agiz_l(t, ANNE_L), "anne")
+
+
+def gozyasi(c, x, y, s, t, renk=(0.6, 0.85, 1, 0.75)):
+    for k in range(2):
+        bx = x - 40 * s + k * 84 * s
+        c.move_to(bx, y - 125 * s)
+        c.curve_to(bx - 2 * s, y - 95 * s, bx + 2 * s, y - 75 * s, bx - 1 * s, y - 45 * s + 4 * math.sin(t * 5 + k))
+        c.set_source_rgba(*renk); c.set_line_width(2.8 * s); c.stroke()
+
+
+def nefes_ak(c, x0, y0, x1, y1, t, a=0.6, per=0.9):
+    """Yaratığın ağzından annenin yüzüne doğru akan buhar."""
+    for k in range(5):
+        v = ((t / per) + k / 5) % 1.0
+        x = x0 + (x1 - x0) * v; y = y0 + (y1 - y0) * v - 30 * math.sin(v * math.pi)
+        r = 20 + 80 * v
+        al = a * math.sin(v * math.pi) * 0.5
+        g = cairo.RadialGradient(x, y, 0, x, y, r)
+        g.add_color_stop_rgba(0, 0.88, 0.92, 1, al); g.add_color_stop_rgba(1, 0.88, 0.92, 1, 0)
+        c.arc(x, y, r, 0, 2 * math.pi); c.set_source(g); c.fill()
+
+
+def yuz_alfa(c, x, y, s, a, aci=0.0, **kw):
+    if a <= 0.01:
+        return
+    c.push_group()
+    c.save(); c.translate(x, y); c.rotate(aci); c.translate(-x, -y)
+    O.sahte_yuz(c, x, y, s, **kw)
+    c.restore()
+    c.pop_group_to_source(); c.paint_with_alpha(a)
+
+
+def banyo_pencere(c, x, y, w, h, safak=0.0):
+    """Banyonun küçük buzlu penceresi: geceden şafak mavisine."""
+    yuv(c, x - 18, y - 18, w + 36, h + 36, 10); dol(c, "#d8dcd6", 5)
+    g = cairo.LinearGradient(0, y, 0, y + h)
+    g.add_color_stop_rgb(0, 0.03 + 0.42 * safak, 0.04 + 0.55 * safak, 0.08 + 0.78 * safak)
+    g.add_color_stop_rgb(1, 0.05 + 0.75 * safak, 0.05 + 0.62 * safak, 0.1 + 0.6 * safak)
+    c.rectangle(x, y, w, h); c.set_source(g); c.fill()
+    c.move_to(x + w / 2, y); c.line_to(x + w / 2, y + h); kont(c, 8, (0.85, 0.86, 0.84))
+    if safak > 0:
+        O.isik_parla(c, x + w / 2, y + h / 2, 260, (0.6, 0.75, 1), 0.35 * safak)
+
+
+def isik_huzme(c, x, y, a, aci=0.6, boy=1600):
+    if a <= 0:
+        return
+    c.save(); c.translate(x, y); c.rotate(aci)
+    g = cairo.LinearGradient(0, 0, 0, boy)
+    g.add_color_stop_rgba(0, 0.7, 0.82, 1, 0.3 * a); g.add_color_stop_rgba(1, 0.7, 0.82, 1, 0)
+    c.move_to(-90, 0); c.line_to(90, 0); c.line_to(360, boy); c.line_to(-260, boy); c.close_path()
+    c.set_source(g); c.fill()
+    c.restore()
+
+
+# ================================================================ şafak / mezarlık
+def safak(c, t, ufuk=1300, kay=0.0):
+    B.arka_mezarlik(c, t, ufuk, (860, 330), kay=kay)
+    g = cairo.LinearGradient(0, 0, 0, ufuk + 40)
+    g.add_color_stop_rgba(0, 0.1, 0.14, 0.3, 0.35)
+    g.add_color_stop_rgba(0.65, 0.42, 0.38, 0.55, 0.45)
+    g.add_color_stop_rgba(1, 0.95, 0.55, 0.4, 0.55)
+    c.rectangle(-100, -100, W + 200, ufuk + 140); c.set_source(g); c.fill()
+    B9.zemin_kar(c, 1650)
+
+
+def safak_isik(c, isiklar=(), taban=0.62):
+    O.karanlik(c, isiklar=isiklar, taban=taban, renk=(0.04, 0.05, 0.12))
+
+
+def taze_mezar(c, t, x, y, w, h, nefes=1.0, catlak=0.0, buhar=1.0):
+    """Karın ortasında kara, tüten taze toprak. Nefes alır gibi inip kalkar."""
+    p = 1.0 + 0.07 * nefes * math.sin(t * 2.2)
+    c.save(); c.translate(x, y); c.scale(1.0, p); c.translate(-x, -y)
+    elips(c, x, y + 8, w * 0.62, 34); c.set_source_rgba(0.05, 0.04, 0.04, 0.5); c.fill()   # karda erime izi
+    O.toprak_yigini(c, x, y, w, h, "#3b2c20")
+    rng = np.random.default_rng(31)
+    for _ in range(26):  # iri kesekler
+        px, py = rng.uniform(x - w * 0.38, x + w * 0.38), rng.uniform(y - h * 0.75, y - 8)
+        elips(c, px, py, rng.uniform(8, 20), rng.uniform(6, 12)); c.set_source_rgb(0.28, 0.2, 0.14); c.fill()
+    if catlak > 0:
+        r = np.random.default_rng(9)
+        for k in range(5):
+            x0, y0 = x + r.uniform(-0.15, 0.15) * w, y - h * 0.62
+            c.move_to(x0, y0)
+            a_ = r.uniform(0, math.pi)
+            for j in range(5):
+                L = r.uniform(18, 40) * catlak * w / 500
+                a_ += r.uniform(-0.7, 0.7)
+                x0 += L * math.cos(a_); y0 += abs(L * math.sin(a_)) * 0.4
+                c.line_to(x0, y0)
+            c.set_source_rgba(0.9, 0.15, 0.05, 0.9 * min(1, catlak * 2)); c.set_line_width(5 * w / 500); c.stroke()
+        O.isik_parla(c, x, y - h * 0.6, w * 0.6, (1, 0.15, 0.05), 0.35 * catlak)
+    c.restore()
+    if buhar > 0:
+        for k, dx in enumerate((-0.25, 0.0, 0.22)):
+            O.nefes(c, x + dx * w, y - h * 0.8, t + k * 0.5, w / 420, 0.55 * buhar, 2.2)
+
+
+def tahta_isaret(c, x, y, s, yazi=True, isik=1.0):
+    """Toprağa çakılmış kaba tahta mezar işareti."""
+    c.save(); c.translate(x, y); c.scale(s, s); c.rotate(-0.04)
+    c.rectangle(-22, -60, 44, 360); dol(c, "#4a3626", 5)
+    yuv(c, -260, -330, 520, 300, 14); dol(c, "#6a4d33", 6)
+    for k in range(6):  # tahta damarları
+        yy = -305 + k * 48
+        c.move_to(-245, yy); c.curve_to(-80, yy + 12, 80, yy - 10, 245, yy + 6)
+        c.set_source_rgba(0.25, 0.17, 0.1, 0.5); c.set_line_width(3); c.stroke()
+    for sx in (-1, 1):
+        elips(c, sx * 225, -300, 8, 8); c.set_source_rgb(0.25, 0.25, 0.27); c.fill()
+    if yazi:
+        c.select_font_face("DejaVu Serif", 0, 1)
+        for s_, fs, yy in (("HAYRİ DOĞAN", 54, -205), ("1951 – 30.11.2026", 38, -120), ("KIRKI ÇIKMADI", 30, -62)):
+            c.set_font_size(fs); e = c.text_extents(s_)
+            c.move_to(-e.x_advance / 2, yy); c.set_source_rgba(0.1, 0.05, 0.03, 0.92 * isik); c.show_text(s_)
+    c.restore()
+
+
+# ================================================================ setler
+def set_kanca(c, t, u):
+    """KANCA (yazısız): burun buruna. Sağda gözleri sımsıkı kapalı, ağlayan anne; solda yaratık yüzü
+    üstüne eğilmiş, nefesi annenin yüzüne çarpıyor."""
+    z = 1.0 + 0.08 * ease(u / 3.0)
+    c.save(); c.translate(540, 1300); c.scale(z, z); c.translate(-540, -1300)
+    B11.fayans_duvar(c, -300, -300, W + 300, H + 300, isik=0.55)
+    # anne
+    tit = 3.5 * math.sin(t * 33)
+    x, y, s = 770, 1760, 2.5
+    st = st_anne(t, "panik", bak=(-0.4, 0.1), bas_aci=-10, bob=tit,
+                 eller={"sol": (-150, 140), "sag": (150, 200)})
+    kisi(c, x + tit, y, s, "anne", st, t)
+    gozyasi(c, x + tit, y, s, t)
+    # yaratık: yavaşça yaklaşır, başı yana eğik
+    yak = ease(ramp(u, 0.0, 2.6))
+    nf = 0.03 * math.sin(t * 5)
+    yuz_alfa(c, 250 + 70 * yak, 1090 + 20 * yak, 0.82 + 0.08 * yak + nf, 1.0, aci=0.32, kar=False)
+    nefes_ak(c, 330 + 70 * yak, 1290, 620, 1340, t, 0.7)
+    c.restore()
+    O.karanlik(c, isiklar=[(560, 1220, 720, 0.9), (420, 1900, 320, 0.7)], taban=0.9, renk=(0.0, 0.01, 0.02))
+    O.isik_parla(c, 420, 1950, 500, (0.55, 0.95, 0.6), 0.18)   # yerdeki telefonun ışığı
+
+
+def set_ezan(c, t, u):
+    """Pencere şafak mavisine döner, ezan. Yaratık tıslar, geri çekilir, karanlığa erir."""
+    sf = ease(ramp(u, 0.3, 3.0))
+    cek_ = ease(ramp(u, 1.0 - 0.0, 2.2))
+    z = 1.0 + 0.04 * ease(u / 3.6)
+    c.save(); c.translate(540, 1300); c.scale(z, z); c.translate(-540, -1300)
+    B11.fayans_duvar(c, -300, -300, W + 300, H + 300, isik=0.55 + 0.35 * sf)
+    banyo_pencere(c, 720, 300, 240, 220, sf)
+    isik_huzme(c, 840, 420, sf, 0.45)
+    x, y, s = 770, 1760, 2.5
+    st = st_anne(t, "panik" if u < 2.2 else "uzgun", bak=(-0.4, 0.1), bas_aci=-10 + 6 * cek_,
+                 bob=3 * math.sin(t * 33) * (1 - cek_), eller={"sol": (-150, 140), "sag": (150, 200)})
+    kisi(c, x, y, s, "anne", st, t)
+    gozyasi(c, x, y, s, t)
+    # yaratık: tıslar (titrer), geri kayar, küçülür, erir; gözleri en son söner
+    tis = math.exp(-max(0.0, t - C["tiss"]) / 0.35) if t >= C["tiss"] else 0.0
+    r = np.random.default_rng(int(t * 40)).uniform(-12, 12, 2) * tis
+    a = 1.0 - ease(ramp(u, 1.3, 2.5))
+    yuz_alfa(c, 320 - 260 * cek_ + r[0], 1110 - 120 * cek_ + r[1], 0.9 - 0.3 * cek_, a, aci=0.32 - 0.2 * cek_, kar=False)
+    if u < 1.0:
+        nefes_ak(c, 400, 1290, 620, 1340, t, 0.6)
+    ga = ramp(u, 1.3, 1.6) * (1 - ramp(u, 2.6, 3.0))
+    if ga > 0:   # karanlıkta kalan iki kırmızı göz
+        O.parlayan_goz(c, 120, 940, 0.9, ga, (1, 0.2, 0.12))
+    c.restore()
+    O.karanlik(c, isiklar=[(840, 420, 500 + 700 * sf, 0.95), (560, 1220, 720, 0.9 - 0.2 * sf)],
+               taban=0.9 - 0.35 * sf, renk=(0.0, 0.01, 0.03))
+
+
+def set_anne_sabah(c, t, u):
+    """Sabah ışığı. Anne küvetin dibinde, hâlâ gözleri kapalı; telefon kulağında, fısıldıyor."""
+    z = 1.0 + 0.05 * ease(u / 4)
+    c.save(); c.translate(540, 1100); c.scale(z, z); c.translate(-540, -1100)
+    B11.fayans_duvar(c, -200, -200, W + 200, 1500, isik=0.95)
+    banyo_pencere(c, 760, 160, 220, 200, 1.0)
+    B11.fayans_zemin(c, 1500, 0.95)
+    B11.kuvet(c, -100, 1050, 1300, 470)
+    B11.perde(c, -80, 120, 830, 940, t, golge=0.0, dalga=0.4)
+    isik_huzme(c, 870, 260, 1.0, 0.5, 1800)
+    x, y, s = 560, 1430, 2.0
+    st = st_anne(t, "uzgun", bak=(0.2, 0.1), bas_aci=-8, eller={"sol": (-60, 260), "sag": (100, -110)},
+                 bob=2 * abs(math.sin(t * 4)))
+    kisi(c, x, y, s, "anne", st, t)
+    gozyasi(c, x, y, s, t)
+    hx_, hy_ = st["_el"]["sag"]
+    B10.telefon_ekran(c, x + hx_ * s + 10, y + hy_ * s - 40, 0.4, t + 20)
+    c.restore()
+    O.karanlik(c, isiklar=[(870, 300, 1300, 0.95), (560, 1100, 800, 0.7)], taban=0.55, renk=(0.02, 0.04, 0.1))
+
+
+def set_mezar(c, t, u):
+    """Şafak. Karlı mezarlığın ortasında kara, tüten, nefes alan taze toprak. Cemil fenerle yaklaşır."""
+    z = 1.0 + 0.07 * ease(u / 3.5)
+    c.save(); c.translate(540, 1500); c.scale(z, z); c.translate(-540, -1500)
+    safak(c, t)
+    B9.kar_arka(c, t)
+    tahta_isaret(c, 640, 1470, 0.6, yazi=False)
+    taze_mezar(c, t, 620, 1700, 820, 300)
+    lx, ly = B9.cemil_fenerli(c, t, 190, 1780, 1.35, "panik", 1.2, bak=(0.6, 0.1), bas_aci=-4)
+    c.restore()
+    B9.kar_on(c, t)
+    safak_isik(c, [(620, 1550, 850, 0.9), (lx, ly, 400, 0.9)], 0.55)
+    O.isik_parla(c, 620, 1600, 500, (1, 0.6, 0.4), 0.12)
+    O.isik_parla(c, lx, ly, 300, (1, 0.72, 0.38), 0.25)
+
+
+def set_isaret(c, t, u):
+    """Tahta işaret yakın: HAYRİ DOĞAN. Fener ışığı yazının üstünde gezinir."""
+    z = 1.0 + 0.08 * ease(u / 4.2)
+    c.save(); c.translate(540, 900); c.scale(z, z); c.translate(-540, -900)
+    safak(c, t, ufuk=900)
+    B9.kar_arka(c, t)
+    tahta_isaret(c, 540, 1250, 1.45)
+    taze_mezar(c, t, 540, 1900, 1400, 380, buhar=0.8)
+    c.restore()
+    B9.kar_on(c, t)
+    lx = 540 + 220 * math.sin(u * 0.9 - 0.8)
+    tit = 0.85 + 0.15 * math.sin(t * 19)
+    safak_isik(c, [(lx, 760, 520 * tit, 0.95)], 0.72)
+    O.isik_parla(c, lx, 760, 420, (1, 0.72, 0.38), 0.25 * tit)
+
+
+def set_lamba(c, t, u):
+    """Sönmek üzere fener; camda Hayri'nin yüzü, kara gözyaşları."""
+    c.rectangle(0, 0, W, H); c.set_source_rgb(0.03, 0.03, 0.06); c.fill()
+    B9.kar_arka(c, t)
+    tit = 0.3 + 0.25 * abs(math.sin(t * 23) * math.sin(t * 7.3))
+    B6.lamba_buyuk(c, 540, 1050, 2.4, t, tit, 0.05 * math.sin(t * 3), catlak=1.0)
+    a = 0.75 * ramp(u, 0.15, 0.6)
+    if a > 0:
+        st = B10.korku_agzi(dict(ifade="uzgun", bak=(0, 0.2), kirp=False, bob=0), agiz(t, "H18"), "hayri")
+        c.push_group()
+        kisi(c, 540, 1150, 0.7, "hayri", st, t)
+        for k in range(2):  # kara gözyaşı
+            bx = 540 - 24 + k * 48
+            c.move_to(bx, 1150 - 0.7 * 120); c.curve_to(bx - 3, 1150 - 0.7 * 80, bx + 3, 1150 - 0.7 * 50,
+                                                       bx, 1150 - 0.7 * 10 + 10 * ramp(u, 0.5, 3.0))
+            c.set_source_rgba(0.02, 0.01, 0.01, 0.95); c.set_line_width(4); c.stroke()
+        c.pop_group_to_source(); c.paint_with_alpha(a)
+    O.isik_parla(c, 540, 1000, 600 * tit, (1, 0.72, 0.38), 0.35 * tit)
+    B9.kar_on(c, t)
+
+
+def set_soru(c, t, u):
+    """Cemil yakın; arkasında taze toprak kabarır."""
+    kab = ease(ramp(u, 0.6, 3.2))
+    z = 1.0 + 0.06 * ease(u / 3.4)
+    c.save(); c.translate(540, 1300); c.scale(z, z); c.translate(-540, -1300)
+    safak(c, t)
+    B9.kar_arka(c, t)
+    taze_mezar(c, t, 230, 1680, 620, 200 + 120 * kab, nefes=1.0 + 1.5 * kab, catlak=0.35 * kab)
+    lx, ly = B9.cemil_fenerli(c, t, 660, 1790, 2.15, "panik", 1.3, bak=(-0.3, -0.1), bas_aci=4)
+    c.restore()
+    B9.kar_on(c, t)
+    safak_isik(c, [(660, 1250, 700, 0.9), (lx, ly, 420, 0.9), (230, 1550, 400, 0.6 * kab)], 0.66)
+    O.isik_parla(c, lx, ly, 300, (1, 0.72, 0.38), 0.25)
+
+
+def set_toprak(c, t, u):
+    """Alçak açı: toprak çatlar, kırmızı ışık sızar; topraktan tırnaklı bir el yükselir."""
+    cat = ease(ramp(t, C["catla"], C["catla"] + 0.6))
+    sars = np.random.default_rng(int(t * 30)).uniform(-6, 6, 2) * cat
+    c.save(); c.translate(sars[0], sars[1])
+    safak(c, t, ufuk=820)
+    B9.kar_arka(c, t)
+    taze_mezar(c, t, 540, 1950, 1500, 700, nefes=2.0, catlak=cat, buhar=1.0 - 0.6 * cat)
+    if t >= C["F10"][0] - 0.2:   # el yükselir
+        p = ease(ramp(t, C["F10"][0] - 0.2, C["F10"][0] + C["F10"][1]))
+        O.cam_el(c, 600, 1720 - 420 * p, 1.5, 0.12 + 0.1 * math.sin(t * 3), 1)
+        c.move_to(-50, 1740); c.curve_to(300, 1600, 780, 1600, 1130, 1740); c.line_to(1130, 2000); c.line_to(-50, 2000)
+        c.close_path(); c.set_source_rgb(0.17, 0.13, 0.1); c.fill()
+        rng = np.random.default_rng(5)
+        for _ in range(30):  # sıçrayan kesekler
+            px = 600 + rng.uniform(-200, 200); vy = rng.uniform(300, 800)
+            tt = (t - C["F10"][0] + 0.2) % 0.9
+            py = 1700 - vy * tt + 900 * tt * tt
+            elips(c, px + rng.uniform(-60, 60) * tt * 3, py, 9, 7); c.set_source_rgb(0.2, 0.15, 0.11); c.fill()
+    c.restore()
+    B9.kar_on(c, t)
+    safak_isik(c, [(540, 1500, 900, 0.85)], 0.72 + 0.1 * cat)
+    O.isik_parla(c, 560, 1500, 700, (1, 0.12, 0.05), 0.3 * cat)
+
+
+def set_firla(c, t, u):
+    """Jump scare: Hayri'nin beresi ve bıyığıyla o şey ekrana atılır; toprak saçılır."""
+    c.rectangle(0, 0, W, H); c.set_source_rgb(0.05, 0.0, 0.0); c.fill()
+    fl = math.exp(-u / 0.08)
+    c.rectangle(0, 0, W, H); c.set_source_rgba(0.9, 0.05, 0.02, 0.55 * fl); c.fill()
+    z = 1.9 - 0.3 * math.exp(-u / 0.06) + 0.08 * u
+    r = np.random.default_rng(int(t * 60)).uniform(-16, 16, 2)
+    O.sahte_yuz(c, 540 + r[0], 1020 + r[1], z, bere=HAYRI_BERE, biyik=True, kar=False)
+    O.cam_el(c, 90, 1300, 1.3, -0.35, 1)
+    O.cam_el(c, 990, 1300, 1.3, 0.35, -1)
+    rng = np.random.default_rng(12)
+    for _ in range(26):
+        a_ = rng.uniform(0, 2 * math.pi); v = rng.uniform(600, 1600)
+        d_ = 380 + v * u
+        px, py = 540 + math.cos(a_) * d_ * 1.3, 1050 + math.sin(a_) * d_ * 1.5
+        rr = rng.uniform(10, 30) * (1 + u * 2)
+        elips(c, px, py, rr, rr * 0.8); c.set_source_rgb(0.16, 0.12, 0.09); c.fill()
+
+
+def set_siyah(c, t, u):
+    c.rectangle(0, 0, W, H); c.set_source_rgb(0.01, 0.01, 0.02); c.fill()
+
+
+KART_DEGIS = 1.25
+
+
+def set_kart(c, t, u):
+    c.rectangle(0, 0, W, H); c.set_source_rgb(0.01, 0.01, 0.02); c.fill()
+    B9.kar(c, t, 0, W, 40, 21, 120, 5, 0.35, 80)
+    O.parlayan_goz(c, 540, 380, 1.3, 0.8 + 0.2 * math.sin(t * 3), (1, 0.2, 0.12))
+    if u < KART_DEGIS:
+        M.altyazi(c, "KURAL 9: Kırkı çıkmamış mezarı açma.", 600, "#ffffff", a=ramp(u, 0.0, 0.3), boyut=48)
+    else:
+        sc = 1.0 + 0.25 * math.exp(-(u - KART_DEGIS) / 0.12)
+        c.save(); c.translate(540, 610); c.scale(sc, sc)
+        B._buyuk(c, "KURAL 9: MEZARI AÇ.", 0, 0, 62, (0.95, 0.1, 0.06, 1))
+        c.restore()
+    a = ramp(u, 1.7, 1.9)
+    sc = 0.7 + 0.3 * ease(ramp(u, 1.7, 2.0))
+    c.save(); c.translate(540, 860); c.scale(sc, sc)
+    B._buyuk(c, "HAYRİ'NİN", 0, -70, 100, (1, 1, 1, a))
+    B._buyuk(c, "28 GECESİ KALDI.", 0, 60, 92, (0.9, 0.08, 0.06, a))
+    c.restore()
+    a = ramp(u, 2.4, 2.8)
+    if a > 0:
+        M.altyazi(c, "Kuralları kim yazıyor?", 1120, "#ffffff", a=a, boyut=54)
+        M.altyazi(c, "HAYRİ mi, O mu? Yaz.", 1200, "#ffd23f", a=a, boyut=48)
+    a = ramp(u, 3.0, 3.4)
+    if a > 0:
+        M.altyazi(c, "13. GECE YAKINDA", 1400, "#ff4a3a", a=a, boyut=56)
+        M.altyazi(c, "Mezarlık bekçisi. Kurallara uymazsa sabahı göremez.", 1500, "#bbbbbb", a=a * 0.9, boyut=36)
+    c.save(); c.select_font_face("DejaVu Sans", 0, 1); c.set_font_size(40)
+    e = c.text_extents(O.FILIGRAN); c.move_to(540 - e.x_advance / 2, 1730)
+    c.set_source_rgba(1, 1, 1, 0.85); c.show_text(O.FILIGRAN); c.restore()
+
+
+SET = {"kanca": set_kanca, "telefon": B11.set_telefon, "ezan": set_ezan, "anne_sabah": set_anne_sabah,
+       "mezar": set_mezar, "isaret": set_isaret, "lamba": set_lamba, "soru": set_soru, "toprak": set_toprak,
+       "firla": set_firla, "siyah": set_siyah, "kart": set_kart}
+
+
+# ================================================================ HUD / yazılar
+def hud(c, t):
+    s0, s1 = C["saat"]
+    if t < s0:
+        m = "03:14"
+    elif t < s1:  # zaman akıp gider
+        dk = int(194 + (401 - 194) * ease((t - s0) / (s1 - s0)))
+        m = "%02d:%02d" % (dk // 60, dk % 60)
+    else:
+        m = "06:41"
+    c.save()
+    yuv(c, 380, 150, 320, 150, 22); c.set_source_rgba(0, 0, 0, 0.6); c.fill()
+    c.select_font_face("DejaVu Sans Mono", 0, 1); c.set_font_size(76)
+    goster = m if (int(t * 2) % 2 == 0 or s0 <= t < s1) else m.replace(":", " ")
+    e = c.text_extents(m)
+    renk = (0.95, 0.95, 1, 0.95) if t < s1 else (0.75, 0.88, 1, 0.95)
+    c.move_to(540 - e.x_advance / 2, 232); c.set_source_rgba(*renk); c.show_text(goster)
+    c.select_font_face("DejaVu Sans", 0, 1); c.set_font_size(34)
+    e = c.text_extents("GECE 12")
+    c.move_to(540 - e.x_advance / 2, 285); c.set_source_rgba(1, 0.2, 0.15, 0.95); c.show_text("GECE 12")
+    c.restore()
+
+
+VURGU = {"C": (1.0, 0.55, 0.1), "A": (1.0, 0.82, 0.25), "T": (1.0, 0.22, 0.15), "F": (1.0, 0.22, 0.15),
+         "H": (1.0, 0.72, 0.38)}
+
+
+@functools.lru_cache(None)
+def hiz():
+    return json.load(open(os.path.join(VP, "hizalama.json")))
+
+
+def altyazilar(c, t, cek):
+    y = 610 if cek == "kanca" else min(A2.Y, 1300)
+    ak = [k for k in LINES if aktif(t, k, 0.4)]
+    for k in sorted(ak, key=lambda q: -C[q][0]):
+        if A2.ciz(c, t, C[k][0], hiz()[k]["kelimeler"], VURGU[k[0]], y=y):
+            return
+
+
+def kare(t):
+    s = M.yuzey(); c = cairo.Context(s)
+    t0, cek = aktif_cekim(t)
+    u = t - t0
+    dx, dy = 3 * math.sin(t * 1.3), 2 * math.sin(t * 1.7 + 1)
+    if cek in ("kanca", "telefon", "toprak"):
+        r = np.random.default_rng(int(t * 30)).uniform(-4, 4, 2); dx += r[0]; dy += r[1]
+    for t_, g in ((0.0, 28), (C["tiss"], 26), (C["catla"], 22), (C["F10"][0], 18), (C["firla"], 42), (C["kesik"], 24)):
+        a, b = B.sars(t, t_, g, 0.3); dx += a; dy += b
+    egim = {"kanca": -0.02, "soru": 0.02, "toprak": -0.03}.get(cek, 0.0)
+    pz = 0.045 * math.exp(-u / 0.12) if (t0 > 0 and cek not in ("kart", "siyah", "ezan", "anne_sabah")) else 0.0
+    zz = 1.03 + abs(egim) * 0.9 + pz + (0.07 * math.exp(-t / 0.1) if cek == "kanca" else 0)
+    c.save(); c.translate(dx, dy)
+    c.translate(540, 960); c.rotate(egim); c.scale(zz, zz); c.translate(-540, -960)
+    flash = cek == "kanca" and t < 0.1
+    if flash:
+        B11.set_yuz(c, t, t)
+    else:
+        SET[cek](c, t, u)
+    c.restore()
+    if cek in ("kanca", "ezan", "lamba"):
+        B.renk_ayar(s, 0.3)
+    elif cek in ("anne_sabah", "mezar", "isaret", "soru", "toprak"):
+        B.renk_ayar(s, 0.15)
+    if cek not in ("kart", "siyah", "firla") and not flash:
+        O.vinyet(c, 0.75)
+        O.gren(c, t, 0.06)
+        hud(c, t)
+        altyazilar(c, t, cek)
+        M.filigran(c, O.FILIGRAN)
+    gl = 0.0
+    for t_, d, g in ((0.0, 0.14, 0.8), (C["tiss"], 0.2, 0.6), (C["catla"], 0.15, 0.5), (C["F10"][0], 0.15, 0.5),
+                     (C["firla"], 0.85, 0.7), (C["kesik"] - 0.15, 0.15, 0.9), (KART + KART_DEGIS - 0.12, 0.2, 0.9)):
+        if t_ <= t < t_ + d:
+            gl = max(gl, g * (1 - (t - t_) / d * 0.6))
+    if gl > 0:
+        B.glitch(s, t, gl)
+    return s
+
+
+# ================================================================ ses
+SFX_DIRS = [os.path.join(HERE, "sfx"), os.path.join(HERE, "..", "b11", "sfx"), os.path.join(HERE, "..", "b10", "sfx"),
+            os.path.join(HERE, "..", "sfx")]
+
+
+@functools.lru_cache(None)
+def fx(ad):
+    for d in SFX_DIRS:
+        yol = os.path.join(d, ad + ".mp3")
+        if os.path.exists(yol):
+            x = S.load(yol)
+            return x / (np.abs(x).max() + 1e-9)
+    raise FileNotFoundError(ad)
+
+
+@functools.lru_cache(None)
+def ezan_uzak():
+    """Ezan: uzaktan, karlı sabahta minareden gelir gibi (bant daralt, yankı)."""
+    cik = os.path.join(VP, "ezan_uzak.wav")
+    subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", os.path.join(HERE, "sfx", "ezan.mp3"), "-af",
+                    "highpass=f=220,lowpass=f=2600,aecho=0.8:0.6:350|800:0.3|0.18,volume=1.0",
+                    "-ar", str(SR), "-ac", "1", cik], check=True)
+    x = S.load(cik)
+    return x / (np.abs(x).max() + 1e-9)
+
+
+def miks(yol):
+    m = B11.Miks2(TOPLAM)
+    n = int(C["kesik"] * SR)
+    # ortam: banyo floresanı -> sabah sessizliği -> mezarlıkta rüzgâr + kargalar
+    def bant(a_, b_):
+        v = np.zeros(n); v[int(a_ * SR):int(b_ * SR)] = 1
+        k = int(0.15 * SR); return np.convolve(v, np.ones(k) / k, "same")
+    m.put(m.sfx, dongu(fx("floresan"), C["kesik"]) * bant(0, C["ezan"] + 2.0) * 0.3, 0.0, 1.0)
+    m.put(m.sfx, dongu(fx("sabah_sessiz"), C["kesik"]) * bant(C["ezan"] + 2.0, C["mezar"]) * 0.45, 0.0, 1.0)
+    m.put(m.sfx, dongu(fx("ruzgar"), C["kesik"]) * bant(C["mezar"], C["kesik"]) * 0.4, 0.0, 1.0)
+    m.put(m.sfx, fx("kargalar"), C["mezar"] + 0.1, 0.35, 0.3)
+    m.put(m.sfx, dongu(fx("toprak_nefes"), C["toprak"] - C["mezar"]) * 0.9, C["mezar"], 0.45)
+    # müzik
+    m.put(m.muz, B.drone(C["ezan"] + 0.5, 38, 1.0), 0.0, 0.5)
+    m.put(m.muz, fx("gerilim_yatak"), 0.3, 0.5)
+    B3.sessiz(m, C["ezan"] + 0.3, C["ezan"] + 0.4, 0.0, 1.0)           # müzik ezanla kesilir
+    m.put(m.muz, B.drone(C["firla"] - C["mezar"], 33, 1.0), C["mezar"], 0.45)
+    m.put(m.muz, fx("riser"), C["soru"] - 0.5, 0.6)
+    # KANCA: darbe + yüzüne soluyan nefes + kalp
+    m.put(m.sfx, fx("stinger"), 0.0, 0.75)
+    m.put(m.sfx, fx("kanca_vurus"), 0.0, 0.9)
+    m.put(m.sfx, fx("yuz_nefes"), 0.1, 0.5, -0.3)
+    m.put(m.sfx, fx("yuz_nefes"), C["kanca_son"] - 0.6, 0.35, -0.3)
+    kt = dongu(fx("kalp"), C["ezan"] + 1.0)
+    kt *= np.linspace(0.6, 0.9, len(kt))
+    m.put(m.sfx, kt, 0.2, 0.45)
+    for t0, cek in CEK[1:]:
+        if cek not in ("kart", "siyah", "firla", "toprak"):
+            m.put(m.sfx, S.whoosh(0.28), max(0, t0 - 0.12), 0.25)
+    # EZAN: uzaktan; şey tıslar, toynaklar uzaklaşır
+    ez = ezan_uzak()
+    bitis = C["mezar"] + 0.3 - C["ezan"]
+    ez = ez[:int(bitis * SR)]
+    ez = ez * np.concatenate([np.linspace(0, 1, int(0.6 * SR)), np.ones(max(0, len(ez) - int(1.6 * SR))),
+                              np.linspace(1, 0, int(1.0 * SR))])[:len(ez)]
+    m.put(m.muz, ez, C["ezan"] + 0.1, 0.9)
+    m.put(m.sfx, fx("tiss"), C["tiss"], 0.9)
+    m.put(m.sfx, fx("toynak_uzak"), C["tiss"] + 0.7, 0.45, -0.5)
+    m.put(m.sfx, fx("tahta_gicirti"), C["isaret"] + 0.1, 0.5)
+    m.put(m.sfx, fx("fitil"), C["lamba"], 0.5)
+    # TOPRAK: önce tam sessizlik, sonra çatlama ve ses
+    B3.sessiz(m, C["toprak"], C["catla"], 0.0, 0.0)
+    m.put(m.sfx, fx("toprak_catla"), C["catla"], 1.0)
+    m.put(m.sfx, fx("sub_kesik"), C["catla"], 0.6)
+    # JUMP SCARE
+    B3.sessiz(m, C["firla"] - 0.25, C["firla"], 0.05, 0.05)
+    m.put(m.sfx, fx("stinger"), C["firla"], 1.3)
+    m.put(m.sfx, fx("kanca_vurus"), C["firla"], 1.1)
+    m.put(m.sfx, fx("sub_kesik"), C["firla"], 1.0)
+    m.put(m.sfx, fx("gulus"), C["firla"] + 0.05, 0.5)
+    B3.sessiz(m, C["kesik"] + 0.25, KART, 0.0, 0.0)
+    m.put(m.sfx, fx("vurus"), KART, 0.45)
+    m.put(m.sfx, fx("kanca_vurus"), KART + KART_DEGIS - 0.05, 0.7)
+    kazanc = {"T14": 1.75, "A13": 1.35, "F10": 1.55, "C40": 1.15}
+    for k_ in LINES:
+        m.ses(vox(k_), C[k_][0], kazanc.get(k_, 1.0))
+    m.yaz(yol)
+
+
+def dongu(x, d):
+    return B11.dongu(x, d)
+
+
+def baslat():
+    global C, CEK, KART, TOPLAM
+    C, CEK, KART, TOPLAM = zaman()
+
+
+if os.path.exists(os.path.join(VP, "bosluk.json")):
+    baslat()
+
+if __name__ == "__main__":
+    cmd = sys.argv[1]
+    if cmd == "ses":
+        ses_hazirla()
+        A2.hizala(VP, LINES)
+        for f in (vox, zarf, hiz):
+            f.cache_clear()
+        baslat()
+        os.makedirs(os.path.join(HERE, "render"), exist_ok=True)
+        miks(os.path.join(HERE, "render", "audio.wav"))
+        for t0, cek in CEK:
+            print(f"{t0:6.2f} {cek}")
+        print(f"kart {KART:.2f} toplam {TOPLAM:.2f}")
+    elif cmd == "still":
+        os.makedirs(os.path.join(HERE, "kontrol"), exist_ok=True)
+        for t in sys.argv[2:]:
+            kare(float(t)).write_to_png(os.path.join(HERE, "kontrol", f"k_{float(t):05.2f}.png"))
+    elif cmd == "render":
+        ad = sys.argv[2] if len(sys.argv) > 2 else "GECE_BEKCISI_B12.mp4"
+        sure = float(sys.argv[3]) if len(sys.argv) > 3 else TOPLAM
+        M.render(kare, sure, os.path.join(HERE, "render", ad), os.path.join(HERE, "render", "audio.wav"))
+        for f in ("_liste.txt", "_video.mp4"):
+            p = os.path.join(HERE, "render", f)
+            if os.path.exists(p):
+                os.remove(p)
+        print("hazır")

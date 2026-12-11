@@ -255,8 +255,9 @@ def vinyet(c, a=0.7):
 
 
 # ================================================================ yaratık yüzü (B10 kapağından)
-def sahte_yuz(c, x, y, s):
-    """Camın hemen ardındaki yüz (balık gözü: yüz şişkin, alın geniş)."""
+def sahte_yuz(c, x, y, s, bere=((0.42, 0.1, 0.14), (0.32, 0.07, 0.1), (0.2, 0.03, 0.06)), biyik=False, kar=True):
+    """Camın hemen ardındaki yüz (balık gözü: yüz şişkin, alın geniş).
+    bere: (ana, kenar, çizgi) renkleri; biyik: Hayri kılığı için gür gri bıyık."""
     ten = (0.72, 0.74, 0.72)
     c.save(); c.translate(x, y); c.scale(s, s)
     # boyun / kapşonlu omuz
@@ -330,15 +331,24 @@ def sahte_yuz(c, x, y, s):
     c.move_to(-235, -150); c.curve_to(-200, -230, 200, -230, 235, -150); c.curve_to(120, -185, -120, -185, -235, -150)
     c.set_source_rgb(0.05, 0.04, 0.03); c.fill()
     c.move_to(-255, -175); c.curve_to(-275, -470, 275, -470, 255, -175); c.close_path()
-    c.set_source_rgb(0.42, 0.1, 0.14); c.fill_preserve(); kont(c, 6, (0.05, 0.02, 0.02))
+    c.set_source_rgb(*bere[0]); c.fill_preserve(); kont(c, 6, (0.05, 0.02, 0.02))
     for k in range(9):
         xx = -200 + k * 50
         c.move_to(xx * 0.85, -400 + abs(k - 4) * 12); c.line_to(xx * 1.02, -210)
-        c.set_source_rgba(0.2, 0.03, 0.06, 0.7); c.set_line_width(6); c.stroke()
-    yuv(c, -265, -225, 530, 70, 30); c.set_source_rgb(0.32, 0.07, 0.1); c.fill_preserve(); kont(c, 5, (0.05, 0.02, 0.02))
-    elips(c, 0, -440, 48, 38); c.set_source_rgb(0.32, 0.07, 0.1); c.fill()
-    for dx, dy, rx in ((-150, -330, 50), (60, -380, 60), (180, -270, 40), (-40, -440, 30)):
-        elips(c, dx, dy, rx, rx * 0.4); c.set_source_rgba(0.95, 0.97, 1, 0.9); c.fill()
+        c.set_source_rgba(*bere[2], 0.7); c.set_line_width(6); c.stroke()
+    yuv(c, -265, -225, 530, 70, 30); c.set_source_rgb(*bere[1]); c.fill_preserve(); kont(c, 5, (0.05, 0.02, 0.02))
+    elips(c, 0, -440, 48, 38); c.set_source_rgb(*bere[1]); c.fill()
+    if kar:
+        for dx, dy, rx in ((-150, -330, 50), (60, -380, 60), (180, -270, 40), (-40, -440, 30)):
+            elips(c, dx, dy, rx, rx * 0.4); c.set_source_rgba(0.95, 0.97, 1, 0.9); c.fill()
+    if biyik:  # gür, kirli gri bıyık (sırıtışın üstünde)
+        c.move_to(-170, 120); c.curve_to(-120, 60, -40, 70, 0, 92); c.curve_to(40, 70, 120, 60, 170, 120)
+        c.curve_to(110, 104, 50, 112, 0, 112); c.curve_to(-50, 112, -110, 104, -170, 120); c.close_path()
+        c.set_source_rgb(0.62, 0.6, 0.56); c.fill_preserve(); kont(c, 5, (0.1, 0.1, 0.1))
+        for k in range(14):
+            xx = -150 + k * 23
+            c.move_to(xx, 92 + abs(xx) * 0.12); c.line_to(xx * 1.05, 118)
+            c.set_source_rgba(0.3, 0.3, 0.28, 0.7); c.set_line_width(3); c.stroke()
     c.restore()
 
 
