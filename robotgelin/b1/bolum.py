@@ -58,7 +58,7 @@ def _bos0(k):
 
 def _plan():
     B, E = {}, {}
-    B["L01"] = 0.12; t = B["L01"] + _sure0("L01")
+    B["L01"] = 0.40; t = B["L01"] + _sure0("L01")
     B["N01"] = t + 0.08; t = B["N01"] + _sure0("N01")
     E["DONMA"] = t + 0.04; E["KAPI"] = E["DONMA"] + 0.6
     B["M01"] = E["KAPI"] + 0.3; t = B["M01"] + _sure0("M01")
@@ -84,6 +84,7 @@ def _plan():
 
 BASLA, _E = _plan()
 globals().update(_E)
+SKOR_ZAMAN = [(_E["SPREY"] + 0.45, 0, 1), (_E["EMEKLI"] + 0.35, 0, 2)]
 
 
 @functools.lru_cache(None)
@@ -162,26 +163,91 @@ def yazi(c, metin, x, y, boy, renk="#ffffff", kontur=10, a=1.0, font="DejaVu San
     return e.x_advance
 
 
+@functools.lru_cache(None)
+def kelimeler(k):
+    """Repliğin kelimeleri: (parça no, kelime, başlangıç, bitiş) — ElevenLabs hizalamasından."""
+    w = [x for x in json.load(open(os.path.join(VP, k + ".hiza.json")))["words"] if x["text"].strip()]
+    out, i = [], 0
+    for pi, ph in enumerate(LINES[k]):
+        for tok in ph.split():
+            out.append((pi, tok, w[i]["start"], w[i]["end"])); i += 1
+    return out
+
+
+VURGU = {"L": "#29d3ff", "N": "#ff3b3b", "M": "#ffd02a"}
+
+
 def altyazi(c, t):
+    """Kelime kelime yanan altyazı: konuşulan kelime renkli ve büyür."""
     k = konusan(t)
     if not k:
         return
-    metin = parca(t, k)
-    renk = {"L": "#7fe3ff", "N": "#ffd76a", "M": "#ffffff"}[k[0]]
-    y = 1290
-    if GECE <= t < KART:
-        y = 1330
+    dt = t - BASLA[k]
+    ws = kelimeler(k)
+    pi = LINES[k].index(parca(t, k))
+    satir = [w for w in ws if w[0] == pi]
+    aktif = None
+    for j, w in enumerate(satir):
+        if dt >= w[2] - 0.02:
+            aktif = j
+    y = 1290 if not (GECE <= t < KART) else 1330
     c.save()
-    c.select_font_face("DejaVu Sans", 0, 1); boy = 54; c.set_font_size(boy)
-    sat = M._sar(c, metin, 880)
-    lh = boy * 1.22
-    top = y - lh * len(sat) / 2
-    for i, s in enumerate(sat):
-        e = c.text_extents(s)
-        c.move_to(W / 2 - e.x_advance / 2, top + lh * (i + 0.8)); c.text_path(s)
-        c.set_source_rgb(0, 0, 0); c.set_line_width(11); c.set_line_join(1); c.stroke_preserve()
-        c.set_source_rgba(*hx(renk)); c.fill()
+    c.select_font_face("DejaVu Sans", 0, 1); boy = 62; c.set_font_size(boy)
+    bosl = 44
+    # satırlara sar
+    satirlar, cur, gen = [], [], 0
+    for j, w in enumerate(satir):
+        e = c.text_extents(w[1]).x_advance
+        if cur and gen + bosl + e > 960:
+            satirlar.append(cur); cur, gen = [], 0
+        cur.append((j, w[1], e)); gen += (bosl if len(cur) > 1 else 0) + e
+    if cur:
+        satirlar.append(cur)
+    lh = boy * 1.2
+    top = y - lh * len(satirlar) / 2
+    for si, sat in enumerate(satirlar):
+        gen = sum(e for _, _, e in sat) + bosl * (len(sat) - 1)
+        x = W / 2 - gen / 2
+        yb = top + lh * (si + 0.8)
+        for j, kel, e in sat:
+            ak = j == aktif
+            sc = 1.0
+            if ak:
+                p = min(1, (dt - satir[j][2]) / 0.08) if dt >= satir[j][2] else 0
+                sc = 1.0 + 0.1 * math.sin(min(1, p) * math.pi / 2)
+            c.save(); c.translate(x + e / 2, yb - boy * 0.35); c.scale(sc, sc); c.translate(-e / 2, boy * 0.35)
+            c.move_to(0, 0); c.text_path(kel)
+            c.set_source_rgb(0, 0, 0); c.set_line_width(13); c.set_line_join(1); c.stroke_preserve()
+            c.set_source_rgba(*hx(VURGU[k[0]] if ak else "#ffffff")); c.fill()
+            c.restore()
+            x += e + bosl
     c.restore()
+
+
+SKOR = SKOR_ZAMAN   # (zaman, kaynana puanı, lina puanı)
+
+
+def skor_durum(t):
+    k = l = 0
+    for ts, dk, dl in SKOR:
+        if t >= ts:
+            k, l = dk, dl
+    return k, l
+
+
+def skor_tabela(c, t, y=395, sabit=False):
+    k, l = skor_durum(t)
+    son = max([ts for ts, _, _ in SKOR if ts <= t], default=-9)
+    pop = 0 if sabit else max(0, 1 - (t - son) / 0.35)
+    c.save(); c.translate(540, y); c.scale(1 + 0.25 * pop, 1 + 0.25 * pop)
+    yuv(c, -330, -42, 660, 84, 42); c.set_source_rgba(0.06, 0.06, 0.1, 0.82); c.fill()
+    yuv(c, -330, -42, 660, 84, 42); c.set_source_rgba(1, 1, 1, 0.5); c.set_line_width(3); c.stroke()
+    yazi(c, "KAYNANA", -190, 13, 34, "#ff6b6b", 0)
+    yazi(c, "%d - %d" % (k, l), 0, 17, 50, "#ffffff", 0)
+    yazi(c, "LİNA", 200, 13, 34, "#6fe0ff", 0)
+    c.restore()
+    if pop > 0 and not sabit:
+        yazi(c, "+1", 715 + 40 * (1 - pop), y - 60 - 80 * (1 - pop), 56, "#6fe0ff", 8, pop)
 
 
 def filigran(c):
@@ -398,18 +464,58 @@ def vis(t, k):
     """Konuşulan harfe göre ağız şekli (A, E, O, M, F, S)."""
     if not k or not (BASLA[k] <= t < BASLA[k] + sure(k)):
         return None
-    dt = t - BASLA[k] + 0.03                   # görüntü sesi hafifçe öncelesin
+    dt = math.floor((t - BASLA[k] + 0.03) * 20) / 20    # 50 ms'de bir şekil: titremesin
+    for _, _, a, b in kelimeler(k):
+        if a - 0.03 <= dt < b:
+            break
+    else:
+        return "M"                                 # kelime arası: dudaklar kapalı
     for a, b, h in hiza(k):
-        if a <= dt < max(b, a + 0.04):
+        if a <= dt < max(b, a + 0.05):
             return O.harf_sekil(h) or "S"
     return "S"
+
+
+def tepki(ad, t, d):
+    """Sesin gidişatına göre dinleyen/konuşan tepkileri."""
+    if ad == "m":
+        if MEHMET_GIR <= t < KUTU_AC:
+            d["kizar"] = 0.55
+        elif KUTU_AC <= t < YAN_BAKIS:
+            d["kizar"] = 0.3 + 0.7 * ramp(t, KUTU_AC + 0.6, KUTU_AC + 1.1)
+            if t >= KUTU_AC + 0.7 and d["ifade"] == "saskin":
+                d["ifade"] = "gulumse"
+        elif KART <= t:
+            d["kizar"] = 0.7
+    elif ad == "n":
+        L01_2 = BASLA["L01"] + bosluk()["L01"][0][1] if bosluk().get("L01") else 1.2
+        if L01_2 <= t < BASLA["N01"]:
+            d["ifade"] = "kizgin"; d["ofke"] = 0.5 * ramp(t, L01_2, L01_2 + 0.4)
+        elif BASLA["N01"] <= t < DONMA:
+            d["ofke"] = 0.8
+        elif RED <= t < SPREY:
+            d["ofke"] = 0.45 * ramp(t, RED, RED + 0.3)
+        elif DUELLO <= t < HUD_YAS:
+            d["ofke"] = 0.65
+        elif EMEKLI <= t < MEHMET:
+            d["ofke"] = ramp(t, EMEKLI + 0.15, EMEKLI + 0.9)
+            if t > EMEKLI + 0.9:
+                d["ifade"] = "kizgin"
+            d["bas_dy"] = d.get("bas_dy", 0) + 14 * (1 - ramp(t, EMEKLI, EMEKLI + 0.25)) * (t >= EMEKLI)
+        elif MEHMET <= t < GECE:
+            d["ofke"] = 0.4
+    elif ad == "lina":
+        nk = konusan(t)
+        if nk and nk[0] == "N" and d.get("_k") is None:          # kaynana konuşurken: servo kafa eğme + kırpma
+            d["bas_aci"] = d.get("bas_aci", 0) + 9 * (1 if int((t - BASLA[nk]) * 1.5) % 2 else -1)
+    return d
 
 
 def st(ifade, t, k=None, ad="", **kw):
     d = dict(ifade=ifade, agiz=agiz(t, k) if k else 0.0, kirp=kirp(t, len(ad) * 0.37), bob=3 * math.sin(t * 2.2 + len(ad)),
              _k=k, _ad=ad, vis=vis(t, k) if k else None)
     d.update(kw)
-    return d
+    return tepki(ad, t, d)
 
 
 @functools.lru_cache(None)
@@ -470,14 +576,15 @@ def kisi(c, x, y, s, ad, stt, t):
     c.restore()
 
 
-POP.update(nazife=(0.55, BASLA["N01"], YAN_BAKIS, SPREY + 0.05, CIGLIK, DUELLO + 0.35),
+POP.update(nazife=(0.62, BASLA["N01"], YAN_BAKIS, SPREY + 0.05, CIGLIK, DUELLO + 0.35),
            mehmet=(SALON_KUTU, KUTU_AC + 0.1, MEHMET, BASLA["M02"] + 0.5, BASLA["M02"] + 1.7),
-           lina=(0.55, KUTU_AC + 0.9, RED, DUELLO + 0.4, KIRMIZI),
+           lina=(0.62, KUTU_AC + 0.9, RED, DUELLO + 0.4, KIRMIZI),
            kargocu=(KAPI + 0.05,))
 
 
 # ---------------------------------------------------------------- çekimler
-YAKALA = 0.55
+YAKALA = 0.62
+GUM1, GUM2 = 0.02, 0.26
 NAZ_K, LIN_K = (300, 1150, 1.08), (790, 1130, 1.08)      # kanca ikili kadrajı
 
 
@@ -496,6 +603,7 @@ def c_kanca(c, t):
     salon(c, 280, True)
     yakinlas(c, t, 0, 1.0 + 0.03 * t, 540, 1000, 3)
     yakala = t >= YAKALA
+    sars(c, t, GUM1, 0.2, 26); sars(c, t, GUM2, 0.22, 30)
     if yakala:
         sars(c, t, YAKALA, 0.3, 18)
     nx, ny, ns = NAZ_K
@@ -529,15 +637,23 @@ def c_kanca_ust(c, t):
         hedef(c, tx, ty, 120, t, "YAKALANDI", (0.3, 1, 0.5))
         hedef(c, NAZ_K[0], NAZ_K[1] - NAZ_K[2] * 165, 135, t, "SİNİR %%%d" % min(99, 70 + int((t - YAKALA) * 25)),
               kilit=ramp(t, 1.1, 1.3))
-    # konu cümlesi: yeni izleyici ilk karede anlasın
-    c.save()
-    c.select_font_face("DejaVu Sans", 0, 1); c.set_font_size(50)
-    m1, m2 = "OĞLUM ÇİN'DEN", "ROBOT GELİN ALDI"
-    gen = max(c.text_extents(m1).x_advance, c.text_extents(m2).x_advance) + 60
-    yuv(c, 540 - gen / 2, 1385, gen, 140, 18); c.set_source_rgba(0.85, 0.08, 0.15, 0.92); c.fill()
-    c.restore()
-    yazi(c, m1, 540, 1445, 50, "#ffffff", 0)
-    yazi(c, m2, 540, 1505, 50, "#ffe14a", 0)
+    # konu cümlesi: iki darbeyle ekrana çakılır ve kalır
+    for (metin, yy, renk, t0, zemin, boy) in (("OĞLUM ÇİN'DEN", 1440, "#ffffff", GUM1, "#111111", 64),
+                                             ("ROBOT GELİN ALDI!", 1545, "#ffe14a", GUM2, "#d4142a", 72)):
+        if t < t0:
+            continue
+        p = ease(ramp(t, t0, t0 + 0.09))
+        sc = 2.6 - 1.6 * p + 0.08 * math.sin(min(1, (t - t0) / 0.25) * math.pi) * (t > t0 + 0.09)
+        c.save(); c.translate(540, yy); c.rotate(-0.035 if renk != "#ffffff" else 0.02); c.scale(sc, sc)
+        c.select_font_face("DejaVu Sans", 0, 1); c.set_font_size(boy)
+        gen = c.text_extents(metin).x_advance + 50
+        yuv(c, -gen / 2, -boy * 0.95, gen, boy * 1.35, 14); c.set_source_rgba(*hx(zemin, min(1, p * 1.5))); c.fill()
+        c.restore()
+        c.save(); c.translate(540, yy); c.rotate(-0.035 if renk != "#ffffff" else 0.02); c.scale(sc, sc)
+        yazi(c, metin, 0, boy * 0.12, boy, renk, 0, min(1, p * 1.5))
+        c.restore()
+        if t < t0 + 0.12:                         # çarpma flaşı
+            c.rectangle(0, 0, W, H); c.set_source_rgba(1, 1, 1, 0.45 * (1 - (t - t0) / 0.12)); c.fill()
 
 
 def c_nazife_sok(c, t):
@@ -895,6 +1011,7 @@ def c_kart(c, t):
     c.move_to(-34, -60); c.line_to(34, -60); c.line_to(26, 40); c.line_to(-26, 40); c.close_path()
     c.set_source_rgba(0.75, 0.9, 1, 0.6); c.fill_preserve(); kont(c, 4)
     c.rectangle(-30, -20, 60, 58); c.set_source_rgba(0.3, 0.65, 1, 0.6); c.fill(); c.restore()
+    c.save(); c.translate(0, 0); skor_tabela(c, t, 690, True); c.restore()
     a = ramp(t, KART + 0.3, KART + 0.55)
     yazi(c, "YARIN: KAYNANA SUYLA DENİYOR", 540, 1330, 50, "#7fe3ff", 9, a)
     b = ramp(t, KART + 0.8, KART + 1.05)
@@ -962,6 +1079,8 @@ def kare(t):
             c_hud_yas_ust(c, t)
         elif ust[0] == "gece":
             gece_ust(c, t)
+    if TARAMA <= t < GECE:
+        skor_tabela(c, t)
     if t < KART:
         altyazi(c, t)
     # kesmelerde savrulma (whip pan): yatay hareket bulanıklığı + kayma
@@ -1192,8 +1311,13 @@ def miks(yol):
     # --- kanca: ağır çekim terlik, robot eli yakalar
     sfx(fx("terlik_ucus"), 0.0, 0.7)
     sfx(fx("hud_tarama"), 0.0, 0.35, 0.3)
-    sfx(fx("terlik_yakala"), 0.5, 0.9); sfx(fx("bas_vurus"), 0.52, 0.45)
-    sfx(fx("robot_servo"), 0.6, 0.4, -0.3)
+    sfx(fx("terlik_yakala"), YAKALA - 0.05, 0.9); sfx(fx("bas_vurus"), YAKALA - 0.03, 0.45)
+    sfx(fx("robot_servo"), YAKALA + 0.05, 0.4, -0.3)
+    for g in (GUM1, GUM2):                          # konu cümlesi çakılırken GÜM
+        sfx(fx("bas_vurus"), g - 0.01, 1.0); sfx(fx("crash_zoom"), g - 0.12, 0.35)
+    # skor tabelası
+    for ts in SKOR:
+        sfx(S.ding(), ts[0], 0.45); sfx(fx("seyirci_alkis"), ts[0] + 0.05, 0.18)
     sfx(fx("gulme_kisa"), L("L01") - 0.25, 0.55)
     # --- N01 ani yakınlaşma
     sfx(fx("crash_zoom"), BASLA["N01"] - 0.18, 0.7)
@@ -1259,7 +1383,7 @@ def miks(yol):
     robot_arp(KUTU_AC + 0.8, L("L02"), m, 0.04)
     muz(dongu("muzik_sitcom", GECE - (HUD_YAS + 0.1)), HUD_YAS + 0.1, 0.5)
     muz(dongu("muzik_gerilim", KART - GECE), GECE, 0.5)
-    sfx(fx("bas_vurus"), YAKALA - 0.02, 0.3)
+
     muz(fx("muzik_final", 0.6), KART, 0.8)
     # --- replikler
     for k, t0 in BASLA.items():

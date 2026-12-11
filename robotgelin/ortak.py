@@ -263,3 +263,77 @@ def _govde3(c, K):
 
 
 M._govde = _govde3
+
+
+# ---------------------------------------------------------------- v4: kızarma, öfke, daha net ağız
+_yuz_v3 = M._yuz
+
+
+def _yuz4(c, K, st, t):
+    _yuz_v3(c, K, st, t)
+    kz = st.get("kizar", 0.0)
+    if kz > 0:                                         # utangaç pembe yanaklar + çizgiler
+        for sx in (-1, 1):
+            rg = cairo.RadialGradient(sx * 56, -112, 2, sx * 56, -112, 40)
+            rg.add_color_stop_rgba(0, 1, 0.35, 0.5, 0.85 * kz); rg.add_color_stop_rgba(1, 1, 0.35, 0.5, 0)
+            elips(c, sx * 56, -112, 42, 26); c.set_source(rg); c.fill()
+            for j in range(3):
+                x0 = sx * 56 - 16 + j * 12
+                c.move_to(x0, -104); c.line_to(x0 + 8, -120)
+                c.set_source_rgba(0.85, 0.2, 0.35, 0.8 * kz); c.set_line_width(3); c.stroke()
+    of = st.get("ofke", 0.0)
+    if of > 0:                                         # öfke: kırmızı yüz + alında damar + buhar
+        for sx in (-1, 1):
+            rg = cairo.RadialGradient(sx * 50, -125, 4, sx * 50, -125, 60)
+            rg.add_color_stop_rgba(0, 0.95, 0.1, 0.1, 0.55 * of); rg.add_color_stop_rgba(1, 0.95, 0.1, 0.1, 0)
+            elips(c, sx * 50, -125, 62, 50); c.set_source(rg); c.fill()
+        if of > 0.4:
+            c.save(); c.translate(52, -212); c.scale(0.9 + 0.15 * math.sin(t * 18), 0.9 + 0.15 * math.sin(t * 18))
+            for a in range(4):
+                c.save(); c.rotate(a * math.pi / 2)
+                c.move_to(4, -4); c.curve_to(6, -14, 14, -16, 16, -6)
+                c.set_source_rgba(0.9, 0.05, 0.1, min(1, of * 1.4)); c.set_line_width(5); c.set_line_cap(1); c.stroke()
+                c.restore()
+            c.restore()
+        if of > 0.7:
+            for sx in (-1, 1):
+                p = (t * 1.6 + (0.5 if sx > 0 else 0)) % 1
+                elips(c, sx * (105 + 30 * p), -250 - 90 * p, 14 + 18 * p, 12 + 14 * p)
+                c.set_source_rgba(1, 1, 1, 0.75 * (1 - p) * of); c.fill()
+
+
+M._yuz = _yuz4
+
+
+def _agiz_sekil(c, K, sekil, m):                      # v4: daha büyük, net ağız şekilleri
+    my = -88
+    elips(c, 0, my + 6, 46, 24); c.set_source_rgba(*hx(K["ten"])); c.fill()
+    koyu_ = "#5a1a20"
+    if sekil == "M":
+        c.move_to(-26, my + 2); c.curve_to(-9, my + 7, 9, my + 7, 26, my + 2); kont(c, 6)
+        c.move_to(-15, my + 11); c.curve_to(-5, my + 14, 5, my + 14, 15, my + 11); kont(c, 2.5, (0.55, 0.3, 0.28))
+        return
+    if sekil == "F":
+        yuv(c, -24, my - 4, 48, 18, 7); dol(c, koyu_, 3.5)
+        c.rectangle(-20, my - 3, 40, 8); c.set_source_rgb(1, 1, 1); c.fill()
+        c.move_to(-24, my + 12); c.curve_to(-8, my + 5, 8, my + 5, 24, my + 12); kont(c, 4.5)
+        return
+    m = max(m, 0.35)
+    if sekil == "O":
+        w, h = 13 + 7 * m, 13 + 20 * m
+    elif sekil == "A":
+        w, h = 26 + 12 * m, 12 + 28 * m
+    elif sekil == "E":
+        w, h = 32 + 8 * m, 7 + 13 * m
+    else:   # S: dişler görünür, dar açıklık
+        w, h = 25 + 6 * m, 6 + 8 * m
+    yc = my + h * 0.35
+    elips(c, 0, yc, w, h); dol(c, koyu_, 4)
+    c.save(); elips(c, 0, yc, w, h); c.clip()
+    if sekil in ("A", "O"):
+        elips(c, 0, yc + h * 0.75, w * 0.62, h * 0.48); c.set_source_rgba(*hx("#e0707a")); c.fill()
+    if sekil in ("E", "S", "A"):
+        c.rectangle(-w, yc - h, 2 * w, h * (0.55 if sekil == "S" else 0.42)); c.set_source_rgb(1, 1, 1); c.fill()
+    if sekil == "S":
+        c.rectangle(-w, yc + h * 0.35, 2 * w, h); c.set_source_rgb(0.97, 0.97, 0.97); c.fill()
+    c.restore()
