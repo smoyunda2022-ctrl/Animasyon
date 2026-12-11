@@ -726,6 +726,9 @@ def kelime_gum(c, t):
 M.KARAKTER["lina_k"] = dict(M.KARAKTER["lina"], goz="#ff2a2a", far="#ff6060")
 M.KARAKTER["lina_off"] = dict(M.KARAKTER["lina"], goz="#2a3038", far=None)
 M.KARAKTER["nazife_g"] = dict(M.KARAKTER["nazife"], gozluk=False)
+M.KARAKTER["nazife_banyo"] = dict(M.KARAKTER["nazife"], yazma=None, ust="#e9b996")
+M.KARAKTER["nazife_banyo_g"] = dict(M.KARAKTER["nazife_banyo"], gozluk=False)
+M.KARAKTER["nazife_bornoz"] = dict(M.KARAKTER["nazife"], yazma=None, gozluk=False, ust="#f4efe4")
 
 
 def _uc(k):
@@ -998,6 +1001,58 @@ def buhar(c, t, y0=1330, a=1.0):
         rg = cairo.RadialGradient(xx, yy, 0, xx, yy, rr)
         rg.add_color_stop_rgba(0, 1, 1, 1, 0.35 * a * (1 - f)); rg.add_color_stop_rgba(1, 1, 1, 1, 0)
         c.arc(xx, yy, rr, 0, 2 * math.pi); c.set_source(rg); c.fill()
+
+
+def bone(c, x, y, s, t, aci=0.0):
+    """Çiçekli duş bonesi (kafanın üstü)."""
+    c.save(); c.translate(x, y); c.rotate(aci); c.scale(s, s)
+    elips(c, 0, -262, 168, 96); dol(c, "#ff9fc0", 5)
+    for i in range(7):
+        a = i * 0.9
+        px, py = 105 * math.cos(a) * (0.4 + 0.15 * i % 3), -275 + 45 * math.sin(a * 1.7)
+        for k in range(5):
+            elips(c, px + 13 * math.cos(k * 1.26), py + 13 * math.sin(k * 1.26), 9, 9); c.set_source_rgb(1, 1, 1); c.fill()
+        elips(c, px, py, 6, 6); c.set_source_rgb(1, 0.85, 0.3); c.fill()
+    for i in range(13):                             # büzgülü lastik kenar
+        xx = -156 + i * 26
+        elips(c, xx, -200 + 6 * math.sin(i * 1.3 + t * 3), 17, 14); dol(c, "#ffc2d6", 3)
+    c.restore()
+
+
+def kabarik_sac(c, x, y, s, p, t):
+    """Kurutma sonrası pamuk gibi kabarmış saç (kafanın arkasında)."""
+    if p <= 0:
+        return
+    c.save(); c.translate(x, y); c.scale(s, s)
+    r = np.random.default_rng(31)
+    for i in range(34):
+        a = r.uniform(math.pi * 0.95, math.pi * 2.05)
+        d = r.uniform(120, 250) * p
+        rr = r.uniform(55, 95) * p * (1 + 0.04 * math.sin(t * 6 + i))
+        elips(c, d * math.cos(a), -175 + d * math.sin(a) * 0.95, rr, rr); c.set_source_rgba(0.83, 0.81, 0.78, 1); c.fill_preserve()
+        c.set_source_rgba(0.45, 0.42, 0.4, 0.6); c.set_line_width(3); c.stroke()
+    c.restore()
+
+
+def kopuk_dag(c, x, y, s, t):
+    """Kaynananın boynuna kadar köpük dağı: gövde hiç görünmez."""
+    c.save(); c.translate(x, y); c.scale(s, s)
+    r = np.random.default_rng(17)
+    for i in range(90):
+        yy = r.uniform(10, 560); gen = 200 + 70 * min(1, yy / 200)
+        xx = r.uniform(-gen, gen)
+        rr = r.uniform(45, 85)
+        elips(c, xx, yy, rr, rr * 0.85); c.set_source_rgba(1, 1, 1, 1); c.fill()
+    for i in range(22):                             # boyun hizasında kabarık üst kenar
+        xx = -230 + i * 22 + r.normal(0, 6)
+        yy = 5 + 22 * abs(math.sin(i * 0.9)) + 4 * math.sin(t * 3 + i)
+        rr = r.uniform(34, 58)
+        elips(c, xx, yy, rr, rr * 0.85); c.set_source_rgba(1, 1, 1, 1); c.fill_preserve()
+        c.set_source_rgba(0.62, 0.76, 0.86, 0.75); c.set_line_width(3); c.stroke()
+    for i in range(10):                             # gölge/parıltı
+        xx, yy = r.uniform(-220, 220), r.uniform(40, 400)
+        elips(c, xx, yy, 22, 16); c.set_source_rgba(0.75, 0.88, 0.97, 0.6); c.fill()
+    c.restore()
 
 
 def kuvet_on(c, x0, x1, y0, t):
@@ -1425,22 +1480,23 @@ def c_yikama(c, t, bas=False):
     gl = t >= GOZLUK
     # kaynana
     x, y, s = YK_N
-    if kur:
-        yazma_bayrak(c, x, y, s, t, ease(ramp(t, KURUTMA, KURUTMA + 0.3)))
     titre = 6 * math.sin(t * 40) if t >= BASLA["N09"] else 0
+    kabarik_sac(c, x + titre, y, s, ease(ramp(t, KURUTMA + 0.15, KURUTMA + 0.55)), t)
     if not kur:
         dus(c, x, y, s, t)
-    ad = "nazife_g" if gl else "nazife"
+    ad = "nazife_banyo_g" if gl else "nazife_banyo"
     kisi(c, x + titre, y, s, ad, st("panik", t, "N09" if t < BASLA["L10"] else None, "n", bak=(0.6, 0), oval=True,
                                     kirp=kur, bugu=0.0 if gl else 0.8,
                                     eller={"sol": (-60 + 14 * math.sin(t * 22), -150), "sag": (60 - 14 * math.sin(t * 20), -150)},
                                     el_sol="acik", el_sag="acik",
                                     **({"agiz": 0.55 + 0.25 * math.sin(t * 17)} if kur and t >= BASLA["L10"] else {})), t)
+    kopuk_dag(c, x + titre * 0.3, y, s, t)
     if not kur:
-        kopuk(c, x, y - s * 300, s, t)
-    elif t < KURUTMA + 0.6:
-        kopuk(c, x - 60 * (t - KURUTMA), y - s * 300 - 30 * (t - KURUTMA), s * max(0, 1 - (t - KURUTMA) * 1.5), t,
-              max(0, 1 - (t - KURUTMA) * 1.5))
+        bone(c, x + titre, y, s, t)
+        kopuk(c, x + 40 * s, y - s * 330, s * 0.55, t)
+    elif t < KURUTMA + 1.2:                         # bone uçar
+        p = ramp(t, KURUTMA + 0.1, KURUTMA + 1.0)
+        bone(c, x - 500 * p, y - 700 * p + 200 * p * p, s * (1 - 0.3 * p), t, -3 * p)
     damlalar(c, x, y - s * 260, t, 6, 120 * s, 0.9 if not kur else 0.3, seed=21)
     if gl:                                          # gözlük uçar
         p = ramp(t, GOZLUK, GOZLUK + 0.7)
@@ -1506,9 +1562,16 @@ def c_mehmet(c, t):
         elips(c, kx, ky + 20, 14, 14); dol(c, "#c9a24a", 3)
         c.rectangle(kx - 4, ky + 30, 8, 40); dol(c, "#c9a24a", 2)
     # kaynana: sırılsıklam, yazma kaymış, gözlük yamuk elde
-    kisi(c, *MH_N, "nazife_g", st("kizgin", t, "N10", "n", bak=(0.5, 0), bas_aci=-8,
+    kabarik_sac(c, MH_N[0], MH_N[1], MH_N[2], 1.0, t)
+    kisi(c, *MH_N, "nazife_bornoz", st("kizgin", t, "N10", "n", bak=(0.5, 0), bas_aci=-8,
                                   eller={"sol": (-128, 380), "sag": (150, 120)}), t)
     gozluk(c, *dunya(MH_N, 150, 90), MH_N[2] * 0.95, 0.5)
+    x_, y_, s_ = MH_N                               # bornoz kuşağı ve yaka
+    c.move_to(x_ - 120 * s_, y_ + 250 * s_); c.line_to(x_ + 120 * s_, y_ + 260 * s_)
+    c.set_source_rgba(*hx("#d9cfbd")); c.set_line_width(26 * s_); c.stroke()
+    for sx in (-1, 1):
+        c.move_to(x_ + sx * 50 * s_, y_ - 6 * s_); c.line_to(x_ + sx * 5 * s_, y_ + 250 * s_)
+        c.set_source_rgba(0.75, 0.7, 0.6, 0.9); c.set_line_width(7); c.stroke()
     islak(c, MH_N, t)
     kisi(c, *MH_L, "lina", st("gulumse", t, "L11", "lina", bak=(0.9, 0), kirp=False,
                               eller={"sol": (-128, 380), "sag": (150, 330)}), t)
@@ -1652,7 +1715,7 @@ def kare(t, skorsuz=False, bas=False):
     c.restore()
     if ust:
         {"mutfak": lambda: c_mutfak_ust(c, t, *ust[1]), "kova": lambda: c_kova_ust(c, t),
-         "ariza": lambda: c_ariza_ust(c, t), "reboot": lambda: c_reboot_ust(c, t),
+         "ariza": lambda: None if skorsuz else c_ariza_ust(c, t), "reboot": lambda: c_reboot_ust(c, t),
          "yikama": lambda: None if skorsuz else c_yikama_ust(c, t), "mehmet": lambda: c_mehmet_ust(c, t),
          "gece": lambda: gece_ust(c, t)}[ust[0]]()
     if ARIZA <= t < ZAFER:                           # arıza: görüntü bozulması
@@ -1776,39 +1839,23 @@ def miks(yol):
     m.yaz(yol)
 
 
-# ---------------------------------------------------------------- soğuk açılış
-SOG_T0 = BASLA["N09"] - 0.02
+# ---------------------------------------------------------------- soğuk açılış: kova anı
+SOG_T0 = ATIS - 0.05                     # açılış, su kovadan çıkarken başlar
 GUM_Y = 470
 GUM_KEL = [("KAYNANA", 0, "#ffffff"), ("ROBOTU", 0, "#ffffff"), ("SUYLA", 1, "#6fe0ff"), ("BOZMAYA", 1, "#ffe14a"),
            ("ÇALIŞTI!", 1, "#ff3b3b")]
-GUM_T = [0.62 + 0.36 * i for i in range(len(GUM_KEL))]     # "Mehmet!" bittikten sonra
-SOGUK = GUM_T[-1] + 0.75
-L10_2 = BASLA["L10"] + bosluk()["L10"][0][1] - 0.04      # "Kurutma başlıyor." başı
-LINA_EK = (_uc("L10") - L10_2) + 0.85
+GUM_T = [(SPLASH - SOG_T0) + 0.12 + 0.34 * i for i in range(len(GUM_KEL))]
+SOGUK = (BASLA["L07"] + sure("L07") - 0.2) - SOG_T0      # arıza repliğinin sonuna kadar
+IP_T0 = BASLA["L08"] - 0.1                               # ters çekim: "Su direnci: IP68."
+IP_SON = BASLA["L08"] + bosluk()["L08"][1][0] + 0.05
+LINA_EK = IP_SON - IP_T0 + 0.55
 SARMA = 0.42
 TOPLAM2 = SOGUK + LINA_EK + SARMA + TOPLAM
 
 
-def ilk_kare(c, t):
-    """İlk an: suyla dolu lens + 'NE OLUYOR?!'."""
-    if t < 0.8:
-        lens_damla(c, t, 1 - ramp(t, 0.5, 0.8), seed=4, n=16)
-        a = 1 - ramp(t, 0.25, 0.6)                 # lense çarpan su perdesi
-        if a > 0:
-            g = cairo.LinearGradient(0, 0, W, 0)
-            g.add_color_stop_rgba(0, 0.6, 0.85, 1, 0.22 * a); g.add_color_stop_rgba(0.6, 0.8, 0.95, 1, 0.06 * a)
-            g.add_color_stop_rgba(1, 0.6, 0.85, 1, 0)
-            c.rectangle(0, 0, W, H); c.set_source(g); c.fill()
-    if t < GUM_T[0]:
-        p = 0.65 + 0.35 * ease(ramp(t, 0, 0.06))
-        c.save(); c.translate(540 + 8 * math.sin(t * 60), 520); c.rotate(-0.06); c.scale(1.6 - 0.6 * p, 1.6 - 0.6 * p)
-        yazi(c, "NE OLUYOR?!", 0, 40, 118, "#ffe14a", 20, p)
-        c.restore()
-
-
 def kare_final(t):
     if t < SOGUK:
-        s = kare(SOG_T0 + t, skorsuz=True, bas=True)
+        s = kare(SOG_T0 + t, skorsuz=True)
         c = cairo.Context(s)
         if any(g <= t < g + 0.1 for g in GUM_T):
             g = max(g for g in GUM_T if g <= t)
@@ -1817,32 +1864,32 @@ def kare_final(t):
             arr = np.ndarray((H, W, 4), np.uint8, s.get_data(), strides=(s.get_stride(), 4, 1))
             arr[:] = np.roll(arr, int(18 * a * (1 if int(g * 10) % 2 else -1)), axis=0); s.mark_dirty()
             c = cairo.Context(s)
-        ilk_kare(c, t)
         kelime_gum(c, t)
         return s
-    if t < SOGUK + LINA_EK:                         # ters çekim: Lina ifadesiz "Kurutma başlıyor."
-        T = L10_2 + (t - SOGUK)
+    if t < SOGUK + LINA_EK:                         # ters çekim: Lina yeniden açılır, ifadesiz "Su direnci: IP68."
+        T = IP_T0 + (t - SOGUK)
         s = M.yuzey(); c = cairo.Context(s)
         c.save()
-        z = 1.7 + 0.05 * (t - SOGUK)
-        c.translate(560, 980); c.scale(z, z); c.translate(-(YK_L[0] - 30), -(YK_L[1] - YK_L[2] * 165))
-        c_yikama(c, T, True)
+        z = 1.55 + 0.05 * (t - SOGUK)
+        c.translate(540, 980); c.scale(z, z); c.translate(-RB_L[0], -(RB_L[1] - RB_L[2] * 165))
+        c_reboot(c, T)
         c.restore()
-        if T >= KURUTMA:
-            damga(c, "KURUTMA: 90°C", 540, 1500, KURUTMA + 0.05, T, "#ff8a2a", 66, -0.06)
+        damga(c, "SU DİRENCİ: IP68 ✓", 540, 1500, BASLA["L08"] + 0.9, T, "#2fd07a", 62, -0.08)
         if t < SOGUK + 0.1:
             import cv2
             a = np.ndarray((H, W, 4), np.uint8, s.get_data(), strides=(s.get_stride(), 4, 1))
             p = (t - SOGUK) / 0.1
             a[:] = np.roll(cv2.blur(a, (int(120 * (1 - p)) * 2 + 1, 1)), int(150 * (1 - p) ** 2), axis=1); s.mark_dirty()
             c = cairo.Context(s)
-        altyazi(c, T); filigran(c)
+        if T < IP_SON:
+            altyazi(c, T)
+        filigran(c)
         kelime_gum(c, t)
         return s
     t0 = SOGUK + LINA_EK
     if t < t0 + SARMA:
         p = (t - t0) / SARMA
-        s = kare(SOG_T0 + SOGUK * (1 - p), skorsuz=True, bas=True)
+        s = kare(SOG_T0 + SOGUK * (1 - p), skorsuz=True)
         a = np.ndarray((H, W, 4), np.uint8, s.get_data(), strides=(s.get_stride(), 4, 1))
         for y in range(int(p * 900) % 240, H, 240):
             a[y:y + 14] = 255 - a[y:y + 14]
@@ -1850,43 +1897,41 @@ def kare_final(t):
         s.mark_dirty()
         c = cairo.Context(s)
         yazi(c, "◄◄", 540, 760, 110, "#ffffff", 12, 0.9)
-        yazi(c, "1 SAAT ÖNCE", 540, 930, 110, "#ffe14a", 16)
+        yazi(c, "1 SAAT ÖNCE", 540, 930, 100, "#ffe14a", 16)
         return s
     return kare(t - t0 - SARMA)
 
 
 def miks_final(yol, tam_wav):
+    """Açılış sesi: bölüm sesinden kova+arıza ve IP68 parçaları + GÜM'ler, ardından bölümün tamamı."""
     import wave
-    m = Miks2(SOGUK + LINA_EK + SARMA)
-    m.ses(vox("N09"), BASLA["N09"] - SOG_T0, 1.0)
-    i0 = int((L10_2 - BASLA["L10"]) * S.SR)
-    m.ses(vox("L10")[i0:], SOGUK, 1.0)
-    on = lambda x, t0, g: m.put(m.vox, x, t0, g)  # noqa: E731
-    on(fx("su_sicrama"), 0.0, 0.45)
-    on(fx("su_fiskirma"), 0.0, 0.3)
-    on(fx("camasir_makinesi"), 0.0, 0.18)
-    on(fx("dus_akis"), 0.0, 0.2)
-    on(fx("lastik_ordek"), 0.1, 0.35)
-    for g in GUM_T:
-        on(gum_ses(), g - 0.005, 0.8)
-    on(S.whoosh(0.14), SOGUK - 0.04, 0.35)
-    kur = SOGUK + (KURUTMA - L10_2)
-    on(fx("sac_kurutma"), kur, 0.4)
-    on(fx("gulme_buyuk"), SOGUK + LINA_EK - 0.45, 0.5)
-    tg = SOGUK + LINA_EK
-    on(fx("kayit_cizik"), tg - 0.02, 0.45); on(fx("geri_sar"), tg, 0.55)
-    tmp = yol + ".bas.wav"; m.yaz(tmp)
 
     def oku(p_):
         w = wave.open(p_); x = np.frombuffer(w.readframes(w.getnframes()), np.int16).reshape(-1, 2).astype(np.float32); w.close()
         return x
-    a = oku(tmp); b = oku(tam_wav)
-    n = int((SOGUK + LINA_EK + SARMA) * S.SR)
-    a = a[:n]
-    if len(a) < n:
-        a = np.vstack([a, np.zeros((n - len(a), 2), np.float32)])
-    x = np.vstack([a * 0.6, b])
-    w = wave.open(yol, "wb"); w.setnchannels(2); w.setsampwidth(2); w.setframerate(S.SR)
+    tam = oku(tam_wav)
+    sr = S.SR
+    p1 = tam[int(SOG_T0 * sr):int((SOG_T0 + SOGUK) * sr)].copy()
+    p2 = tam[int(IP_T0 * sr):int((IP_T0 + LINA_EK) * sr)].copy()
+    f = int(0.04 * sr)
+    p1[-f:] *= np.linspace(1, 0, f)[:, None]; p2[:f] *= np.linspace(0, 1, f)[:, None]
+    son = int((IP_SON - IP_T0) * sr)
+    p2[son:] *= np.linspace(1, 0.15, len(p2) - son)[:, None]
+    p3 = np.zeros((int(SARMA * sr), 2), np.float32)
+    bas = np.vstack([p1, p2, p3])
+    m = Miks2(SOGUK + LINA_EK + SARMA)
+    on = lambda x, t0, g: m.put(m.vox, x, t0, g)  # noqa: E731
+    for g in GUM_T:
+        on(gum_ses(), g - 0.005, 0.8)
+    on(S.whoosh(0.14), SOGUK - 0.04, 0.35)
+    on(fx("gulme_buyuk"), SOGUK + (IP_SON - IP_T0) - 0.05, 0.55)
+    tg = SOGUK + LINA_EK
+    on(fx("kayit_cizik"), tg - 0.02, 0.45); on(fx("geri_sar"), tg, 0.55)
+    tmp = yol + ".ek.wav"; m.yaz(tmp)
+    ek = oku(tmp)[:len(bas)]
+    ek = np.vstack([ek, np.zeros((len(bas) - len(ek), 2), np.float32)]) if len(ek) < len(bas) else ek
+    x = np.vstack([bas + ek * 0.55, tam])
+    w = wave.open(yol, "wb"); w.setnchannels(2); w.setsampwidth(2); w.setframerate(sr)
     w.writeframes(np.clip(x, -32767, 32767).astype(np.int16).tobytes()); w.close()
     os.remove(tmp)
 

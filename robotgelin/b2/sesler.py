@@ -14,6 +14,31 @@ AF_LINA = ("highpass=f=140,flanger=delay=2:depth=1.5:regen=25:speed=0.6:width=60
            "equalizer=f=3200:t=q:w=1.2:g=4")
 
 
+def ariza_ses(y, sr):
+    """Robot arızası: metalik titreşim + bit kırma + kelime takılması + sonda kaset durması."""
+    r = np.random.default_rng(3)
+    n = len(y); t = np.arange(n) / sr
+    y = y * (0.55 + 0.45 * np.sin(2 * np.pi * 38 * t))            # metalik titreşim (halka modülasyonu)
+    q = np.round(y * 24) / 24                                      # bit kırma
+    q = np.repeat(q[::4], 4)[:n]
+    y = 0.45 * y + 0.75 * q
+    # kelime içi takılmalar: kısa parçayı tekrar ettir (süre değişmez)
+    for t0 in (0.42, 1.55, 2.3, 2.55, 2.8, 3.05):
+        a = int(t0 * sr); L = int(0.07 * sr)
+        if a + 4 * L < n:
+            for j in range(1, 3):
+                y[a + j * L:a + (j + 1) * L] = y[a:a + L]
+    for t0 in (0.9, 2.0):                                          # dijital kopma
+        a = int(t0 * sr); y[a:a + int(0.05 * sr)] = r.normal(0, 0.25, int(0.05 * sr))
+    # son 0.9 sn: kaset durur gibi pes düşüş
+    d = int(0.9 * sr); b = n - d
+    hiz = np.linspace(1.0, 0.25, d)
+    idx = b + np.cumsum(hiz).astype(int)
+    idx = np.clip(idx, 0, n - 1)
+    y[b:] = y[idx] * np.linspace(1, 0.2, d)
+    return np.clip(y, -1, 1)
+
+
 def aralik(x, sr):
     hop = sr // 50
     e = np.array([np.sqrt((x[i:i + hop] ** 2).mean()) for i in range(0, len(x) - hop, hop)])
@@ -56,6 +81,11 @@ if __name__ == "__main__":
                 yeni.append((p0 - kayma, p1 - kayma))
         parca.append(y[son:])
         y = np.concatenate(parca)
+        if k == "L07":                                  # hizalama için temiz kopya
+            import wave as _w
+            w = _w.open(os.path.join(VP, k + ".temiz.wav"), "wb"); w.setnchannels(1); w.setsampwidth(2); w.setframerate(S.SR)
+            w.writeframes((np.clip(y, -1, 1) * 32767).astype(np.int16).tobytes()); w.close()
+            y = ariza_ses(y, S.SR)
         import wave
         w = wave.open(os.path.join(VP, k + ".wav"), "wb"); w.setnchannels(1); w.setsampwidth(2); w.setframerate(S.SR)
         w.writeframes((np.clip(y, -1, 1) * 32767).astype(np.int16).tobytes()); w.close()
@@ -79,7 +109,7 @@ if __name__ == "__main__":
              "L12": "Kargonuzu... takip ediyorum."}
     for k in SIRA:
         out = subprocess.run(["curl", "-s", "-X", "POST", "https://api.elevenlabs.io/v1/forced-alignment",
-                              "-H", "xi-api-key: proxy-injected", "-F", "file=@" + os.path.join(VP, k + ".wav"),
+                              "-H", "xi-api-key: proxy-injected", "-F", "file=@" + os.path.join(VP, k + (".temiz.wav" if os.path.exists(os.path.join(VP, k + ".temiz.wav")) else ".wav")),
                               "--form-string", "text=" + METIN[k]], capture_output=True, text=True).stdout
         d = json.loads(out)
         assert "characters" in d, (k, out[:200])
