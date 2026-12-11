@@ -1473,7 +1473,7 @@ SARMA = 0.55                     # "◄◄ 1 SAAT ÖNCE"
 SOG_T0 = BASLA["N03"] - 0.02     # çığlık sahnesinin bölümdeki yeri
 GUM_KEL = [("OĞLUM", 0, "#ffffff"), ("ÇİN'DEN", 0, "#ffffff"), ("ROBOT", 1, "#ffe14a"), ("GELİN", 1, "#ffe14a"),
            ("ALDI!", 1, "#ff3b3b")]
-GUM_T = [0.06 + 0.2 * i for i in range(len(GUM_KEL))]
+GUM_T = [0.06 + 0.36 * i for i in range(len(GUM_KEL))]
 TOPLAM2 = SOGUK + SARMA + (TOPLAM - KAPI)
 
 
@@ -1544,12 +1544,15 @@ def miks_final(yol, tam_wav):
     import wave
     m = Miks2(SOGUK + SARMA)
     m.ses(vox("N03"), BASLA["N03"] - SOG_T0, 1.0)
-    m.put(m.sfx, fx("sprey"), 0.0, 0.5)
-    m.put(m.sfx, fx("tespih"), 0.35, 0.45)
-    m.put(m.sfx, fx("gulme_buyuk"), SOGUK - 0.45, 0.6)
-    for g in GUM_T:
-        m.put(m.sfx, fx("bas_vurus"), g - 0.01, 0.85)
-    m.put(m.sfx, fx("geri_sar"), SOGUK, 0.9); m.put(m.sfx, fx("kayit_cizik"), SOGUK - 0.02, 0.7)
+    # açılış efektleri konuşma kısmasına takılmasın: doğrudan ön kanala
+    on = lambda x, t0, g: m.put(m.vox, x, t0, g)  # noqa: E731
+    on(fx("sprey"), 0.0, 0.35)
+    on(fx("tespih"), 0.35, 0.3)
+    for g in GUM_T:                              # GÜM: kalın darbe + kısa çarpma
+        on(fx("bas_vurus"), g - 0.01, 0.75)
+        on(S.lp(fx("crash_zoom")[:int(0.12 * S.SR)], 900), g - 0.03, 0.35)
+    on(fx("gulme_buyuk"), SOGUK - 0.4, 0.45)
+    on(fx("kayit_cizik"), SOGUK - 0.02, 0.45); on(fx("geri_sar"), SOGUK, 0.55)
     tmp = yol + ".bas.wav"; m.yaz(tmp)
     def oku(p_):
         w = wave.open(p_); x = np.frombuffer(w.readframes(w.getnframes()), np.int16).reshape(-1, 2).astype(np.float32); w.close()
@@ -1559,7 +1562,7 @@ def miks_final(yol, tam_wav):
     a = a[:n]
     if len(a) < n:
         a = np.vstack([a, np.zeros((n - len(a), 2), np.float32)])
-    x = np.vstack([a * 0.97, b])
+    x = np.vstack([a * 0.6, b])
     w = wave.open(yol, "wb"); w.setnchannels(2); w.setsampwidth(2); w.setframerate(S.SR)
     w.writeframes(np.clip(x, -32767, 32767).astype(np.int16).tobytes()); w.close()
     os.remove(tmp)
