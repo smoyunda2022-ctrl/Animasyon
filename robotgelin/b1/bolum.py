@@ -1,0 +1,1058 @@
+"""ROBOT GELİN – Bölüm 1 "Hoş Geldin Gelin".
+
+Kullanım:  python3 sesler.py  ->  python3 bolum.py still 0.3 3.5 ..  ->  python3 bolum.py render
+"""
+import functools
+import json
+import math
+import os
+import subprocess
+import sys
+
+import cairo
+import numpy as np
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, os.path.join(HERE, ".."))
+import ortak as O  # noqa: E402
+M = O.M
+sys.path.insert(0, os.path.join(HERE, "..", "..", "tupludamat"))
+import sesmotor as S  # noqa: E402
+from motor import W, H, FPS, hx, dol, kont, elips, yuv, koyu, kisi  # noqa: E402
+
+FILIGRAN = "@robotgelin"
+VP = os.path.join(HERE, "voices_p")
+RENDER = os.path.join(HERE, "render")
+rng = np.random.default_rng(7)
+
+M.KARAKTER["kargocu"] = dict(ten="#d9a07a", sac="#3a2a20", sacstil="emre", ust="#c8782c", ust_tip="gomlek",
+                             goz="#3a2a20", kadin=False, biyik=True)
+M.KARAKTER["lina_k"] = dict(M.KARAKTER["lina"], goz="#ff2a2a", far="#ff6060")
+
+# ---------------------------------------------------------------- replikler ve zamanlama
+LINES = {
+    "L01": ["Terlik algılandı.", "Bu bir sevgi gösterisi mi?"],
+    "N01": ["Mehmet!", "Bu ne biçim gelin?!"],
+    "M01": ["Anne, bak!", "Geldi! Gelinin geldi!"],
+    "L02": ["Merhaba Mehmet. Ben Lina.", "Sana sonsuza kadar hizmet edeceğim."],
+    "N02": ["Gel bakalım gelin hanım...", "önce elimi öp."],
+    "L03": ["Bakteri tespit edildi.", "Öpme işlemi reddedildi.", "Dezenfekte ediliyor."],
+    "N03": ["Aaaa! Gözüm!", "Mehmet, kadın beni ilaçladı!"],
+    "N04": ["Bu evde iki kadın olmaz."],
+    "L04": ["Haklısınız. Ben kadın değilim.", "Siz de... yakında emekli olacaksınız."],
+    "M02": ["Anne...", "Lina... lütfen...", "ikiniz de sakin."],
+    "N05": ["Bu robotu nasıl bozarım...", "YouTube'a soracağım."],
+    "L05": ["Ben de sizi nasıl bozarım...", "araştırıyorum."],
+}
+BASLA = {"L01": 0.12, "N01": 3.02, "M01": 6.55, "L02": 10.35, "N02": 14.75, "L03": 17.55, "N03": 21.75,
+         "N04": 26.45, "L04": 28.6, "M02": 33.45, "N05": 36.95, "L05": 39.85}
+DONMA = 4.95           # kayıt cızırtısı + "1 SAAT ÖNCE"
+KAPI = 5.8             # kapı zili kamerası
+SALON_KUTU = 7.55      # Mehmet kutuya sarılıyor
+KUTU_AC = 9.2          # kutu açılır, Lina doğrulur
+YAN_BAKIS = 14.55
+HUD_EL = 17.45
+SPREY = 20.55
+CIGLIK = 21.75
+DUELLO = 25.65
+HUD_YAS = 28.6
+RIMSHOT = 33.1
+MEHMET = 33.3
+GECE = 36.5
+KIRMIZI = 40.45
+KART = 42.95
+TOPLAM = 46.6
+
+
+@functools.lru_cache(None)
+def vox(k):
+    x = S.load(os.path.join(VP, k + ".wav"))
+    r = np.sqrt((x[np.abs(x) > 0.02] ** 2).mean())
+    return x * (0.16 / max(r, 1e-6))
+
+
+@functools.lru_cache(None)
+def bosluk():
+    return json.load(open(os.path.join(VP, "bosluk.json")))
+
+
+def sure(k):
+    return len(vox(k)) / S.SR
+
+
+@functools.lru_cache(None)
+def zarf(k):
+    x = vox(k)
+    hop = S.SR // FPS
+    e = np.array([np.sqrt((x[i:i + hop] ** 2).mean()) for i in range(0, len(x), hop)])
+    ref = np.percentile(e[e > 0.01], 90) if (e > 0.01).any() else 1
+    v = np.clip((e / ref - 0.12) / 0.8, 0, 1)
+    for i in range(1, len(v)):
+        v[i] = max(v[i], v[i - 1] * 0.55)
+    return v
+
+
+def konusan(t):
+    for k, s in BASLA.items():
+        if s <= t < s + sure(k):
+            return k
+    return None
+
+
+def agiz(t, k):
+    s = BASLA[k]
+    if not (s <= t < s + sure(k)):
+        return 0.0
+    z = zarf(k)
+    return float(z[min(int((t - s) * FPS), len(z) - 1)])
+
+
+def parca(t, k):
+    s = BASLA[k]
+    sinir = [s + (a + b) / 2 for a, b in bosluk().get(k, [])]
+    i = sum(1 for x in sinir if t >= x)
+    return LINES[k][min(i, len(LINES[k]) - 1)]
+
+
+def ease(x):
+    x = min(1, max(0, x))
+    return x * x * (3 - 2 * x)
+
+
+def ramp(t, a, b):
+    return min(1.0, max(0.0, (t - a) / (b - a)))
+
+
+def kirp(t, ofs=0.0):
+    return ((t + ofs) % 3.1) < 0.12
+
+
+# ---------------------------------------------------------------- yazı yardımcıları
+def yazi(c, metin, x, y, boy, renk="#ffffff", kontur=10, a=1.0, font="DejaVu Sans", agir=1, hiza=0.5, kontur_renk=(0, 0, 0)):
+    c.save()
+    c.select_font_face(font, 0, agir); c.set_font_size(boy)
+    e = c.text_extents(metin)
+    c.move_to(x - e.x_advance * hiza, y); c.text_path(metin)
+    if kontur:
+        c.set_source_rgba(*kontur_renk, a); c.set_line_width(kontur); c.set_line_join(1); c.stroke_preserve()
+    c.set_source_rgba(*hx(renk, a)); c.fill()
+    c.restore()
+    return e.x_advance
+
+
+def altyazi(c, t):
+    k = konusan(t)
+    if not k:
+        return
+    metin = parca(t, k)
+    renk = {"L": "#7fe3ff", "N": "#ffd76a", "M": "#ffffff"}[k[0]]
+    y = 1290
+    if GECE <= t < KART:
+        y = 1330
+    c.save()
+    c.select_font_face("DejaVu Sans", 0, 1); boy = 54; c.set_font_size(boy)
+    sat = M._sar(c, metin, 880)
+    lh = boy * 1.22
+    top = y - lh * len(sat) / 2
+    for i, s in enumerate(sat):
+        e = c.text_extents(s)
+        c.move_to(W / 2 - e.x_advance / 2, top + lh * (i + 0.8)); c.text_path(s)
+        c.set_source_rgb(0, 0, 0); c.set_line_width(11); c.set_line_join(1); c.stroke_preserve()
+        c.set_source_rgba(*hx(renk)); c.fill()
+    c.restore()
+
+
+def filigran(c):
+    yazi(c, FILIGRAN, 65, 318, 32, "#ffffff", 5, 0.85, hiza=0)
+
+
+# ---------------------------------------------------------------- dekor
+def _salon(c):
+    g = cairo.LinearGradient(0, 0, 0, 1500)
+    g.add_color_stop_rgb(0, *hx("#f3e3c4")[:3]); g.add_color_stop_rgb(1, *hx("#e9cfa5")[:3])
+    c.rectangle(0, 0, 1600, 1500); c.set_source(g); c.fill()
+    for x in range(0, 1600, 90):            # damask desenli duvar kağıdı
+        for y in range(40, 1450, 130):
+            ox = 45 if (y // 130) % 2 else 0
+            c.save(); c.translate(x + ox, y)
+            c.move_to(0, -26); c.curve_to(18, -10, 18, 10, 0, 26); c.curve_to(-18, 10, -18, -10, 0, -26)
+            c.set_source_rgba(0.75, 0.55, 0.35, 0.22); c.fill(); c.restore()
+    c.rectangle(0, 1180, 1600, 26); dol(c, "#c99a62", 3)              # süpürgelik çıtası
+    c.rectangle(0, 1206, 1600, 714); dol(c, "#9a5f3c", 0, False)     # parke
+    for y in range(1240, 1920, 70):
+        c.move_to(0, y); c.line_to(1600, y); c.set_source_rgba(0.35, 0.18, 0.08, 0.45); c.set_line_width(3); c.stroke()
+    # halı
+    c.move_to(150, 1500); c.line_to(1450, 1500); c.line_to(1600, 1920); c.line_to(0, 1920); c.close_path(); dol(c, "#a3243a")
+    c.move_to(230, 1540); c.line_to(1370, 1540); c.line_to(1490, 1900); c.line_to(110, 1900); c.close_path()
+    c.set_source_rgba(*hx("#e8b04a")); c.set_line_width(10); c.stroke()
+    for k in range(7):
+        elips(c, 340 + k * 155, 1720, 34, 22); c.set_source_rgba(*hx("#1f4d7a")); c.fill()
+    # pencere + tül
+    x0, y0, x1, y1 = 900, 330, 1330, 980
+    c.rectangle(x0 - 16, y0 - 16, x1 - x0 + 32, y1 - y0 + 32); dol(c, "#ffffff", 4)
+    g = cairo.LinearGradient(0, y0, 0, y1); g.add_color_stop_rgb(0, *hx("#8fcff2")[:3]); g.add_color_stop_rgb(1, *hx("#dff3fb")[:3])
+    c.rectangle(x0, y0, x1 - x0, y1 - y0); c.set_source(g); c.fill()
+    for k in range(14):                     # tül perde
+        xx = x0 - 30 + k * 34
+        c.move_to(xx, y0 - 30); c.curve_to(xx + 14, y0 + 200, xx - 12, y0 + 420, xx + 8, y1 + 40)
+        c.set_source_rgba(1, 1, 1, 0.45); c.set_line_width(22); c.stroke()
+    c.rectangle(x0 - 70, y0 - 56, x1 - x0 + 140, 20); dol(c, "#7a4a2a", 3)
+    # vitrin (porselen dolabı)
+    c.rectangle(80, 420, 380, 760); dol(c, "#6e4126", 5)
+    for r in range(3):
+        c.rectangle(110, 460 + r * 210, 320, 180); c.set_source_rgba(0.75, 0.88, 0.95, 0.55); c.fill_preserve(); kont(c, 3)
+        for k in range(4):
+            elips(c, 150 + k * 78, 600 + r * 210, 26, 12); dol(c, "#ffffff", 2)
+            elips(c, 150 + k * 78, 585 + r * 210, 16, 20); dol(c, "#ffffff" if k % 2 else "#d6e6f5", 2)
+    # duvar saati ve gelinlik fotoğrafı
+    c.rectangle(560, 420, 230, 290); dol(c, "#c8a050", 6)
+    c.rectangle(580, 440, 190, 250); c.set_source_rgba(*hx("#f4ead8")); c.fill()
+    elips(c, 675, 520, 34, 38); dol(c, "#e9b996", 3)
+    c.move_to(630, 690); c.curve_to(640, 590, 710, 590, 720, 690); dol(c, "#ffffff", 3)
+    yazi(c, "1979", 675, 676, 26, "#b08040", 0)
+    # kanepe (arkada)
+    yuv(c, 420, 1000, 760, 260, 60); dol(c, "#5b7f6a", 5)
+    for k in range(3):
+        yuv(c, 450 + k * 240, 1040, 220, 140, 30); c.set_source_rgba(*koyu("#5b7f6a", 0.85)); c.fill_preserve(); kont(c, 3)
+    c.move_to(470, 1000)
+    for k in range(17):
+        c.arc(490 + k * 40, 1000, 18, 0, math.pi)
+    c.set_source_rgb(1, 1, 1); c.fill()      # dantel örtü
+
+
+@functools.lru_cache(None)
+def salon_yuzey(bulanik=False):
+    s = cairo.ImageSurface(cairo.FORMAT_ARGB32, 1600, 1920)
+    _salon(cairo.Context(s))
+    if bulanik:
+        from PIL import Image, ImageFilter
+        a = M.surf_np(s) if False else np.ndarray((1920, 1600, 4), np.uint8, s.get_data(), strides=(s.get_stride(), 4, 1))
+        im = Image.fromarray(a[..., [2, 1, 0, 3]].copy()).filter(ImageFilter.GaussianBlur(9))
+        b = np.asarray(im)[..., [2, 1, 0, 3]].copy()
+        s2 = cairo.ImageSurface(cairo.FORMAT_ARGB32, 1600, 1920)
+        np.ndarray((1920, 1600, 4), np.uint8, s2.get_data(), strides=(s2.get_stride(), 4, 1))[:] = b
+        s2.mark_dirty()
+        return s2
+    return s
+
+
+def salon(c, ox=260, bulanik=False, karart=0.0):
+    c.set_source_surface(salon_yuzey(bulanik), -ox, 0); c.paint()
+    if karart:
+        c.rectangle(0, 0, W, H); c.set_source_rgba(0, 0, 0, karart); c.fill()
+
+
+def terlik(c, x, y, s, aci):
+    c.save(); c.translate(x, y); c.rotate(aci); c.scale(s, s)
+    c.move_to(-130, 0); c.curve_to(-130, -60, 120, -70, 140, -10); c.curve_to(150, 40, -120, 60, -130, 0); c.close_path()
+    dol(c, "#2b5fa8", 6)
+    c.move_to(-100, 4); c.curve_to(-100, -30, 100, -40, 118, -6); c.set_source_rgba(1, 1, 1, 0.25); c.set_line_width(8); c.stroke()
+    c.move_to(-10, -48); c.curve_to(0, -120, 110, -110, 120, -30); c.set_source_rgba(*hx("#f2c14e")); c.set_line_width(34); c.stroke()
+    c.move_to(-10, -48); c.curve_to(0, -120, 110, -110, 120, -30); c.set_source_rgba(0.2, 0.12, 0.05, 0.5); c.set_line_width(3); c.stroke()
+    c.restore()
+
+
+def kutu(c, x, y, s, kapak=0.0):
+    """Dev karton kutu. x,y alt orta. kapak: 0 kapalı -> 1 uçtu."""
+    c.save(); c.translate(x, y); c.scale(s, s)
+    c.rectangle(-260, -620, 520, 620); dol(c, "#c9925a", 6)
+    c.rectangle(-260, -620, 520, 620); c.set_source_rgba(0.5, 0.3, 0.1, 0.12); c.fill()
+    c.rectangle(-30, -620, 60, 620); c.set_source_rgba(0.85, 0.75, 0.55, 0.7); c.fill()     # bant
+    yazi(c, "MADE IN CHINA", 0, -470, 54, "#2a1a10", 0)
+    yazi(c, "GELİN · 1 ADET", 0, -390, 46, "#b8202a", 0)
+    c.save(); c.translate(0, -250); c.rotate(-0.08)
+    yuv(c, -170, -42, 340, 84, 10); c.set_source_rgba(*hx("#b8202a")); c.set_line_width(8); c.stroke()
+    yazi(c, "KIRILACAK EŞYA", 0, 16, 40, "#b8202a", 0); c.restore()
+    for k in range(3):                       # bu tarafı yukarı okları
+        c.save(); c.translate(-150 + k * 150, -110)
+        c.move_to(0, -40); c.line_to(-22, -8); c.line_to(22, -8); c.close_path(); c.set_source_rgba(0.15, 0.1, 0.05, 0.8); c.fill()
+        c.rectangle(-6, -10, 12, 40); c.fill(); c.restore()
+    if kapak < 1:                            # kapak
+        c.save(); c.translate(-280, -620); c.rotate(-1.9 * ease(kapak)); c.translate(0, -1400 * kapak * kapak)
+        c.rectangle(0, -40, 560, 50); dol(c, "#b07a45", 6); c.restore()
+    c.restore()
+
+
+def sprey(c, x, y, s):
+    c.save(); c.translate(x, y); c.scale(s, s)
+    yuv(c, -34, -40, 68, 150, 14); dol(c, "#e8f4ff", 5)
+    c.rectangle(-30, 0, 60, 60); c.set_source_rgba(*hx("#3aa0e0")); c.fill()
+    yazi(c, "%99,9", 0, 38, 18, "#ffffff", 0)
+    c.rectangle(-14, -70, 28, 32); dol(c, "#ffffff", 4)
+    c.rectangle(14, -64, 26, 12); dol(c, "#ffffff", 3)
+    c.restore()
+
+
+def sis(c, x, y, r, a):
+    if a <= 0:
+        return
+    for k in range(9):
+        aa = k * 2.39
+        rr = r * (0.35 + 0.08 * k)
+        elips(c, x + math.cos(aa) * r * 0.45, y + math.sin(aa) * r * 0.3, rr, rr * 0.8)
+        c.set_source_rgba(0.85, 0.95, 1, a * 0.35); c.fill()
+
+
+def ter(c, x, y, t, a=1.0):
+    for k in range(2):
+        yy = y + ((t * 220 + k * 70) % 140)
+        c.move_to(x + k * 30, yy - 20); c.curve_to(x + k * 30 + 12, yy, x + k * 30 + 12, yy + 14, x + k * 30, yy + 16)
+        c.curve_to(x + k * 30 - 12, yy + 14, x + k * 30 - 12, yy, x + k * 30, yy - 20)
+        c.set_source_rgba(0.6, 0.85, 1, 0.9 * a); c.fill_preserve(); kont(c, 2.5)
+
+
+# ---------------------------------------------------------------- HUD (Lina'nın gözü)
+def hud(c, t, baslik="LİN-4 · GÖRÜŞ"):
+    c.rectangle(0, 0, W, H); c.set_source_rgba(0.0, 0.55, 0.85, 0.14); c.fill()
+    for y in range(0, H, 6):
+        c.rectangle(0, y, W, 2); c.set_source_rgba(0, 0.1, 0.2, 0.10); c.fill()
+    sy = (t * 900) % H                         # tarama çizgisi
+    g = cairo.LinearGradient(0, sy - 80, 0, sy)
+    g.add_color_stop_rgba(0, 0.3, 0.9, 1, 0); g.add_color_stop_rgba(1, 0.3, 0.9, 1, 0.35)
+    c.rectangle(0, sy - 80, W, 80); c.set_source(g); c.fill()
+    for (x, y, dx, dy) in ((70, 380, 1, 1), (1010, 380, -1, 1), (70, 1560, 1, -1), (1010, 1560, -1, -1)):
+        c.move_to(x, y + dy * 70); c.line_to(x, y); c.line_to(x + dx * 70, y)
+        c.set_source_rgba(0.4, 0.95, 1, 0.9); c.set_line_width(6); c.stroke()
+    yazi(c, baslik, 100, 440, 30, "#8ff0ff", 0, 0.95, font="DejaVu Sans Mono", hiza=0)
+    yazi(c, "PİL %%%d" % (97 - int(t) // 6), 980, 440, 28, "#8ff0ff", 0, 0.95, font="DejaVu Sans Mono", hiza=1)
+    if int(t * 3) % 2 == 0:
+        elips(c, 92, 470, 9, 9); c.set_source_rgba(1, 0.3, 0.3, 0.9); c.fill()
+
+
+def hedef(c, x, y, r, t, etiket="", renk=(1, 0.25, 0.25), kilit=1.0, alt=False):
+    rr = r * (1 + 1.5 * (1 - ease(kilit)))
+    c.save(); c.translate(x, y); c.rotate((1 - kilit) * 1.2)
+    for k in range(4):
+        c.save(); c.rotate(k * math.pi / 2)
+        c.move_to(-rr, -rr + 40); c.line_to(-rr, -rr); c.line_to(-rr + 40, -rr)
+        c.set_source_rgba(*renk, 0.95); c.set_line_width(7); c.stroke(); c.restore()
+    c.move_to(-18, 0); c.line_to(18, 0); c.move_to(0, -18); c.line_to(0, 18)
+    c.set_source_rgba(*renk, 0.9); c.set_line_width(4); c.stroke()
+    c.restore()
+    if etiket and kilit > 0.7:
+        c.save(); c.select_font_face("DejaVu Sans Mono", 0, 1); c.set_font_size(34)
+        e = c.text_extents(etiket)
+        bx = min(max(x - e.x_advance / 2 - 14, 70), W - 70 - e.x_advance - 28)
+        ly = y + rr + 16 if alt else y - rr - 66
+        c.rectangle(bx, ly, e.x_advance + 28, 50); c.set_source_rgba(*renk, 0.85); c.fill()
+        c.move_to(bx + 14, ly + 36); c.set_source_rgb(1, 1, 1); c.show_text(etiket); c.restore()
+
+
+def damga(c, metin, x, y, t0, t, renk="#ff2a2a", boy=78, aci=-0.12):
+    p = ramp(t, t0, t0 + 0.12)
+    if p <= 0:
+        return
+    s = 1 + 1.4 * (1 - ease(p))
+    c.save(); c.translate(x, y); c.rotate(aci); c.scale(s, s)
+    c.select_font_face("DejaVu Sans", 0, 1); c.set_font_size(boy)
+    e = c.text_extents(metin)
+    yuv(c, -e.x_advance / 2 - 26, -boy * 0.95, e.x_advance + 52, boy * 1.25, 12)
+    c.set_source_rgba(*hx(renk, p)); c.set_line_width(10); c.stroke()
+    c.move_to(-e.x_advance / 2, boy * 0.02); c.text_path(metin); c.set_source_rgba(*hx(renk, p)); c.fill()
+    c.restore()
+
+
+# ---------------------------------------------------------------- kamera yardımcıları
+def yakinlas(c, t, t0, z1, fx, fy, d=0.14):
+    p = ease(ramp(t, t0, t0 + d))
+    z = 1 + (z1 - 1) * p
+    c.translate(fx, fy); c.scale(z, z); c.translate(-fx, -fy)
+
+
+def sars(c, t, t0, d, guc):
+    p = ramp(t, t0, t0 + d)
+    if 0 < p < 1:
+        a = guc * (1 - p)
+        c.translate(a * math.sin(t * 97), a * math.cos(t * 83))
+
+
+def st(ifade, t, k=None, ad="", **kw):
+    d = dict(ifade=ifade, agiz=agiz(t, k) if k else 0.0, kirp=kirp(t, hash(ad) % 7 * 0.37), bob=3 * math.sin(t * 2.2))
+    d.update(kw)
+    return d
+
+
+# ---------------------------------------------------------------- çekimler
+def terlik_yol(t):
+    if t >= 0.55:
+        return 540, 1250, 2.3
+    p = ease(t / 0.55)
+    return 700 - 160 * p, 820 + 430 * p, 1.35 + 0.95 * p
+
+
+def c_kanca(c, t):
+    """0 - 3: ağır çekim terlik kameraya uçar, Lina'nın HUD'u kilitler, el yakalar."""
+    salon(c, 300, True)
+    yakinlas(c, t, 0, 1.0 + 0.05 * t, 540, 900, 3)
+    nk = dict(eller={"sol": (-120, 380), "sag": (150, -250)}, bak=(0, 0))
+    yakala = t >= 0.55
+    kisi(c, 540, 1080, 1.25, "nazife", st("saskin" if t > 0.75 else "kizgin", t, None, "n", **nk), t)
+    p = min(1, t / 0.55)                       # terlik yaklaşır (ağır çekim)
+    tx, ty, s = terlik_yol(t)
+    if yakala:
+        sars(c, t, 0.55, 0.3, 26)
+    terlik(c, tx, ty, s, -0.5 + 2.6 * p if not yakala else 0.15)
+    if yakala:                                  # Lina'nın eli (kamera önü, metal parmaklar)
+        c.save(); c.translate(470, 1440); c.rotate(-0.2)
+        yuv(c, -120, -40, 240, 230, 80); dol(c, "#eef0f4", 6)
+        for k in range(4):
+            yuv(c, -110 + k * 58, -150, 46, 150, 22); dol(c, "#eef0f4", 5)
+            c.move_to(-110 + k * 58, -90); c.line_to(-64 + k * 58, -90); kont(c, 3, (0.5, 0.55, 0.65))
+        elips(c, 0, 60, 30, 30); c.set_source_rgba(0.2, 0.8, 1, 0.8); c.fill()
+        c.restore()
+        for k in range(10):                     # darbe çizgileri
+            a = k * 0.63
+            r0 = 300 + 400 * ramp(t, 0.55, 0.8)
+            c.move_to(540 + math.cos(a) * r0, 1250 + math.sin(a) * r0)
+            c.line_to(540 + math.cos(a) * (r0 + 120), 1250 + math.sin(a) * (r0 + 120))
+            c.set_source_rgba(1, 1, 1, 0.8 * (1 - ramp(t, 0.55, 0.9))); c.set_line_width(8); c.stroke()
+
+
+def c_kanca_ust(c, t):
+    hud(c, t)
+    p = min(1, t / 0.55)
+    tx, ty, s = terlik_yol(t)
+    if t < 0.55:
+        hedef(c, tx, ty, 170 * s / 1.35, t, "HEDEF: TERLİK · 42 km/s")
+    else:
+        hedef(c, 540, 1250, 300, t, "YAKALANDI", (0.3, 1, 0.5), alt=True)
+        hedef(c, 540, 1080 - 1.25 * 165, 150, t, "KAYNANA · SİNİR %%%d" % min(99, 60 + int((t - 0.55) * 30)), kilit=ramp(t, 1.2, 1.4))
+
+
+def c_nazife_sok(c, t):
+    salon(c, 300, True)
+    yakinlas(c, t, BASLA["N01"] - 0.04, 1.45, 540, 780)
+    sars(c, t, BASLA["N01"], 0.35, 18)
+    kisi(c, 540, 1080, 1.35, "nazife", st("panik", t, "N01", "n", oval=True, eller={"sol": (-60, -40), "sag": (60, -40)}), t)
+
+
+def c_donma(c, t):
+    """Kayıt cızırtısı: N01 son karesi donar, siyah-beyaz, '1 SAAT ÖNCE'."""
+    t_d = DONMA - 0.02
+    c_nazife_sok(c, t_d)
+
+
+def donma_ust(c, t):
+    p = ramp(t, DONMA + 0.25, DONMA + 0.4)
+    yazi(c, "1 SAAT ÖNCE", 540, 700, 110, "#ffffff", 16, p)
+    if int(t * 8) % 2 == 0:
+        yazi(c, "◄◄", 540, 560, 90, "#ffffff", 12, 0.8 * p)
+
+
+def kapi_sahnesi(c, t):
+    """Kapı zili kamerası: apartman koridoru, kargocu + dev kutu, Mehmet koşarak gelir."""
+    c.rectangle(0, 0, W, H); c.set_source_rgb(0.72, 0.7, 0.66); c.fill()
+    c.rectangle(0, 1250, W, 670); c.set_source_rgb(0.5, 0.48, 0.45); c.fill()
+    for x in range(0, W, 120):
+        c.move_to(x, 1250); c.line_to(x - 200, 1920); c.set_source_rgba(0, 0, 0, 0.2); c.set_line_width(3); c.stroke()
+    c.rectangle(760, 520, 260, 740); dol(c, "#7a5a40", 5)          # karşı daire kapısı
+    c.rectangle(40, 360, 200, 140); dol(c, "#f0f0f0", 3)            # pano
+    yazi(c, "AİDAT", 140, 450, 34, "#333333", 0)
+    tk = t - KAPI
+    kx = 370 - 30 * math.sin(min(1, tk / 0.6) * 1.6)
+    kisi(c, kx, 1000, 1.05, "kargocu", st("bos", t, None, "kargo", eller={"sol": (-150, 300), "sag": (150, 300)}), t)
+    kutu(c, kx + 40, 1640, 0.95)
+    if t >= 6.85:                                # Mehmet koşarak kadraja dalar
+        mx = 1300 - 560 * ease(ramp(t, 6.85, 7.15))
+        kisi(c, mx, 980, 1.15, "mehmet", st("gulumse", t, "M01", "m", eller={"sol": (-200, -150), "sag": (200, -150)}), t)
+
+
+@functools.lru_cache(None)
+def balikgozu():
+    import cv2
+    yy, xx = np.indices((H, W), np.float32)
+    nx, ny = (xx - W / 2) / (W / 2), (yy - H / 2) / (W / 2)
+    r = np.sqrt(nx * nx + ny * ny)
+    k = 1 + 0.32 * r * r
+    return (nx / k * (W / 2) + W / 2).astype(np.float32), (ny / k * (W / 2) + H / 2).astype(np.float32), cv2
+
+
+def kapi_post(s, t):
+    mx, my, cv2 = balikgozu()
+    a = np.ndarray((H, W, 4), np.uint8, s.get_data(), strides=(s.get_stride(), 4, 1))
+    g = (0.11 * a[..., 0] + 0.59 * a[..., 1] + 0.3 * a[..., 2]).astype(np.float32)
+    g = cv2.remap(g, mx, my, cv2.INTER_LINEAR)
+    yy, xx = np.indices((H, W), np.float32)
+    vin = 1 - 0.55 * (((xx - W / 2) / (W / 2)) ** 2 + ((yy - H / 2) / (H / 2)) ** 2)
+    g = np.clip(g * vin * 1.05 + rng.normal(0, 7, g.shape), 0, 255).astype(np.uint8)
+    for ch in range(3):
+        a[..., ch] = g
+    s.mark_dirty()
+    c = cairo.Context(s)
+    yazi(c, "KAPI KAMERASI · 1", 80, 420, 34, "#ffffff", 5, 0.9, font="DejaVu Sans Mono", hiza=0)
+    yazi(c, "19:02:%02d" % (int((t - KAPI) * 3) + 11), 1000, 420, 34, "#ffffff", 5, 0.9, font="DejaVu Sans Mono", hiza=1)
+    if int(t * 2) % 2 == 0:
+        elips(c, 80, 470, 12, 12); c.set_source_rgb(1, 0.2, 0.2); c.fill()
+        yazi(c, "CANLI", 104, 482, 30, "#ffffff", 5, 0.9, font="DejaVu Sans Mono", hiza=0)
+    zl = ramp(t, KAPI, KAPI + 0.05) * (1 - ramp(t, KAPI + 0.9, KAPI + 1.1))
+    if zl > 0:
+        yazi(c, "🔔 DİNG DONG", 540, 600, 60, "#ffffff", 8, zl) if False else yazi(c, "DİNG DONG!", 540, 620, 72, "#ffe14a", 10, zl)
+
+
+def c_salon_kutu(c, t):
+    """Salonda kutu; Mehmet sarılır, kutu açılır, Lina doğrulur."""
+    salon(c, 260)
+    sars(c, t, KUTU_AC, 0.35, 14)
+    kp = ramp(t, KUTU_AC, KUTU_AC + 0.45)
+    lina_y = 1700 - 640 * ease(ramp(t, KUTU_AC + 0.15, KUTU_AC + 0.9))
+    if t >= KUTU_AC + 0.1:
+        acik = t > KUTU_AC + 0.75
+        kisi(c, 540, lina_y, 1.15, "lina", st("bos" if not acik else "gulumse", t, "L02", "lina",
+                                              kirp=(not acik) or kirp(t, 1.1), bak=(0, 0)), t)
+        if t < KUTU_AC + 1.3:                    # açılış ışığı
+            for k in range(7):
+                a = -math.pi / 2 + (k - 3) * 0.22
+                c.move_to(540, 1100); c.line_to(540 + math.cos(a) * 1500, 1100 + math.sin(a) * 1500)
+                c.set_source_rgba(0.6, 0.95, 1, 0.25 * (1 - ramp(t, KUTU_AC + 0.6, KUTU_AC + 1.3))); c.set_line_width(60); c.stroke()
+    kutu(c, 540, 1880, 1.15, kp if t >= KUTU_AC else 0)
+    sis(c, 540, 1180, 380, 0.9 * ramp(t, KUTU_AC, KUTU_AC + 0.2) * (1 - ramp(t, KUTU_AC + 0.8, KUTU_AC + 2.0)))
+    if t < KUTU_AC:                              # Mehmet kutuya sarılır
+        kisi(c, 860, 1120, 1.2, "mehmet", st("gulumse", t, "M01", "m", eller={"sol": (-230, 260), "sag": (-60, 300)}, bak=(-0.6, 0)), t)
+        for k in range(3):
+            M.kalp(c, 760 + k * 70, 760 - ((t * 160 + k * 60) % 200), 1.4, 0.9)
+    elif t < 10.3:
+        kisi(c, 900, 1150, 1.15, "mehmet", st("saskin", t, None, "m", eller={"sol": (-150, -80), "sag": (150, -80)}, bak=(-0.8, 0)), t)
+    if t >= KUTU_AC + 0.75:                      # göz LED'leri açılış parıltısı
+        p = 1 - ramp(t, KUTU_AC + 0.75, KUTU_AC + 1.2)
+        for sx in (-1, 1):
+            M.parilti(c, 540 + sx * 48, lina_y - 1.15 * 165, 2.6 * p, p)
+
+
+def c_lina_tanisma(c, t):
+    salon(c, 260, True)
+    yakinlas(c, t, BASLA["L02"] - 0.1, 1.12, 540, 800, 3.5)
+    kisi(c, 300, 1220, 1.15, "mehmet", st("gulumse", t, None, "m", bak=(0.7, -0.2)), t)
+    for k in range(2):
+        M.kalp(c, 230 + k * 120, 740 - ((t * 140 + k * 70) % 160), 1.2, 0.8)
+    kisi(c, 680, 1080, 1.35, "lina", st("gulumse", t, "L02", "lina", bak=(-0.5, 0), eller={"sol": (-60, 320), "sag": (60, 320)}), t)
+
+
+def c_yan_bakis(c, t):
+    salon(c, 200, True, 0.25)
+    yakinlas(c, t, YAN_BAKIS, 1.5, 560, 760, 0.12)
+    sars(c, t, YAN_BAKIS, 0.25, 10)
+    uzat = ease(ramp(t, BASLA["N02"] + 1.4, BASLA["N02"] + 1.8))
+    el = {"sol": (-128, 380), "sag": (128 + 120 * uzat, 380 - 330 * uzat)}
+    kisi(c, 540, 1080, 1.3, "nazife", st("sinsi", t, "N02", "n", bak=(0.9, 0.1), eller=el, el_sag="acik"), t)
+    if uzat > 0.5:                               # yüzükler
+        hx_, hy_ = 540 + 1.3 * (128 + 120 * uzat), 1080 + 1.3 * (380 - 330 * uzat)
+        for k in range(3):
+            elips(c, hx_ - 10 + k * 14, hy_ - 30, 9, 9); dol(c, "#f2c14e", 2.5)
+
+
+def c_hud_el(c, t):
+    """Lina'nın gözünden: uzatılan el taranıyor, bakteri sayacı, REDDEDİLDİ, sprey."""
+    salon(c, 200, True, 0.15)
+    yakinlas(c, t, HUD_EL, 1.06, 540, 900, 3)
+    kisi(c, 540, 1180, 1.45, "nazife", st("sinsi" if t < SPREY else "panik", t, None, "n",
+                                          eller={"sol": (-128, 380), "sag": (60, 250)}, el_sag="acik", bak=(0, 0)), t)
+    hx_, hy_ = 540 + 1.45 * 60, 1180 + 1.45 * 250
+    for k in range(3):
+        elips(c, hx_ - 10 + k * 14, hy_ - 30, 9, 9); dol(c, "#f2c14e", 2.5)
+    if t >= SPREY - 0.25:                        # sprey kadraja girer, fıss
+        sx = 980 - 180 * ease(ramp(t, SPREY - 0.25, SPREY))
+        sprey(c, sx, 1340, 2.0)
+        for i, t0 in enumerate((SPREY, SPREY + 0.45)):
+            p = ramp(t, t0, t0 + 0.5)
+            if 0 < p:
+                sis(c, sx - 160 - 300 * p, 1240 - 260 * p, 120 + 260 * p, 1 - ramp(t, t0 + 0.4, t0 + 1.0))
+    return hx_, hy_
+
+
+def c_hud_el_ust(c, t, hx_, hy_):
+    hud(c, t)
+    p = ramp(t, HUD_EL + 0.1, HUD_EL + 0.4)
+    if p > 0:
+        hedef(c, hx_, hy_ - 10, 120, t, "BAKTERİ: %s" % f"{int(4200000 * ease(ramp(t, HUD_EL + 0.2, HUD_EL + 1.3))):,}".replace(",", "."), kilit=p)
+        for k in range(16):                     # mikrop noktaları
+            a = k * 2.1 + t * 2
+            r = 40 + (k * 13) % 70
+            elips(c, hx_ + math.cos(a) * r, hy_ - 10 + math.sin(a) * r * 0.7, 6, 6)
+            c.set_source_rgba(0.4, 1, 0.3, 0.8 * p); c.fill()
+    damga(c, "ÖPME: REDDEDİLDİ", 540, 760, BASLA["L03"] + 1.48, t)
+    if t >= SPREY:
+        yazi(c, "DEZENFEKSİYON %%%d" % min(100, int((t - SPREY) * 140)), 540, 560, 44, "#8ff0ff", 6, 0.95, font="DejaVu Sans Mono")
+
+
+def c_ciglik(c, t):
+    salon(c, 200, True, 0.1)
+    yakinlas(c, t, CIGLIK, 1.3, 540, 760, 0.1)
+    sars(c, t, CIGLIK, 1.4, 22)
+    kisi(c, 540, 1100, 1.35, "nazife", st("panik", t, "N03", "n", oval=True, kirp=False,
+                                          eller={"sol": (-40, -150), "sag": (40, -150)}), t)
+    sis(c, 540, 820, 300, 0.7 * (1 - ramp(t, CIGLIK + 0.5, CIGLIK + 2.0)))
+    for k in range(9):                           # tespih taneleri saçılır
+        p = ramp(t, CIGLIK + 0.3, CIGLIK + 1.6)
+        if 0 < p < 1:
+            a = -math.pi / 2 + (k - 4) * 0.3
+            x = 540 + math.cos(a) * 600 * p
+            y = 1250 + math.sin(a) * 700 * p + 1500 * p * p
+            elips(c, x, y, 16, 16); dol(c, "#2f7a5a", 3)
+    if t > BASLA["N03"] + 1.5:                    # Mehmet sesleniyor
+        pass
+
+
+def c_duello(c, t):
+    """Bölünmüş ekran düello: sol Nazife, sağ Lina; western gökyüzü, VS."""
+    g = cairo.LinearGradient(0, 0, 0, H)
+    g.add_color_stop_rgb(0, *hx("#ffb347")[:3]); g.add_color_stop_rgb(0.6, *hx("#e2583e")[:3]); g.add_color_stop_rgb(1, *hx("#5a2030")[:3])
+    c.rectangle(0, 0, W, H); c.set_source(g); c.fill()
+    for k in range(12):
+        a = k * math.pi / 6 + t * 0.2
+        c.move_to(540, 1000); c.arc(540, 1000, 1600, a, a + 0.12); c.close_path(); c.set_source_rgba(1, 1, 1, 0.06); c.fill()
+    gir = ease(ramp(t, DUELLO, DUELLO + 0.35))
+    for (ad, x0, ifade, k, bak) in (("nazife", 270, "kizgin", "N04", (0.9, 0)), ("lina", 810, "bos", "L04", (-0.9, 0))):
+        x = x0 + (-600 if x0 < 540 else 600) * (1 - gir)
+        c.save()
+        c.move_to(0 if x0 < 540 else 540 + 80, 0); c.line_to(540 + 80 if x0 < 540 else W, 0)
+        c.line_to(540 - 80 if x0 < 540 else W, H); c.line_to(0 if x0 < 540 else 540 - 80, H); c.close_path(); c.clip()
+        kirp_ = False if ad == "lina" else kirp(t)
+        kisi(c, x, 1180, 1.7, ad, st(ifade, t, k, ad, bak=bak, kirp=kirp_), t)
+        c.restore()
+    c.move_to(540 + 80, 0); c.line_to(540 - 80, H); c.set_source_rgb(1, 1, 1); c.set_line_width(14); c.stroke()
+    vs = ramp(t, DUELLO + 0.35, DUELLO + 0.5)
+    if vs > 0:
+        c.save(); c.translate(540, 1560); c.scale(0.6 + 0.4 * ease(vs) + 0.04 * math.sin(t * 20), 0.6 + 0.4 * ease(vs)); c.rotate(-0.1)
+        yazi(c, "VS", 0, 50, 170, "#ffe14a", 22, vs); c.restore()
+    tx = -200 + ((t - DUELLO) * 420) % 1500       # çalı topu
+    c.save(); c.translate(tx, 1760); c.rotate((t - DUELLO) * 6)
+    for k in range(8):
+        c.arc(0, 0, 50 + 6 * (k % 3), k * 0.8, k * 0.8 + 2.4); c.set_source_rgba(0.55, 0.38, 0.2, 0.9); c.set_line_width(5); c.stroke()
+    c.restore()
+
+
+def c_hud_yas(c, t):
+    salon(c, 200, True, 0.15)
+    yakinlas(c, t, HUD_YAS, 1.08, 540, 800, 4)
+    kisi(c, 540, 1100, 1.4, "nazife", st("kizgin" if t < BASLA["L04"] + 2.3 else "saskin", t, None, "n", bak=(0, 0)), t)
+
+
+def c_hud_yas_ust(c, t):
+    hud(c, t)
+    hedef(c, 540, 1100 - 1.4 * 170, 230, t, "YAŞ ANALİZİ: %d" % int(67 * ease(ramp(t, HUD_YAS + 0.2, HUD_YAS + 1.0))),
+          kilit=ramp(t, HUD_YAS, HUD_YAS + 0.3))
+    if t >= BASLA["L04"] + 2.3:
+        damga(c, "ÖNERİ: EMEKLİLİK", 540, 1450, BASLA["L04"] + 2.3, t, "#ffb02a", 66)
+
+
+def c_mehmet(c, t):
+    salon(c, 260, True)
+    yakinlas(c, t, MEHMET, 1.05, 540, 900, 3)
+    kisi(c, 120, 1180, 1.2, "nazife", st("kizgin", t, None, "n", bak=(0.9, 0)), t)
+    kisi(c, 960, 1180, 1.2, "lina", st("bos", t, None, "lina", bak=(-0.9, 0), kirp=False), t)
+    k = "M02"
+    sb = bosluk()[k]
+    bak = -1 if t < BASLA[k] + (sb[0][0] if sb else 0.5) else (1 if t < BASLA[k] + (sb[1][0] if len(sb) > 1 else 2) else 0)
+    aci = -10 * bak
+    kisi(c, 540, 1060, 1.35, "mehmet", st("panik", t, k, "m", oval=True, bak=(bak, 0), bas_aci=aci,
+                                         eller={"sol": (-170, 60), "sag": (170, 60)}, el_sol="acik", el_sag="acik"), t)
+    ter(c, 640, 680, t)
+
+
+@functools.lru_cache(None)
+def gece_yuzey():
+    s = cairo.ImageSurface(cairo.FORMAT_ARGB32, 1600, 1920)
+    c = cairo.Context(s)
+    _salon(c)
+    c.rectangle(0, 0, 1600, 1920); c.set_source_rgba(0.02, 0.03, 0.12, 0.86); c.fill()
+    return s
+
+
+def c_gece(c, t):
+    """Gece: Nazife ön kamerayla kendini çekiyor, arkada karanlıkta Lina."""
+    c.set_source_surface(gece_yuzey(), -200, 0); c.paint()
+    yakinlas(c, t, GECE, 1.04, 540, 800, 6)
+    # arkada Lina (karanlık siluet, gözler)
+    gl = ramp(t, BASLA["L05"] - 0.6, BASLA["L05"] - 0.1)
+    if gl > 0:
+        kir = t >= KIRMIZI
+        c.save(); c.push_group()
+        kisi(c, 870, 700, 0.8, "lina_k" if kir else "lina", st("bos", t, "L05", "lina", kirp=False, bak=(-0.6, 0)), t)
+        c.pop_group_to_source(); c.paint_with_alpha(0.22 * gl); c.restore()
+        for sx in (-1, 1):                       # parlayan gözler
+            gx, gy = 870 + sx * 0.8 * 42, 700 - 0.8 * 165
+            col = (1, 0.15, 0.15) if kir else (0.3, 0.9, 1)
+            rg = cairo.RadialGradient(gx, gy, 0, gx, gy, 40)
+            rg.add_color_stop_rgba(0, *col, 0.9 * gl); rg.add_color_stop_rgba(1, *col, 0)
+            c.arc(gx, gy, 40, 0, 2 * math.pi); c.set_source(rg); c.fill()
+            elips(c, gx, gy, 10, 7); c.set_source_rgba(*col, gl); c.fill()
+    # ön planda Nazife, telefon ışığı alttan
+    kisi(c, 470, 1220, 1.45, "nazife", st("sinsi", t, "N05", "n", bak=(0.3, 0.3)), t)
+    rg = cairo.RadialGradient(470, 1100, 50, 470, 1000, 700)
+    rg.add_color_stop_rgba(0, 0.5, 0.7, 1, 0.0); rg.add_color_stop_rgba(1, 0.0, 0.02, 0.1, 0.55)
+    c.rectangle(0, 0, W, H); c.set_source(rg); c.fill()
+
+
+def gece_ust(c, t):
+    """Telefon ön kamera arayüzü."""
+    yuv(c, 40, 260, 1000, 1400, 60); c.set_source_rgba(1, 1, 1, 0.6); c.set_line_width(6); c.stroke()
+    if int(t * 2) % 2 == 0:
+        elips(c, 100, 420, 12, 12); c.set_source_rgb(1, 0.2, 0.2); c.fill()
+    yazi(c, "KAYIT  00:%02d" % (int(t - GECE) + 3), 124, 432, 32, "#ffffff", 5, 0.95, font="DejaVu Sans Mono", hiza=0)
+    yazi(c, "ÖN KAMERA", 980, 432, 28, "#ffffff", 5, 0.8, font="DejaVu Sans Mono", hiza=1)
+    elips(c, 540, 1560, 52, 52); c.set_source_rgba(1, 1, 1, 0.9); c.set_line_width(7); c.stroke()
+    elips(c, 540, 1560, 38, 38); c.set_source_rgba(1, 0.2, 0.2, 0.9); c.fill()
+
+
+def c_kart(c, t):
+    p = t - KART
+    c.rectangle(0, 0, W, H); c.set_source_rgb(0.08, 0.05, 0.07); c.fill()
+    for k in range(16):
+        a = k * math.pi / 8 + t * 0.15
+        c.move_to(540, 900); c.arc(540, 900, 1500, a, a + 0.1); c.close_path(); c.set_source_rgba(0.9, 0.2, 0.3, 0.08); c.fill()
+    s = 1 + 0.5 * (1 - ease(ramp(t, KART, KART + 0.25)))
+    c.save(); c.translate(540, 560); c.scale(s, s)
+    yazi(c, "ROBOT GELİN", 0, 0, 120, "#ff4a5a", 16); c.restore()
+    kisi(c, 300, 1060, 0.85, "nazife", st("kizgin", t, None, "n", bak=(0.9, 0)), t)
+    kisi(c, 780, 1060, 0.85, "lina", st("gulumse", t, None, "lina", bak=(-0.9, 0)), t)
+    yazi(c, "VS", 540, 960, 96, "#ffe14a", 14, ramp(t, KART + 0.3, KART + 0.45))
+    a = ramp(t, KART + 0.6, KART + 0.9)
+    yazi(c, "Sen kimin tarafındasın?", 540, 1360, 58, "#ffffff", 10, a)
+    yazi(c, "KAYNANA mı, LİNA mı? Yaz!", 540, 1440, 58, "#ffe14a", 10, a)
+    b = ramp(t, KART + 1.2, KART + 1.5)
+    yazi(c, "2. BÖLÜM YARIN 20:00", 540, 1560, 50, "#7fe3ff", 9, b * (0.75 + 0.25 * math.sin(p * 6)))
+
+
+# ---------------------------------------------------------------- kare
+def kare(t):
+    s = M.yuzey()
+    c = cairo.Context(s)
+    ust = None
+    c.save()
+    if t < BASLA["N01"] - 0.02:
+        c_kanca(c, t); ust = ("kanca", None)
+    elif t < DONMA:
+        c_nazife_sok(c, t)
+    elif t < KAPI:
+        c_donma(c, t); ust = ("donma", None)
+    elif t < SALON_KUTU:
+        kapi_sahnesi(c, t); c.restore(); kapi_post(s, t); c = cairo.Context(s); c.save(); ust = ("bos", None)
+    elif t < BASLA["L02"] + 0.35:
+        c_salon_kutu(c, t)
+    elif t < YAN_BAKIS:
+        c_lina_tanisma(c, t)
+    elif t < HUD_EL:
+        c_yan_bakis(c, t)
+    elif t < CIGLIK:
+        h = c_hud_el(c, t); ust = ("hud_el", h)
+    elif t < DUELLO:
+        c_ciglik(c, t)
+    elif t < HUD_YAS:
+        c_duello(c, t)
+    elif t < MEHMET:
+        c_hud_yas(c, t); ust = ("hud_yas", None)
+    elif t < GECE:
+        c_mehmet(c, t)
+    elif t < KART:
+        c_gece(c, t); ust = ("gece", None)
+    else:
+        c_kart(c, t); ust = ("kart", None)
+    c.restore()
+    if ust:
+        if ust[0] == "kanca":
+            c_kanca_ust(c, t)
+        elif ust[0] == "donma":
+            a = np.ndarray((H, W, 4), np.uint8, s.get_data(), strides=(s.get_stride(), 4, 1))
+            g = (0.11 * a[..., 0] + 0.59 * a[..., 1] + 0.3 * a[..., 2]).astype(np.uint8)
+            for ch in range(3):
+                a[..., ch] = g
+            s.mark_dirty()
+            donma_ust(c, t)
+        elif ust[0] == "hud_el":
+            c_hud_el_ust(c, t, *ust[1])
+        elif ust[0] == "hud_yas":
+            c_hud_yas_ust(c, t)
+        elif ust[0] == "gece":
+            gece_ust(c, t)
+    if t < KART:
+        altyazi(c, t)
+    # kesme flaşı
+    for kt in (BASLA["N01"] - 0.02, KAPI, SALON_KUTU, YAN_BAKIS, HUD_EL, CIGLIK, DUELLO, HUD_YAS, MEHMET, GECE, KART):
+        if kt <= t < kt + 0.07:
+            c.rectangle(0, 0, W, H); c.set_source_rgba(1, 1, 1, 0.55 * (1 - (t - kt) / 0.07)); c.fill()
+    if KIRMIZI <= t < KIRMIZI + 0.12:
+        c.rectangle(0, 0, W, H); c.set_source_rgba(1, 0, 0, 0.35 * (1 - (t - KIRMIZI) / 0.12)); c.fill()
+    filigran(c)
+    return s
+
+
+# ---------------------------------------------------------------- ses tasarımı
+SR = S.SR
+
+
+def _n(d):
+    return int(d * SR)
+
+
+def tt(d):
+    return np.arange(_n(d)) / SR
+
+
+def gurultu(d):
+    return rng.standard_normal(_n(d))
+
+
+def bas_vurus(f0=70, d=0.9):
+    """'Boom' tepkisi: derin, hafif distorsiyonlu bas düşüşü."""
+    t = tt(d)
+    f = f0 * (1 + 1.2 * np.exp(-t / 0.03))
+    x = np.sin(2 * np.pi * np.cumsum(f) / SR) * np.exp(-t / 0.35)
+    return np.tanh(x * 2.2) * 0.8 + S.lp(gurultu(d), 400) * np.exp(-t / 0.02) * 0.6
+
+
+def sapla(d=0.25):
+    t = tt(d)
+    return S.bp(gurultu(d), 300, 3000) * np.exp(-t / 0.03) * 1.2 + np.sin(2 * np.pi * 140 * t) * np.exp(-t / 0.05) * 0.6
+
+
+def bip(f=2000, d=0.08, g=0.3):
+    t = tt(d)
+    return np.sin(2 * np.pi * f * t) * np.minimum(1, (d - t) / 0.01) * np.minimum(1, t / 0.003) * g
+
+
+def buzzer(d=0.38):
+    t = tt(d)
+    x = np.sign(np.sin(2 * np.pi * 150 * t)) * 0.5 + np.sign(np.sin(2 * np.pi * 151.5 * t)) * 0.5
+    return S.lp(x, 2500) * np.minimum(1, (d - t) / 0.03) * 0.35
+
+
+def servo(d=0.7, f0=180, f1=520):
+    t = tt(d)
+    f = f0 + (f1 - f0) * t / d
+    x = 2 * ((np.cumsum(f) / SR) % 1) - 1
+    return S.bp(x, 300, 3000) * np.sin(np.pi * t / d) ** 0.5 * 0.35
+
+
+def fiss(d=0.5):
+    t = tt(d)
+    return S.bp(gurultu(d), 2500, 9000) * np.minimum(1, t / 0.02) * np.exp(-t / (d * 0.5)) * 0.7
+
+
+def bant_yirt(d=0.35):
+    t = tt(d)
+    am = 0.5 + 0.5 * (rng.random(_n(d) // 200 + 1).repeat(200)[:_n(d)] > 0.4)
+    return S.bp(gurultu(d), 1200, 7000) * am * np.minimum(1, (d - t) / 0.05) * 0.8
+
+
+def ding_dong():
+    out = np.zeros(_n(1.6))
+    for f, t0 in ((660, 0), (523, 0.45)):
+        x = S.ding(f, 1.1) * 1.4
+        i = _n(t0); out[i:i + len(x)] += x[:len(out) - i]
+    return out
+
+
+def geri_sar(d=0.8):
+    t = tt(d)
+    f = 400 + 2600 * (t / d) ** 2
+    x = np.sin(2 * np.pi * np.cumsum(f) / SR) * 0.15 + S.bp(gurultu(d), 1500, 6000) * 0.25
+    return x * np.minimum(1, t / 0.05) * np.minimum(1, (d - t) / 0.05)
+
+
+def islik():
+    """Western düello ıslığı (özgün motif): kayarak yükselen ve inen ıslık + çan."""
+    notlar = [(659, 1320, 0.0, 0.55), (1175, 1175, 0.6, 0.25), (988, 988, 0.88, 0.25), (880, 659, 1.16, 0.75)]
+    out = np.zeros(_n(2.4))
+    for f0, f1, t0, d in notlar:
+        t = tt(d)
+        f = f0 + (f1 - f0) * np.minimum(1, t / (d * 0.6)) + 6 * np.sin(2 * np.pi * 6 * t)
+        x = np.sin(2 * np.pi * np.cumsum(f) / SR) * np.minimum(1, t / 0.04) * np.minimum(1, (d - t) / 0.08)
+        x += S.bp(gurultu(d), 1500, 4000) * 0.03
+        i = _n(t0); out[i:i + len(x)] += x[:len(out) - i] * 0.35
+    eko = np.zeros_like(out); g = _n(0.22)
+    eko[g:] = out[:-g] * 0.35; eko[2 * g:] += out[:-2 * g] * 0.15
+    return out + eko
+
+
+def ruzgar(d):
+    t = tt(d)
+    return S.bp(gurultu(d), 200, 900) * (0.5 + 0.5 * np.sin(2 * np.pi * 0.4 * t)) * 0.25
+
+
+def rimshot():
+    out = np.zeros(_n(1.6))
+    for f, t0 in ((190, 0.0), (150, 0.16)):
+        t = tt(0.3)
+        x = np.sin(2 * np.pi * f * t * (1 + 0.3 * np.exp(-t / 0.02))) * np.exp(-t / 0.1) * 0.7
+        x += S.bp(gurultu(0.3), 1500, 5000) * np.exp(-t / 0.04) * 0.4
+        i = _n(t0); out[i:i + len(x)] += x
+    t = tt(1.2)
+    cym = S.hp(gurultu(1.2), 5000) * np.exp(-t / 0.35) * 0.5 + S.bp(gurultu(1.2), 1500, 4000) * np.exp(-t / 0.05) * 0.5
+    i = _n(0.34); out[i:i + len(cym)] += cym[:len(out) - i]
+    return out
+
+
+def cirkin_trombon():
+    """'Vah vah vah vaaah' hüzünlü trombon."""
+    out = np.zeros(_n(2.2))
+    for k, (f, t0, d) in enumerate(((233, 0, 0.3), (220, 0.35, 0.3), (208, 0.7, 0.3), (196, 1.05, 1.0))):
+        t = tt(d)
+        ff = f + (8 * np.sin(2 * np.pi * 6 * t) if k == 3 else 0)
+        x = sum(np.sin(2 * np.pi * ff * h * t) / h for h in range(1, 7))
+        x = S.lp(x, 1500) * np.minimum(1, t / 0.03) * np.minimum(1, (d - t) / 0.08)
+        i = _n(t0); out[i:i + len(x)] += x[:len(out) - i] * 0.3
+    return out
+
+
+def cirit(d):
+    """Cırcır böceği gecesi."""
+    out = np.zeros(_n(d))
+    t0 = 0.0
+    while t0 < d - 0.3:
+        for j in range(3):
+            t = tt(0.03)
+            x = np.sin(2 * np.pi * 4300 * t) * np.sin(np.pi * t / 0.03) * 0.06
+            i = _n(t0 + j * 0.05)
+            out[i:i + len(x)] += x[:len(out) - i]
+        t0 += 0.55 + rng.random() * 0.25
+    return out
+
+
+def gerilim_pad(d):
+    t = tt(d)
+    x = sum(np.sin(2 * np.pi * f * t + p) for f, p in ((55, 0), (82.4, 1), (77.8, 2)))
+    return S.lp(x, 500) * np.minimum(1, t / 1.0) * 0.12
+
+
+def robot_arp(t0, t1, m, g=0.06):
+    """Lina'ya özgü küçük 'chiptune' arpej katmanı."""
+    nota = [440, 554, 659, 880, 659, 554]
+    t = t0; k = 0
+    while t < t1:
+        d = 0.11
+        tt_ = tt(d)
+        x = np.sign(np.sin(2 * np.pi * nota[k % 6] * tt_)) * np.exp(-tt_ / 0.05)
+        m.put(m.muz, S.lp(x, 3000) * g, t, 1.0, 0.25)
+        t += 0.125; k += 1
+
+
+def yukle(p):
+    return S.load(p) if os.path.exists(p) else np.zeros(10)
+
+
+class Miks2(S.Miks):
+    """Konuşma öncelikli miks: replik sırasında müzik ~-20 dB, efekt ~-12 dB."""
+    MUZ, SFX = 0.55, 0.42
+
+    def zarf(self):
+        k = np.ones(int(0.12 * SR)) / int(0.12 * SR)
+        d = np.clip(np.convolve(self.maske, k, "same") * 1.5, 0, 1)
+        g = np.copy(d)                       # hızlı in, yavaş çık
+        for i in range(1, len(g)):
+            g[i] = max(d[i], g[i - 1] * (1 - 1 / (0.25 * SR)))
+        return g
+
+    def bed(self):
+        g = self.zarf()
+        return self.muz * (self.MUZ * (1 - 0.9 * g))[:, None] + self.sfx * (self.SFX * (1 - 0.75 * g))[:, None]
+
+    def yaz(self, yol):
+        mix = self.vox + self.bed()
+        mix = np.tanh(mix * 1.05) / np.tanh(1.05)
+        mix *= 0.89 / max(np.abs(mix).max(), 1e-6)
+        import wave
+        w = wave.open(yol, "wb"); w.setnchannels(2); w.setsampwidth(2); w.setframerate(SR)
+        w.writeframes((mix * 32767).astype(np.int16).tobytes()); w.close()
+
+
+def miks(yol):
+    m = Miks2(TOPLAM)
+    sfx = lambda x, t0, g=1.0, pan=0.0: m.put(m.sfx, x, t0, g, pan)  # noqa: E731
+    # --- kanca
+    sfx(S.whoosh(0.55)[::-1].copy(), 0.0, 0.55)
+    sfx(bas_vurus(55, 0.6), 0.0, 0.35)
+    for k in range(3):
+        sfx(bip(1800 + 300 * k, 0.06), 0.05 + k * 0.09, 1.0)
+    sfx(sapla(), 0.55, 1.0); sfx(bas_vurus(60, 0.7), 0.55, 0.5)
+    sfx(servo(0.3, 300, 700), 0.6, 0.4)
+    sfx(bip(1200, 0.12), 2.0, 0.3)
+    # --- N01 ani yakınlaşma
+    sfx(S.whoosh(0.18), BASLA["N01"] - 0.1, 0.8); sfx(bas_vurus(48, 1.0), BASLA["N01"] - 0.06, 0.8)
+    # --- donma
+    sfx(S.kayit_cizik(0.5), DONMA, 1.4); sfx(geri_sar(0.8), DONMA + 0.1, 0.9)
+    # --- kapı
+    sfx(ding_dong(), KAPI + 0.02, 1.0)
+    sfx(sapla(0.2), 6.9, 0.6); sfx(S.whoosh(0.3), 6.85, 0.7)
+    # --- salon, kutu
+    sfx(S.boing(0.5, 160, 420), SALON_KUTU + 0.05, 0.7)
+    sfx(bant_yirt(0.4), KUTU_AC - 0.35, 1.0)
+    sfx(S.whoosh(0.4), KUTU_AC, 1.0); sfx(fiss(1.4), KUTU_AC + 0.05, 0.9)
+    sfx(servo(0.8, 160, 480), KUTU_AC + 0.15, 1.0)
+    sfx(S.parilti_ses(0.7), KUTU_AC + 0.75, 1.1)
+    sfx(bip(1500, 0.07), KUTU_AC + 0.95, 0.8); sfx(bip(2200, 0.09), KUTU_AC + 1.05, 0.8)
+    # --- yan bakış: dun dun duuun
+    sfx(S.whoosh(0.16), YAN_BAKIS - 0.08, 0.8)
+    sfx(S.dum_dum(73.4), YAN_BAKIS, 0.9)
+    sfx(S.ding(2400, 0.6), BASLA["N02"] + 1.6, 0.5)            # yüzük parıltısı
+    # --- HUD el
+    sfx(servo(0.25, 400, 900), HUD_EL, 0.7)
+    for k in range(10):
+        sfx(bip(2400, 0.03, 0.2), HUD_EL + 0.25 + k * 0.1, 0.4)
+    sfx(buzzer(), BASLA["L03"] + 1.48, 0.6)
+    sfx(S.whoosh(0.25), SPREY - 0.25, 0.6)
+    sfx(fiss(0.45), SPREY, 0.8); sfx(fiss(0.5), SPREY + 0.45, 0.8)
+    # --- çığlık
+    sfx(S.whoosh(0.15), CIGLIK - 0.08, 0.8); sfx(bas_vurus(52, 0.8), CIGLIK, 0.8)
+    for k in range(9):
+        sfx(S.tik(0.04), CIGLIK + 0.8 + k * 0.09 + rng.random() * 0.04, 1.6, -0.6 + 0.15 * k)
+    # --- düello
+    sfx(S.ding(1320, 1.5), DUELLO + 0.35, 0.7)
+    sfx(bas_vurus(45, 0.8), DUELLO + 0.35, 0.7)
+    sfx(islik(), DUELLO + 0.05, 1.0)
+    sfx(ruzgar(HUD_YAS - DUELLO), DUELLO, 0.6)
+    # --- HUD yaş
+    sfx(servo(0.25, 400, 900), HUD_YAS, 0.6)
+    for k in range(8):
+        sfx(bip(2600, 0.03, 0.2), HUD_YAS + 0.2 + k * 0.1, 0.4)
+    sfx(buzzer(0.25), BASLA["L04"] + 2.3, 0.35)
+    sfx(rimshot(), BASLA["L04"] + sure("L04") + 0.03, 1.1)
+    # --- Mehmet
+    for k, x in enumerate(bosluk()["M02"]):
+        sfx(S.whoosh(0.14), BASLA["M02"] + x[0], 0.5)
+    sfx(cirkin_trombon(), BASLA["M02"] + sure("M02") - 0.05, 0.9)
+    # --- gece
+    sfx(S.whoosh(0.4), GECE - 0.1, 0.6)
+    sfx(cirit(KART - GECE), GECE, 1.0, 0.3)
+    sfx(gerilim_pad(KART - GECE), GECE, 1.0)
+    sfx(servo(0.6, 120, 260), BASLA["L05"] - 0.6, 0.4)
+    braam = yukle(os.path.join(HERE, "..", "..", "gecebekcisi", "b12", "sfx", "braam.mp3"))
+    sfx(braam, KIRMIZI, 0.3)
+    sfx(bas_vurus(40, 1.2), KIRMIZI, 0.45)
+    # --- kart
+    sfx(S.whoosh(0.3), KART - 0.1, 0.7); sfx(bas_vurus(55, 0.7), KART, 0.7)
+    sfx(S.ding(1760, 1.0), KART + 0.35, 0.5)
+    # --- müzik
+    S.komik_muzik(m, KAPI + 0.9, DUELLO - 0.05, bpm=126, g=0.20, kok=174.61)
+    robot_arp(KUTU_AC + 0.8, BASLA["L02"] + sure("L02"), m, 0.05)
+    S.komik_muzik(m, HUD_YAS + 0.1, GECE - 0.05, bpm=126, g=0.17, kok=174.61)
+    S.komik_muzik(m, KART, TOPLAM, bpm=132, g=0.22, kok=174.61)
+    # --- replikler
+    for k, t0 in BASLA.items():
+        g = {"N05": 1.15, "L05": 1.2}.get(k, 1.0)
+        m.ses(vox(k), t0, g)
+    m.yaz(yol)
+
+
+# ---------------------------------------------------------------- komutlar
+def still(ts):
+    d = os.path.join(HERE, "kontrol"); os.makedirs(d, exist_ok=True)
+    for t in ts:
+        kare(float(t)).write_to_png(os.path.join(d, "k_%05.2f.png" % float(t)))
+
+
+if __name__ == "__main__":
+    cmd = sys.argv[1] if len(sys.argv) > 1 else "render"
+    if cmd == "still":
+        still(sys.argv[2:])
+    elif cmd == "ses":
+        os.makedirs(RENDER, exist_ok=True); miks(os.path.join(RENDER, "ses.wav"))
+    elif cmd == "render":
+        os.makedirs(RENDER, exist_ok=True)
+        ses = os.path.join(RENDER, "ses.wav"); miks(ses)
+        ham = os.path.join(RENDER, "_ham.mp4")
+        M.render(kare, TOPLAM, ham, None, is_say=4)
+        cik = os.path.join(RENDER, "ROBOT_GELIN_B1.mp4")
+        subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", ham, "-i", ses, "-c:v", "copy", "-af", "loudnorm=I=-14:TP=-1.5:LRA=9",
+                        "-c:a", "aac", "-b:a", "192k", "-ar", "44100", "-shortest", cik], check=True)
+        os.remove(ham)
+        print(cik)

@@ -66,3 +66,25 @@ def _sac_on(c, K, t):
 
 
 M._sac_on = _sac_on
+
+_yuz_eski = M._yuz
+
+
+def _yuz(c, K, st, t):
+    """st['oval']=True: konuşurken gülümseme gibi duran 'D' ağız yerine şaşkın/çığlık ovali."""
+    m = st.get("agiz", 0.0)
+    if not st.get("oval") or m < 0.12:
+        return _yuz_eski(c, K, st, t)
+    st2 = dict(st, agiz=0.0)
+    _yuz_eski(c, K, st2, t)
+    my = -86
+    w, h = 18 + 12 * m, 14 + 26 * m
+    elips(c, 0, my + h * 0.3, w + 4, h + 4); c.set_source_rgba(*hx(K["ten"])); c.fill()
+    elips(c, 0, my + h * 0.3, w, h); dol(c, "#6b1f24", 3.5)
+    c.save(); elips(c, 0, my + h * 0.3, w, h); c.clip()
+    elips(c, 0, my + h * 1.05, w * 0.7, h * 0.45); c.set_source_rgba(*hx("#e0707a")); c.fill()
+    c.rectangle(-w, my + h * 0.3 - h - 2, 2 * w, h * 0.28); c.set_source_rgb(1, 1, 1); c.fill()
+    c.restore()
+
+
+M._yuz = _yuz
