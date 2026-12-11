@@ -88,3 +88,59 @@ def _yuz(c, K, st, t):
 
 
 M._yuz = _yuz
+
+# ---------------------------------------------------------------- Mehmet: ekose gömlek + tişört, sakal gölgesi
+_govde_eski = M._govde
+
+
+def _govde(c, K):
+    if K.get("ust_tip") != "ekose":
+        return _govde_eski(c, K)
+    S_ = M.SHOULDER
+    u = K["ust"]
+    c.move_to(-S_ - 8, 40); c.curve_to(-S_ - 6, 0, -80, -6, -45, -8); c.line_to(45, -8)
+    c.curve_to(80, -6, S_ + 6, 0, S_ + 8, 40); c.line_to(128, 520); c.line_to(-128, 520); c.close_path()
+    dol(c, u)
+    c.save()
+    c.move_to(-S_ - 8, 40); c.curve_to(-S_ - 6, 0, -80, -6, -45, -8); c.line_to(45, -8)
+    c.curve_to(80, -6, S_ + 6, 0, S_ + 8, 40); c.line_to(128, 520); c.line_to(-128, 520); c.close_path(); c.clip()
+    for x in range(-200, 220, 56):                 # ekose: koyu bantlar + ince açık çizgiler
+        c.rectangle(x, -20, 22, 560); c.set_source_rgba(0.08, 0.06, 0.1, 0.35); c.fill()
+        c.rectangle(x + 36, -20, 4, 560); c.set_source_rgba(1, 0.85, 0.6, 0.35); c.fill()
+    for y in range(0, 540, 56):
+        c.rectangle(-200, y, 420, 22); c.set_source_rgba(0.08, 0.06, 0.1, 0.30); c.fill()
+        c.rectangle(-200, y + 36, 420, 4); c.set_source_rgba(1, 0.85, 0.6, 0.30); c.fill()
+    # açık gömleğin içinden tişört
+    c.move_to(-50, -8); c.line_to(50, -8); c.line_to(42, 520); c.line_to(-42, 520); c.close_path()
+    c.set_source_rgba(*hx(K["tisort"])); c.fill_preserve(); kont(c, 3)
+    c.restore()
+    c.move_to(-28, -8); c.curve_to(-18, 20, 18, 20, 28, -8); c.set_source_rgba(*koyu(K["tisort"], 0.7)); c.set_line_width(5); c.stroke()
+    for sx in (-1, 1):                             # gömlek yakaları ve pervaz
+        c.move_to(sx * 50, -10); c.line_to(sx * 92, -4); c.line_to(sx * 60, 60); c.close_path(); dol(c, koyu(u, 0.85), 3)
+        c.move_to(sx * 46, 0); c.line_to(sx * 44, 520); c.set_source_rgba(*koyu(u, 0.6)); c.set_line_width(8); c.stroke()
+    c.rectangle(-26, -48, 52, 46); dol(c, K["ten"])
+    elips(c, 0, -6, 30, 12); c.set_source_rgba(*koyu(K["ten"], 0.85)); c.fill()
+
+
+M._govde = _govde
+M.KARAKTER["mehmet"].update(ust="#7a2e34", ust_tip="ekose", tisort="#3c4a5c", sakal=True, biyik_renk="#2b211b")
+
+_yuz_once = M._yuz
+
+
+def _yuz2(c, K, st, t):
+    _yuz_once(c, K, st, t)
+    if K.get("sakal"):                             # üç günlük sakal gölgesi (yüzün alt kısmına kırpılı)
+        c.save()
+        elips(c, 0, -160, 113, 120); c.clip()
+        c.move_to(-130, -118); c.curve_to(-60, -100, 60, -100, 130, -118); c.line_to(130, 0); c.line_to(-130, 0); c.close_path()
+        c.set_source_rgba(0.25, 0.16, 0.12, 0.16); c.fill()
+        c.restore()
+    if K.get("biyik") and K.get("biyik_renk"):     # bıyığı saç rengiyle yeniden çiz
+        my = -88
+        c.move_to(-48, my - 14); c.curve_to(-30, my - 34, -5, my - 30, 0, my - 22); c.curve_to(5, my - 30, 30, my - 34, 48, my - 14)
+        c.curve_to(30, my - 18, 10, my - 16, 0, my - 14); c.curve_to(-10, my - 16, -30, my - 18, -48, my - 14); c.close_path()
+        dol(c, K["biyik_renk"], 3)
+
+
+M._yuz = _yuz2

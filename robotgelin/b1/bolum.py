@@ -18,7 +18,7 @@ import ortak as O  # noqa: E402
 M = O.M
 sys.path.insert(0, os.path.join(HERE, "..", "..", "tupludamat"))
 import sesmotor as S  # noqa: E402
-from motor import W, H, FPS, hx, dol, kont, elips, yuv, koyu, kisi  # noqa: E402
+from motor import W, H, FPS, hx, dol, kont, elips, yuv, koyu  # noqa: E402
 
 FILIGRAN = "@robotgelin"
 VP = os.path.join(HERE, "voices_p")
@@ -62,6 +62,18 @@ GECE = 36.5
 KIRMIZI = 40.45
 KART = 42.95
 TOPLAM = 46.6
+# seyirci gülmesi / tepkisi için punchline'lardan sonra boşluk aç
+KAYDIR = [(21.70, 0.55), (25.60, 0.7), (33.10, 0.9), (36.48, 0.5)]
+
+
+def _kay(x):
+    return x + sum(d for a, d in KAYDIR if x > a)
+
+
+BASLA = {k: _kay(v) for k, v in BASLA.items()}
+for _ad in ("DONMA", "KAPI", "SALON_KUTU", "KUTU_AC", "YAN_BAKIS", "HUD_EL", "SPREY", "CIGLIK", "DUELLO", "HUD_YAS",
+            "RIMSHOT", "MEHMET", "GECE", "KIRMIZI", "KART", "TOPLAM"):
+    globals()[_ad] = _kay(globals()[_ad])
 
 
 @functools.lru_cache(None)
@@ -367,9 +379,74 @@ def sars(c, t, t0, d, guc):
 
 
 def st(ifade, t, k=None, ad="", **kw):
-    d = dict(ifade=ifade, agiz=agiz(t, k) if k else 0.0, kirp=kirp(t, hash(ad) % 7 * 0.37), bob=3 * math.sin(t * 2.2))
+    d = dict(ifade=ifade, agiz=agiz(t, k) if k else 0.0, kirp=kirp(t, len(ad) * 0.37), bob=3 * math.sin(t * 2.2 + len(ad)),
+             _k=k, _ad=ad)
     d.update(kw)
     return d
+
+
+@functools.lru_cache(None)
+def _enerji_dizi(k):
+    z = zarf(k)
+    n = 7
+    return np.convolve(z, np.ones(n) / n, "same")
+
+
+def enerji(t, k):
+    if not k or not (BASLA[k] <= t < BASLA[k] + sure(k)):
+        return 0.0
+    z = _enerji_dizi(k)
+    return float(z[min(int((t - BASLA[k]) * FPS), len(z) - 1)])
+
+
+# tepki anlarında esneyip zıplama (squash & stretch) — karakter -> zamanlar
+POP = {}
+
+
+def _pop_olcek(ad, t):
+    sx = sy = 1.0
+    for t0 in POP.get(ad, ()):
+        ph = t - t0
+        if 0 <= ph < 0.6:
+            d = math.exp(-ph / 0.11) * math.cos(ph * 26)
+            sx *= 1 - 0.07 * d; sy *= 1 + 0.10 * d
+    return sx, sy
+
+
+def kisi(c, x, y, s, ad, stt, t):
+    """motor.kisi + canlılık: konuşurken el/baş hareketi, robotik kafa, tepki zıplaması."""
+    k = stt.pop("_k", None); kim = stt.pop("_ad", ad)
+    e = enerji(t, k)
+    faz = len(kim) * 1.7
+    robot = ad.startswith("lina")
+    if robot:
+        adim = round(math.sin(t * 1.1 + faz) * 1.6) * 3.5          # servo: kademeli kafa açısı
+        stt["bas_aci"] = stt.get("bas_aci", 0) + adim + 5 * e * (1 if int(t * 3) % 2 else -1) * 0.4
+    else:
+        stt["bas_aci"] = stt.get("bas_aci", 0) + 1.6 * math.sin(t * 0.9 + faz) + 4.0 * e * math.sin(t * 6.5 + faz)
+        stt["bas_dy"] = stt.get("bas_dy", 0) - 6 * e * max(0, math.sin(t * 9 + faz))
+    if "eller" not in stt and e > 0.05:                               # konuşma jestleri
+        if robot:
+            kalk = round(e * 3) / 3
+            stt["eller"] = {"sol": (-128, 380), "sag": (150 + 40 * kalk, 360 - 240 * kalk)}
+            stt["el_sag"] = "acik"
+        else:
+            a1, a2 = math.sin(t * 5.3 + faz), math.sin(t * 4.1 + faz + 1.3)
+            stt["eller"] = {"sol": (-160 - 40 * e * a1, 330 - 200 * e - 50 * e * a2),
+                            "sag": (160 + 40 * e * a2, 330 - 170 * e - 50 * e * a1)}
+            stt["el_sol"] = stt["el_sag"] = "acik"
+    sx, sy = _pop_olcek(ad if not ad.startswith("lina") else "lina", t)
+    c.save()
+    ay = y + 520 * s
+    c.translate(x, ay); c.scale(sx, sy); c.translate(-x, -ay)
+    M.kisi(c, x, y, s, ad, stt, t)
+    c.restore()
+
+
+POP.update(nazife=(0.55, BASLA["N01"], YAN_BAKIS, SPREY + 0.05, CIGLIK, DUELLO + 0.35),
+           mehmet=(SALON_KUTU, KUTU_AC + 0.1, MEHMET),
+           lina=(KUTU_AC + 0.9, DUELLO + 0.4, KIRMIZI),
+           kargocu=(KAPI + 0.05,))
 
 
 # ---------------------------------------------------------------- çekimler
@@ -423,7 +500,7 @@ def c_nazife_sok(c, t):
     salon(c, 300, True)
     yakinlas(c, t, BASLA["N01"] - 0.04, 1.45, 540, 780)
     sars(c, t, BASLA["N01"], 0.35, 18)
-    kisi(c, 540, 1080, 1.35, "nazife", st("panik", t, "N01", "n", oval=True, eller={"sol": (-60, -40), "sag": (60, -40)}), t)
+    kisi(c, 540, 1080, 1.35, "nazife", st("panik", t, "N01", "n", oval=True, eller={"sol": (-62 + 8 * math.sin(t * 31), -40), "sag": (62 - 8 * math.sin(t * 29), -40)}), t)
 
 
 def c_donma(c, t):
@@ -454,7 +531,7 @@ def kapi_sahnesi(c, t):
     kutu(c, kx + 40, 1640, 0.95)
     if t >= 6.85:                                # Mehmet koşarak kadraja dalar
         mx = 1300 - 560 * ease(ramp(t, 6.85, 7.15))
-        kisi(c, mx, 980, 1.15, "mehmet", st("gulumse", t, "M01", "m", eller={"sol": (-200, -150), "sag": (200, -150)}), t)
+        kisi(c, mx, 980, 1.15, "mehmet", st("gulumse", t, "M01", "m", eller={"sol": (-200, -150 + 50 * math.sin(t * 16)), "sag": (200, -150 - 50 * math.sin(t * 16))}, bob=14 * abs(math.sin(t * 16))), t)
 
 
 @functools.lru_cache(None)
@@ -518,13 +595,21 @@ def c_salon_kutu(c, t):
             M.parilti(c, 540 + sx * 48, lina_y - 1.15 * 165, 2.6 * p, p)
 
 
+def lina_el(t):
+    """L02: 'Merhaba' derken robotik el sallama (kademeli), sonra eller önde birleşik."""
+    p = t - BASLA["L02"]
+    if 0 <= p < 1.6:
+        return dict(eller={"sol": (-60, 320), "sag": (190 + 22 * (1 if int(p * 8) % 2 else -1), -150)}, el_sag="acik")
+    return dict(eller={"sol": (-60, 320), "sag": (60, 320)})
+
+
 def c_lina_tanisma(c, t):
     salon(c, 260, True)
     yakinlas(c, t, BASLA["L02"] - 0.1, 1.12, 540, 800, 3.5)
     kisi(c, 300, 1220, 1.15, "mehmet", st("gulumse", t, None, "m", bak=(0.7, -0.2)), t)
     for k in range(2):
         M.kalp(c, 230 + k * 120, 740 - ((t * 140 + k * 70) % 160), 1.2, 0.8)
-    kisi(c, 680, 1080, 1.35, "lina", st("gulumse", t, "L02", "lina", bak=(-0.5, 0), eller={"sol": (-60, 320), "sag": (60, 320)}), t)
+    kisi(c, 680, 1080, 1.35, "lina", st("gulumse", t, "L02", "lina", bak=(-0.5, 0), **lina_el(t)), t)
 
 
 def c_yan_bakis(c, t):
@@ -579,7 +664,7 @@ def c_ciglik(c, t):
     yakinlas(c, t, CIGLIK, 1.3, 540, 760, 0.1)
     sars(c, t, CIGLIK, 1.4, 22)
     kisi(c, 540, 1100, 1.35, "nazife", st("panik", t, "N03", "n", oval=True, kirp=False,
-                                          eller={"sol": (-40, -150), "sag": (40, -150)}), t)
+                                          eller={"sol": (-40 + 14 * math.sin(t * 22), -150), "sag": (40 - 14 * math.sin(t * 20), -150)}), t)
     sis(c, 540, 820, 300, 0.7 * (1 - ramp(t, CIGLIK + 0.5, CIGLIK + 2.0)))
     for k in range(9):                           # tespih taneleri saçılır
         p = ramp(t, CIGLIK + 0.3, CIGLIK + 1.6)
@@ -607,7 +692,10 @@ def c_duello(c, t):
         c.move_to(0 if x0 < 540 else 540 + 80, 0); c.line_to(540 + 80 if x0 < 540 else W, 0)
         c.line_to(540 - 80 if x0 < 540 else W, H); c.line_to(0 if x0 < 540 else 540 - 80, H); c.close_path(); c.clip()
         kirp_ = False if ad == "lina" else kirp(t)
-        kisi(c, x, 1180, 1.7, ad, st(ifade, t, k, ad, bak=bak, kirp=kirp_), t)
+        ek = {}
+        if ad == "nazife" and BASLA["N04"] <= t < BASLA["N04"] + sure("N04") + 0.3:
+            ek = dict(eller={"sol": (-128, 380), "sag": (120 + 26 * math.sin(t * 15), -90)}, el_sag="acik")
+        kisi(c, x, 1180, 1.7, ad, st(ifade, t, k, ad, bak=bak, kirp=kirp_, **ek), t)
         c.restore()
     c.move_to(540 + 80, 0); c.line_to(540 - 80, H); c.set_source_rgb(1, 1, 1); c.set_line_width(14); c.stroke()
     vs = ramp(t, DUELLO + 0.35, DUELLO + 0.5)
@@ -645,7 +733,7 @@ def c_mehmet(c, t):
     bak = -1 if t < BASLA[k] + (sb[0][0] if sb else 0.5) else (1 if t < BASLA[k] + (sb[1][0] if len(sb) > 1 else 2) else 0)
     aci = -10 * bak
     kisi(c, 540, 1060, 1.35, "mehmet", st("panik", t, k, "m", oval=True, bak=(bak, 0), bas_aci=aci,
-                                         eller={"sol": (-170, 60), "sag": (170, 60)}, el_sol="acik", el_sag="acik"), t)
+                                         eller={"sol": (-170, 60 + 40 * math.sin(t * 7)), "sag": (170, 60 + 40 * math.sin(t * 7 + 1.5))}, el_sol="acik", el_sag="acik"), t)
     ter(c, 640, 680, t)
 
 
@@ -719,6 +807,9 @@ def kare(t):
     c = cairo.Context(s)
     ust = None
     c.save()
+    if not (KAPI <= t < SALON_KUTU):              # el kamerası: hafif nefes alan kadraj
+        c.translate(W / 2, H / 2); c.scale(1.025, 1.025)
+        c.translate(-W / 2 + 5 * math.sin(t * 1.13) + 2 * math.sin(t * 3.7), -H / 2 + 4 * math.sin(t * 1.71 + 1))
     if t < BASLA["N01"] - 0.02:
         c_kanca(c, t); ust = ("kanca", None)
     elif t < DONMA:
@@ -766,10 +857,18 @@ def kare(t):
             gece_ust(c, t)
     if t < KART:
         altyazi(c, t)
-    # kesme flaşı
-    for kt in (BASLA["N01"] - 0.02, KAPI, SALON_KUTU, YAN_BAKIS, HUD_EL, CIGLIK, DUELLO, HUD_YAS, MEHMET, GECE, KART):
-        if kt <= t < kt + 0.07:
-            c.rectangle(0, 0, W, H); c.set_source_rgba(1, 1, 1, 0.55 * (1 - (t - kt) / 0.07)); c.fill()
+    # kesmelerde savrulma (whip pan): yatay hareket bulanıklığı + kayma
+    for i, kt in enumerate((BASLA["N01"] - 0.02, KAPI, SALON_KUTU, YAN_BAKIS, HUD_EL, CIGLIK, DUELLO, HUD_YAS, MEHMET,
+                            GECE, KART)):
+        if kt <= t < kt + 0.12:
+            import cv2
+            p = (t - kt) / 0.12
+            a = np.ndarray((H, W, 4), np.uint8, s.get_data(), strides=(s.get_stride(), 4, 1))
+            w_ = int(140 * (1 - p) ** 1.5) * 2 + 1
+            b = cv2.blur(a, (w_, 1))
+            b = np.roll(b, int((1 if i % 2 else -1) * 160 * (1 - p) ** 2), axis=1)
+            a[:] = b; s.mark_dirty()
+            c = cairo.Context(s)
     if KIRMIZI <= t < KIRMIZI + 0.12:
         c.rectangle(0, 0, W, H); c.set_source_rgba(1, 0, 0, 0.35 * (1 - (t - KIRMIZI) / 0.12)); c.fill()
     filigran(c)
@@ -955,77 +1054,99 @@ class Miks2(S.Miks):
         w.writeframes((mix * 32767).astype(np.int16).tobytes()); w.close()
 
 
+SFX = os.path.join(HERE, "..", "sfx")
+
+
+@functools.lru_cache(None)
+def fx(ad, tepe=0.8):
+    """ElevenLabs efekti: tepe değerine normalize."""
+    x = yukle(os.path.join(SFX, ad + ".mp3"))
+    return x * (tepe / max(np.abs(x).max(), 1e-6))
+
+
+def dongu(ad, d, fade=0.4):
+    """Müzik altlığını d saniyeye çapraz geçişle uzat."""
+    x = fx(ad, 0.6); n = _n(d); f = _n(fade)
+    out = np.zeros(n + len(x)); i = 0
+    rampa = np.linspace(0, 1, f)
+    while i < n:
+        y = x.copy(); y[:f] *= rampa; y[-f:] *= rampa[::-1]
+        out[i:i + len(y)] += y; i += len(y) - f
+    out = out[:n]
+    out[-f:] *= rampa[::-1]
+    return out
+
+
 def miks(yol):
     m = Miks2(TOPLAM)
     sfx = lambda x, t0, g=1.0, pan=0.0: m.put(m.sfx, x, t0, g, pan)  # noqa: E731
-    # --- kanca
-    sfx(S.whoosh(0.55)[::-1].copy(), 0.0, 0.55)
-    sfx(bas_vurus(55, 0.6), 0.0, 0.35)
-    for k in range(3):
-        sfx(bip(1800 + 300 * k, 0.06), 0.05 + k * 0.09, 1.0)
-    sfx(sapla(), 0.55, 1.0); sfx(bas_vurus(60, 0.7), 0.55, 0.5)
-    sfx(servo(0.3, 300, 700), 0.6, 0.4)
-    sfx(bip(1200, 0.12), 2.0, 0.3)
+    muz = lambda x, t0, g=1.0: m.put(m.muz, x, t0, g)  # noqa: E731
+    L = lambda k: BASLA[k] + sure(k)  # noqa: E731
+    # --- kanca: ağır çekim terlik, robot eli yakalar
+    sfx(fx("terlik_ucus"), 0.0, 0.7)
+    sfx(fx("hud_tarama"), 0.0, 0.35, 0.3)
+    sfx(fx("terlik_yakala"), 0.5, 0.9); sfx(fx("bas_vurus"), 0.52, 0.45)
+    sfx(fx("robot_servo"), 0.6, 0.4, -0.3)
+    sfx(fx("gulme_kisa"), L("L01") - 0.25, 0.55)
     # --- N01 ani yakınlaşma
-    sfx(S.whoosh(0.18), BASLA["N01"] - 0.1, 0.8); sfx(bas_vurus(48, 1.0), BASLA["N01"] - 0.06, 0.8)
-    # --- donma
-    sfx(S.kayit_cizik(0.5), DONMA, 1.4); sfx(geri_sar(0.8), DONMA + 0.1, 0.9)
-    # --- kapı
-    sfx(ding_dong(), KAPI + 0.02, 1.0)
-    sfx(sapla(0.2), 6.9, 0.6); sfx(S.whoosh(0.3), 6.85, 0.7)
+    sfx(fx("crash_zoom"), BASLA["N01"] - 0.18, 0.7)
+    # --- donma + geri sarma
+    sfx(fx("kayit_cizik"), DONMA, 0.9); sfx(fx("geri_sar"), DONMA + 0.2, 0.6)
+    # --- kapı kamerası
+    sfx(fx("kapi_zili"), KAPI + 0.02, 0.8)
+    sfx(fx("kosu_adim"), 6.75 + (_kay(6.75) - 6.75), 0.6, 0.4)
     # --- salon, kutu
-    sfx(S.boing(0.5, 160, 420), SALON_KUTU + 0.05, 0.7)
-    sfx(bant_yirt(0.4), KUTU_AC - 0.35, 1.0)
-    sfx(S.whoosh(0.4), KUTU_AC, 1.0); sfx(fiss(1.4), KUTU_AC + 0.05, 0.9)
-    sfx(servo(0.8, 160, 480), KUTU_AC + 0.15, 1.0)
-    sfx(S.parilti_ses(0.7), KUTU_AC + 0.75, 1.1)
-    sfx(bip(1500, 0.07), KUTU_AC + 0.95, 0.8); sfx(bip(2200, 0.09), KUTU_AC + 1.05, 0.8)
-    # --- yan bakış: dun dun duuun
-    sfx(S.whoosh(0.16), YAN_BAKIS - 0.08, 0.8)
-    sfx(S.dum_dum(73.4), YAN_BAKIS, 0.9)
-    sfx(S.ding(2400, 0.6), BASLA["N02"] + 1.6, 0.5)            # yüzük parıltısı
-    # --- HUD el
-    sfx(servo(0.25, 400, 900), HUD_EL, 0.7)
-    for k in range(10):
-        sfx(bip(2400, 0.03, 0.2), HUD_EL + 0.25 + k * 0.1, 0.4)
-    sfx(buzzer(), BASLA["L03"] + 1.48, 0.6)
-    sfx(S.whoosh(0.25), SPREY - 0.25, 0.6)
-    sfx(fiss(0.45), SPREY, 0.8); sfx(fiss(0.5), SPREY + 0.45, 0.8)
+    sfx(fx("kalp_cirpinti"), SALON_KUTU + 0.1, 0.5)
+    sfx(fx("bant_yirt"), KUTU_AC - 0.4, 0.7)
+    sfx(fx("kapak_ucus"), KUTU_AC, 0.7); sfx(fx("kutu_ac"), KUTU_AC + 0.02, 0.6)
+    sfx(fx("robot_acilis"), KUTU_AC + 0.15, 0.75)
+    sfx(fx("seyirci_ooo"), KUTU_AC + 0.6, 0.45)
+    # --- yan bakış
+    sfx(fx("crash_zoom"), YAN_BAKIS - 0.15, 0.6)
+    sfx(fx("dun_dun"), YAN_BAKIS + 0.02, 0.5)
+    sfx(fx("yuzuk_parilti"), BASLA["N02"] + 1.6, 0.45)
+    # --- HUD el, red, sprey
+    sfx(fx("robot_servo"), HUD_EL, 0.35)
+    sfx(fx("hud_tarama"), HUD_EL + 0.1, 0.35, 0.3)
+    sfx(fx("bakteri"), HUD_EL + 0.35, 0.3, -0.3)
+    sfx(fx("reddedildi"), BASLA["L03"] + 1.48, 0.45)
+    sfx(fx("sprey"), SPREY - 0.05, 0.75)
+    sfx(fx("seyirci_ooo"), L("L03") + 0.02, 0.6)
     # --- çığlık
-    sfx(S.whoosh(0.15), CIGLIK - 0.08, 0.8); sfx(bas_vurus(52, 0.8), CIGLIK, 0.8)
-    for k in range(9):
-        sfx(S.tik(0.04), CIGLIK + 0.8 + k * 0.09 + rng.random() * 0.04, 1.6, -0.6 + 0.15 * k)
+    sfx(fx("crash_zoom"), CIGLIK - 0.15, 0.6)
+    sfx(fx("tespih"), CIGLIK + 0.75, 0.6, 0.2)
+    sfx(fx("gulme_buyuk"), L("N03") - 0.1, 0.65)
     # --- düello
-    sfx(S.ding(1320, 1.5), DUELLO + 0.35, 0.7)
-    sfx(bas_vurus(45, 0.8), DUELLO + 0.35, 0.7)
-    sfx(islik(), DUELLO + 0.05, 1.0)
-    sfx(ruzgar(HUD_YAS - DUELLO), DUELLO, 0.6)
+    sfx(fx("western"), DUELLO, 0.75)
+    sfx(fx("bas_vurus"), DUELLO + 0.38, 0.4)
     # --- HUD yaş
-    sfx(servo(0.25, 400, 900), HUD_YAS, 0.6)
-    for k in range(8):
-        sfx(bip(2600, 0.03, 0.2), HUD_YAS + 0.2 + k * 0.1, 0.4)
-    sfx(buzzer(0.25), BASLA["L04"] + 2.3, 0.35)
-    sfx(rimshot(), BASLA["L04"] + sure("L04") + 0.03, 1.1)
+    sfx(fx("robot_servo"), HUD_YAS, 0.3)
+    sfx(fx("hud_tarama"), HUD_YAS + 0.1, 0.3, 0.3)
+    sfx(fx("reddedildi"), BASLA["L04"] + 2.3, 0.25)
+    sfx(fx("seyirci_ooo"), L("L04") + 0.0, 0.6)
+    sfx(fx("rimshot"), L("L04") + 0.05, 0.8)
+    sfx(fx("gulme_buyuk"), L("L04") + 0.55, 0.55)
     # --- Mehmet
-    for k, x in enumerate(bosluk()["M02"]):
-        sfx(S.whoosh(0.14), BASLA["M02"] + x[0], 0.5)
-    sfx(cirkin_trombon(), BASLA["M02"] + sure("M02") - 0.05, 0.9)
+    for x in bosluk()["M02"]:
+        sfx(S.whoosh(0.14), BASLA["M02"] + x[0], 0.35)
+    sfx(fx("ter_damla"), MEHMET + 0.4, 0.4)
+    sfx(fx("trombon"), L("M02") - 0.05, 0.6)
+    sfx(fx("seyirci_aww"), L("M02") + 0.4, 0.4)
     # --- gece
-    sfx(S.whoosh(0.4), GECE - 0.1, 0.6)
-    sfx(cirit(KART - GECE), GECE, 1.0, 0.3)
-    sfx(gerilim_pad(KART - GECE), GECE, 1.0)
-    sfx(servo(0.6, 120, 260), BASLA["L05"] - 0.6, 0.4)
-    braam = yukle(os.path.join(HERE, "..", "..", "gecebekcisi", "b12", "sfx", "braam.mp3"))
-    sfx(braam, KIRMIZI, 0.3)
-    sfx(bas_vurus(40, 1.2), KIRMIZI, 0.45)
+    sfx(fx("gece_cirit"), GECE, 0.5); sfx(fx("gece_cirit"), GECE + 5.9, 0.5)
+    sfx(fx("kamera_kayit"), GECE + 0.1, 0.5)
+    sfx(fx("robot_servo"), BASLA["L05"] - 0.6, 0.3)
+    sfx(fx("korku_sting"), KIRMIZI, 0.55)
+    sfx(fx("seyirci_gasp"), KIRMIZI + 0.25, 0.45)
     # --- kart
-    sfx(S.whoosh(0.3), KART - 0.1, 0.7); sfx(bas_vurus(55, 0.7), KART, 0.7)
-    sfx(S.ding(1760, 1.0), KART + 0.35, 0.5)
+    sfx(fx("kart_gecis"), KART - 0.1, 0.6)
+    sfx(fx("seyirci_alkis"), KART + 0.3, 0.45)
     # --- müzik
-    S.komik_muzik(m, KAPI + 0.9, DUELLO - 0.05, bpm=126, g=0.20, kok=174.61)
-    robot_arp(KUTU_AC + 0.8, BASLA["L02"] + sure("L02"), m, 0.05)
-    S.komik_muzik(m, HUD_YAS + 0.1, GECE - 0.05, bpm=126, g=0.17, kok=174.61)
-    S.komik_muzik(m, KART, TOPLAM, bpm=132, g=0.22, kok=174.61)
+    muz(dongu("muzik_sitcom", DUELLO - (KAPI + 0.9)), KAPI + 0.9, 0.55)
+    robot_arp(KUTU_AC + 0.8, L("L02"), m, 0.04)
+    muz(dongu("muzik_sitcom", GECE - (HUD_YAS + 0.1)), HUD_YAS + 0.1, 0.5)
+    muz(dongu("muzik_gerilim", KART - GECE), GECE, 0.5)
+    muz(fx("muzik_final", 0.6), KART, 0.8)
     # --- replikler
     for k, t0 in BASLA.items():
         g = {"N05": 1.15, "L05": 1.2}.get(k, 1.0)
