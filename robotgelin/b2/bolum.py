@@ -1882,9 +1882,10 @@ def miks(yol):
 # ---------------------------------------------------------------- soğuk açılış: kova anı
 SOG_T0 = MEHMET_GEL + 0.12               # açılış: bornozlu, kabarık saçlı, sırılsıklam kaynana
 GUM_Y = 470
-GUM_KEL = [("KAYNANA", 0, "#ffffff"), ("SUYLA", 1, "#6fe0ff"), ("DENİYOR!", 1, "#ff3b3b")]
+GUM_KEL = [("KAYNANA", 0, "#ffffff"), ("ROBOTU", 0, "#ffffff"), ("SUYLA", 1, "#6fe0ff"), ("BOZMAYA", 1, "#ffe14a"),
+           ("ÇALIŞTI!", 1, "#ff3b3b")]
 GUM_T = [0.04 + 0.2 * i for i in range(len(GUM_KEL))]
-PRE = 0.85                               # kelimeler konuşmadan önce, kendi başına çakılsın
+PRE = 1.05                               # kelimeler konuşmadan önce, kendi başına çakılsın
 SOGUK = PRE + (BASLA["L11"] - 0.03) - SOG_T0      # "Sorma oğlum. Sorma." bitene kadar
 IP_T0 = BASLA["L08"] - 0.1                               # ters çekim: "Su direnci: IP68."
 IP_SON = BASLA["L08"] + bosluk()["L08"][1][0] + 0.05
