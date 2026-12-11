@@ -65,7 +65,7 @@ def _plan():
     E["MEHMET_GIR"] = B["M01"] + 0.15
     E["SALON_KUTU"] = B["M01"] + sum(_bos0("M01")[0]) / 2
     E["KUTU_AC"] = t + 0.02
-    B["L02"] = E["KUTU_AC"] + 0.85; t = B["L02"] + _sure0("L02")
+    B["L02"] = E["KUTU_AC"] + 0.5; t = B["L02"] + _sure0("L02")
     E["YAN_BAKIS"] = t + 0.08; B["N02"] = E["YAN_BAKIS"] + 0.15; t = B["N02"] + _sure0("N02")
     E["TARAMA"] = t + 0.05; B["L03"] = E["TARAMA"] + 0.1; t = B["L03"] + _sure0("L03")
     E["RED"] = B["L03"] + _bos0("L03")[0][1]
@@ -779,13 +779,12 @@ def balikgozu():
 def kapi_post(s, t):
     mx, my, cv2 = balikgozu()
     a = np.ndarray((H, W, 4), np.uint8, s.get_data(), strides=(s.get_stride(), 4, 1))
-    g = (0.11 * a[..., 0] + 0.59 * a[..., 1] + 0.3 * a[..., 2]).astype(np.float32)
-    g = cv2.remap(g, mx, my, cv2.INTER_LINEAR)
     yy, xx = np.indices((H, W), np.float32)
-    vin = 1 - 0.55 * (((xx - W / 2) / (W / 2)) ** 2 + ((yy - H / 2) / (H / 2)) ** 2)
-    g = np.clip(g * vin * 1.05 + rng.normal(0, 7, g.shape), 0, 255).astype(np.uint8)
+    vin = 1 - 0.5 * (((xx - W / 2) / (W / 2)) ** 2 + ((yy - H / 2) / (H / 2)) ** 2)
+    gurultu = rng.normal(0, 6, (H, W)).astype(np.float32)
     for ch in range(3):
-        a[..., ch] = g
+        g = cv2.remap(a[..., ch].astype(np.float32), mx, my, cv2.INTER_LINEAR)
+        a[..., ch] = np.clip(g * vin * 1.08 + gurultu, 0, 255).astype(np.uint8)
     s.mark_dirty()
     c = cairo.Context(s)
     yazi(c, "KAPI KAMERASI · 1", 80, 420, 34, "#ffffff", 5, 0.9, font="DejaVu Sans Mono", hiza=0)
@@ -1471,12 +1470,17 @@ def miks(yol):
 
 # ---------------------------------------------------------------- soğuk açılış: çığlık + kelime kelime GÜM
 SOGUK = 3.55                     # çığlık sahnesi
-SARMA = 0.55                     # "◄◄ 1 SAAT ÖNCE"
+LINA_EK = 1.15                   # ters çekim: Lina sakin "Dezenfekte ediliyor."
+SARMA = 0.42                     # "◄◄ 1 SAAT ÖNCE"
 SOG_T0 = BASLA["N03"] - 0.02     # çığlık sahnesinin bölümdeki yeri
 GUM_KEL = [("OĞLUM", 0, "#ffffff"), ("ÇİN'DEN", 0, "#ffffff"), ("ROBOT", 1, "#ffe14a"), ("GELİN", 1, "#ffe14a"),
            ("ALDI!", 1, "#ff3b3b")]
 GUM_T = [0.66 + 0.36 * i for i in range(len(GUM_KEL))]     # "Aaaa!" bittikten sonra
-TOPLAM2 = SOGUK + SARMA + (TOPLAM - KAPI)
+TOPLAM2 = SOGUK + LINA_EK + SARMA + (TOPLAM - KAPI)
+
+
+def l03_son():
+    return BASLA["L03"] + bosluk()["L03"][1][1] - 0.04      # "Dezenfekte ediliyor." başı
 
 
 @functools.lru_cache(None)
@@ -1540,42 +1544,63 @@ def kare_final(t):
             c = cairo.Context(s)
         kelime_gum(c, t)
         return s
-    if t < SOGUK + SARMA:                        # hızlı geri sarma, siyah-beyaz
-        p = (t - SOGUK) / SARMA
+    if t < SOGUK + LINA_EK:                      # ters çekim: Lina'ya yakın, ifadesiz
+        T = l03_son() + (t - SOGUK)
+        s = M.yuzey(); c = cairo.Context(s)
+        c.save()
+        z = 1.75 + 0.06 * (t - SOGUK)
+        c.translate(540, 980); c.scale(z, z); c.translate(-TAR_L[0], -(TAR_L[1] - TAR_L[2] * 150))
+        c_tarama(c, T)
+        c.restore()
+        if t < SOGUK + 0.1:
+            import cv2
+            a = np.ndarray((H, W, 4), np.uint8, s.get_data(), strides=(s.get_stride(), 4, 1))
+            p = (t - SOGUK) / 0.1
+            a[:] = np.roll(cv2.blur(a, (int(120 * (1 - p)) * 2 + 1, 1)), int(150 * (1 - p) ** 2), axis=1); s.mark_dirty()
+            c = cairo.Context(s)
+        altyazi(c, T); filigran(c)
+        kelime_gum(c, t)
+        return s
+    t0 = SOGUK + LINA_EK
+    if t < t0 + SARMA:                           # hızlı geri sarma (renkli, VHS çizgili)
+        p = (t - t0) / SARMA
         s = kare(SOG_T0 + SOGUK * (1 - p), skorsuz=True)
         a = np.ndarray((H, W, 4), np.uint8, s.get_data(), strides=(s.get_stride(), 4, 1))
-        g = (0.11 * a[..., 0] + 0.59 * a[..., 1] + 0.3 * a[..., 2]).astype(np.uint8)
-        for ch in range(3):
-            a[..., ch] = g
         for y in range(int(p * 900) % 240, H, 240):
             a[y:y + 14] = 255 - a[y:y + 14]
+        a[..., :3] = np.clip(a[..., :3].astype(np.int16) * 0.75, 0, 255).astype(np.uint8)
         s.mark_dirty()
         c = cairo.Context(s)
         yazi(c, "◄◄", 540, 760, 110, "#ffffff", 12, 0.9)
-        yazi(c, "1 SAAT ÖNCE", 540, 930, 110, "#ffffff", 16)
+        yazi(c, "1 SAAT ÖNCE", 540, 930, 110, "#ffe14a", 16)
         return s
-    return kare(KAPI + (t - SOGUK - SARMA))
+    return kare(KAPI + (t - t0 - SARMA))
 
 
 def miks_final(yol, tam_wav):
     """Soğuk açılış sesi + geri sarma + bölüm sesinin kapı zilinden sonrası."""
     import wave
-    m = Miks2(SOGUK + SARMA)
+    m = Miks2(SOGUK + LINA_EK + SARMA)
     m.ses(vox("N03"), BASLA["N03"] - SOG_T0, 1.0)
+    i0 = int((l03_son() - BASLA["L03"]) * S.SR)
+    m.ses(vox("L03")[max(0, i0):], SOGUK + 0.0 + max(0, -i0) / S.SR, 1.0)
     # açılış efektleri konuşma kısmasına takılmasın: doğrudan ön kanala
     on = lambda x, t0, g: m.put(m.vox, x, t0, g)  # noqa: E731
     on(fx("sprey"), 0.0, 0.35)
     on(fx("tespih"), 0.35, 0.3)
     for g in GUM_T:                              # GÜM: kalın darbe + kısa çarpma
         on(gum_ses(), g - 0.005, 0.8)
-    on(fx("gulme_buyuk"), SOGUK - 0.4, 0.45)
-    on(fx("kayit_cizik"), SOGUK - 0.02, 0.45); on(fx("geri_sar"), SOGUK, 0.55)
+    on(S.whoosh(0.14), SOGUK - 0.04, 0.35)
+    on(fx("sprey"), SOGUK + 0.1, 0.25)
+    on(fx("gulme_buyuk"), SOGUK + LINA_EK - 0.25, 0.5)
+    tg = SOGUK + LINA_EK
+    on(fx("kayit_cizik"), tg - 0.02, 0.45); on(fx("geri_sar"), tg, 0.55)
     tmp = yol + ".bas.wav"; m.yaz(tmp)
     def oku(p_):
         w = wave.open(p_); x = np.frombuffer(w.readframes(w.getnframes()), np.int16).reshape(-1, 2).astype(np.float32); w.close()
         return x
     a = oku(tmp); b = oku(tam_wav)[int(KAPI * S.SR):]
-    n = int((SOGUK + SARMA) * S.SR)
+    n = int((SOGUK + LINA_EK + SARMA) * S.SR)
     a = a[:n]
     if len(a) < n:
         a = np.vstack([a, np.zeros((n - len(a), 2), np.float32)])

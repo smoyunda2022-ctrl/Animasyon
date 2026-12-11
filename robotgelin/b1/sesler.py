@@ -34,7 +34,7 @@ if __name__ == "__main__":
         x = S.load(src)
         a, b, bos = aralik(x, S.SR)
         a0, b0 = max(0, a - 0.04), b + 0.08
-        tp = TEMPO[k[0]]
+        tp = {"L02": 1.3}.get(k, TEMPO[k[0]])          # tanışma repliği daha sıkı
         af = AF_LINA if k[0] == "L" else AF_INSAN
         subprocess.run(["ffmpeg", "-v", "error", "-y", "-ss", f"{a0:.3f}", "-to", f"{b0:.3f}", "-i", src,
                         "-af", f"atempo={tp},{af}", "-ac", "1", "-ar", str(S.SR), os.path.join(VP, k + ".wav")], check=True)
