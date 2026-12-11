@@ -1,0 +1,23 @@
+GECE BEKÇİSİ - BÖLÜM 11 "BANYO" - SESLENDİRME
+Her repliği ayrı üret. Dosya adını parantezdeki gibi ver (örn. kapidakicemilses1).
+
+=== KAPIDAKİ (Cemil'in sesiyle) ===
+T12 (kapidakicemilses1)
+[softly, sweet, eerie] Anne... aç. Benim.
+
+T13 (kapidakicemilses2)
+[calm, cold, slow] Anne... telefondaki ben değilim.
+
+F09 (kapidakicemilses3)
+[whispering, very close, sweet] Anne... dön de bir bak bana.
+
+=== ANNE ===
+A12 (anneses1)
+[terrified whisper, crying] Cemil... kapıda yine sen varsın...
+
+=== CEMİL ===
+C38 (cemilses1)
+[panting, running, shouting] Anne, ben mezarlıktayım! Sakın açma!
+
+C39 (cemilses2)
+[screaming, desperate] Anne! DÖNME!
