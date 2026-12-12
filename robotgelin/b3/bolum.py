@@ -1475,9 +1475,7 @@ def vt(t):
 def kamera(c, t):
     """Çekim planı: (yakınlık, odak x, odak y); kesmeler ani, bazıları yumuşak itme."""
     L16b = bosluk()["L16"]
-    if _HOOK[0] and t < BASLA["L15"] + 2.3:
-        z = (1.15 + 0.05 * ramp(t, H_T0, BASLA["L15"] + 2.3), 840, 1000)
-    elif t < BASLA["L13"]:
+    if t < BASLA["L13"]:
         z = (1.18, 560, 900)
     elif t < BASLA["N13"]:
         z = (1.0, 540, 960)
@@ -1502,7 +1500,7 @@ def kamera(c, t):
     elif t < BASLA["L16"] + L16b[0][1] - 0.05:
         z = (1.3, 300, 960)
     elif t < BASLA["L16"] + L16b[1][1] - 0.05:
-        z = (1.55 + 0.05 * ramp(t, BASLA["L16"] + 1.0, BASLA["L16"] + 2.6), 400, 1060)
+        z = (1.55 + 0.05 * ramp(t, BASLA["L16"] + 1.0, BASLA["L16"] + 2.6), 165, 1354)
     elif t < BASLA["N17"]:
         z = (1.3, 720, 960)
     elif t < BASLA["M06"]:
@@ -1596,11 +1594,6 @@ def c_mutfak(c, t, bas=False):
     if l_el:
         lst["eller"] = l_el; lst["el_sag"] = "acik"
     kisi(c, *K_L, "lina", lst, t)
-    if l_el:
-        hx_, hy_ = dunya(K_L, *l_el["sag"])
-        corap(c, hx_ - 6, hy_ + 18, 1.1, t, 1.0)
-        if t >= CORAP:
-            altin_dusus(c, hx_ - 30, hy_ + 200, t, CORAP + 0.6)
     # Mehmet
     if t >= MEHMET_GEL:
         p = ease(ramp(t, MEHMET_GEL, MEHMET_GEL + 0.35))
@@ -1687,6 +1680,11 @@ def c_mutfak(c, t, bas=False):
             yildizlar(c, x, y - s * 300, t, min(1, 3 * (CARP - t)))
     if t >= BASLA["N15"] and t < MEHMET_GEL + 0.6:
         gozyasi(c, (x, y, s), t)
+    if l_el:                                         # çorap: herkesin önünde
+        hx_, hy_ = dunya(K_L, *l_el["sag"])
+        corap(c, hx_ - 6, hy_ + 18, 1.2, t, 1.0)
+        if t >= CORAP:
+            altin_dusus(c, hx_ - 30, hy_ + 220, t, CORAP + 0.6)
     if BASLA["N16"] <= t < BASLA["M05"] + 0.2 or t >= BASLA["L16"] + 1.5:
         c.save()                                     # buhar: sinirden
         for sx in (-1, 1):
@@ -1859,11 +1857,13 @@ def miks(yol):
 
 # ---------------------------------------------------------------- soğuk açılış: tek çekim
 GUM_Y = 470
-GUM_KEL = [("KAYNANANIN", 0, "#ffffff"), ("ALTINLARI", 0, "#ffe14a"), ("MIKNATISA", 1, "#ff3b3b"), ("YAPIŞTI!", 1, "#6fe0ff")]
-GUM_T = [0.04 + 0.17 * i for i in range(len(GUM_KEL))]
-PRE = 0.75                                          # kelimeler, Lina konuşmadan önce
-H_T0 = BASLA["L15"] - PRE                           # buzdolabına yapışmış kaynana, çırpınıyor
-SOGUK = PRE + sure("L15") + 0.55                    # Lina'nın tam repliği + "ooo"
+GUM_KEL = [("LİNA", 0, "#6fe0ff"), ("KAYNANANIN", 0, "#ffffff"), ("ALTINLARINI", 1, "#ffe14a"), ("BULDU!", 1, "#ff3b3b")]
+GUM_T = [0.04 + 0.15 * i for i in range(len(GUM_KEL))]
+PRE = 0.65                                          # kelimeler: çorap yakın planı, ses yok
+H_SES = BASLA["L16"] + bosluk()["L16"][1][1] - 0.04   # "Yatağınızın altında, çorabın içinde."
+H_T0 = H_SES - PRE
+H_SON = BASLA["M06"] + sure("M06") + 0.4            # "SUS!" + "Anne?!" + kahkaha
+SOGUK = PRE + (H_SON - H_SES)
 SARMA = 0.42
 GOVDE_T0 = max(0.0, BASLA["N12"] - 0.25)
 TOPLAM2 = SOGUK + SARMA + TOPLAM - GOVDE_T0
@@ -1873,7 +1873,7 @@ def kare_final(t):
     if t < SOGUK:
         T = H_T0 + t
         _HOOK[0] = True
-        s = kare(T, skorsuz=True, altsiz=T < BASLA["L15"])
+        s = kare(T, skorsuz=True, altsiz=T < H_SES)
         _HOOK[0] = False
         c = cairo.Context(s)
         if any(g <= t < g + 0.1 for g in GUM_T):
@@ -1885,7 +1885,7 @@ def kare_final(t):
     t0 = SOGUK
     if t < t0 + SARMA:
         p = (t - t0) / SARMA
-        s = kare(CARP + 0.5 - 2.5 * p, skorsuz=True, altsiz=True)
+        s = kare(H_SON - 7 * p, skorsuz=True, altsiz=True)
         a = np.ndarray((H, W, 4), np.uint8, s.get_data(), strides=(s.get_stride(), 4, 1))
         for y in range(int(p * 900) % 240, H, 240):
             a[y:y + 14] = 255 - a[y:y + 14]
@@ -1908,7 +1908,7 @@ def miks_final(yol, tam_wav):
     sr = S.SR
     f = int(0.03 * sr)
     p1 = np.zeros((int(PRE * sr), 2), np.float32)
-    p2 = tam[int(BASLA["L15"] * sr - f):int((H_T0 + SOGUK) * sr)].copy()
+    p2 = tam[int(H_SES * sr):int(H_SON * sr)].copy()
     p2[:f] *= np.linspace(0, 1, f)[:, None]; p2[-f:] *= np.linspace(1, 0, f)[:, None]
     bas = np.vstack([p1, p2])[:int(SOGUK * sr)]
     bas = np.vstack([bas, np.zeros((int(SOGUK * sr) - len(bas) + int(SARMA * sr), 2), np.float32)])
@@ -1916,8 +1916,7 @@ def miks_final(yol, tam_wav):
     on = lambda x, t0, g: m.put(m.vox, x, t0, g)  # noqa: E731
     for g in GUM_T:
         on(gum_ses(), g - 0.005, 0.8)
-    on(fx("bilezik_sikirti"), 0.0, 0.5)
-    on(kes(fx("miknatis_vin"), PRE), 0.0, 0.2)
+    on(fx("para_sikirti"), 0.0, 0.6)
     on(fx("kayit_cizik"), SOGUK - 0.02, 0.45); on(fx("geri_sar"), SOGUK, 0.55)
     tmp = yol + ".ek.wav"; m.yaz(tmp)
     ek = oku(tmp)[:len(bas)]
