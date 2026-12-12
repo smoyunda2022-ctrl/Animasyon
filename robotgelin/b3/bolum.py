@@ -60,9 +60,11 @@ def _plan():
     B["N12"] = 0.3
     B["L13"] = son("N12") + 0.15; E["TARA"] = B["L13"] - 0.25
     B["N13"] = son("L13") + 0.1
-    E["DUGME"] = son("N13") + 0.55                      # ba-dum-tss + gülme için boşluk
-    E["UCUS"] = E["DUGME"] + 0.18; E["TONK"] = E["DUGME"] + 0.62; E["KAPI"] = E["DUGME"] + 0.3
-    B["L14"] = E["DUGME"] + 1.15
+    E["SARJ"] = son("N13") + 0.5                       # ba-dum-tss + gülme, sonra mıknatıs şarj olur
+    E["DUGME"] = E["SARJ"] + 0.75
+    E["UCUS"] = E["DUGME"] + 0.18; E["TONK"] = E["DUGME"] + 0.85; E["KAPI"] = E["DUGME"] + 0.35
+    E["FRZ"] = 0.55                                   # tencere çarpınca görüntü donar
+    B["L14"] = E["TONK"] + E["FRZ"] + 0.45
     E["YAPIS"] = son("L14") + 0.1; B["N14"] = E["YAPIS"] + 0.05
     E["CEKIL"] = B["N14"] + 0.25; E["CARP"] = B["N14"] + 1.05
     B["L15"] = son("N14") + 0.25; E["TARA2"] = B["L15"] - 0.15
@@ -1434,7 +1436,7 @@ MIK_S = 0.75
 def kaynana_konum(t):
     """(x, y, s, eğim, eller, mıknatıs (x, y, açı))."""
     x, y, s = K_N
-    if t < DUGME:
+    if t < SARJ:
         if t < BASLA["N13"]:
             el = {"sol": (-60, 300), "sag": (200, -70)}
             mx, my, ma = x + s * 230, y - s * 150, 0.0
@@ -1446,6 +1448,8 @@ def kaynana_konum(t):
     if t < CEKIL:                                    # nişan aldı: iki elle Lina'ya
         el = {"sol": (-250, 120), "sag": (-130, 150)}
         geri = 1 if t < UCUS else max(0, 1 - (t - UCUS) / 0.3)
+        if t < DUGME:
+            el = {"sol": (-250 + 90 * (1 - ease(ramp(t, SARJ, SARJ + 0.2))), 120), "sag": (-130, 150)}
         mx, my = x + s * (-300 - 20 * (1 - geri)), y + s * 120
         return x, y, s, 0, el, (mx, my, math.pi / 2)
     if t < CARP:                                     # sağa, buzdolabına çekiliyor
@@ -1456,8 +1460,88 @@ def kaynana_konum(t):
         mx = xx + s * (-300 + 620 * dir_); my = y + s * (120 - 40 * dir_)
         return xx, y, s, 12 * dir_ + 6 * math.sin(t * 30) * (1 - p), el, (mx, my, math.pi / 2 - math.pi * dir_)
     xf, yf, sf = K_F                                 # yapıştı: kollar yukarıda, ayaklar yerden kesik
-    el = {"sol": (-175, -250), "sag": (180, -262)}
-    return xf, yf - 40, sf, 4 * math.sin(t * 1.3), el, (xf + sf * 5, yf - 40 - sf * 440, 0.0)
+    el = {"sol": (-152, -255), "sag": (150, -266)}
+    return xf, yf - 85, sf, 4 * math.sin(t * 1.3), el, (xf + sf * 5, yf - 85 - sf * 440, 0.0)
+
+
+_HOOK = [False]
+
+
+def vt(t):
+    """Görsel zaman: tencere çarpınca FRZ kadar donar."""
+    return t if t < TONK else (TONK if t < TONK + FRZ else t - FRZ)
+
+
+def kamera(c, t):
+    """Çekim planı: (yakınlık, odak x, odak y); kesmeler ani, bazıları yumuşak itme."""
+    L16b = bosluk()["L16"]
+    if _HOOK[0] and t < BASLA["L15"] + 2.3:
+        z = (1.15 + 0.05 * ramp(t, H_T0, BASLA["L15"] + 2.3), 840, 1000)
+    elif t < BASLA["L13"]:
+        z = (1.18, 560, 900)
+    elif t < BASLA["N13"]:
+        z = (1.0, 540, 960)
+    elif t < SARJ:
+        z = (1 + 0.12 * ease(ramp(t, BASLA["N13"], BASLA["N13"] + 0.18)), 520, 950)
+    elif t < DUGME:
+        z = (1 + 0.22 * ease(ramp(t, SARJ, DUGME)), 430, 1020)
+    elif t < TONK:
+        z = (1.0, 540, 960)
+    elif t < TONK + FRZ:
+        z = (1.5 + 0.08 * ramp(t, TONK, TONK + FRZ), 560, 860)
+    elif t < BASLA["L15"] + 2.3:
+        z = (1.0, 540, 960)
+    elif t < BASLA["N15"]:
+        z = (1.35, 860, 950)
+    elif t < MEHMET_GEL:
+        z = (1.55 + 0.06 * ramp(t, BASLA["N15"], MEHMET_GEL), 870, 850)
+    elif t < BASLA["M05"]:
+        z = (1.0, 540, 960)
+    elif t < BASLA["L16"]:
+        z = (1.5, 555, 930)
+    elif t < BASLA["L16"] + L16b[0][1] - 0.05:
+        z = (1.3, 300, 960)
+    elif t < BASLA["L16"] + L16b[1][1] - 0.05:
+        z = (1.55 + 0.05 * ramp(t, BASLA["L16"] + 1.0, BASLA["L16"] + 2.6), 400, 1060)
+    elif t < BASLA["N17"]:
+        z = (1.3, 720, 960)
+    elif t < BASLA["M06"]:
+        z = (1.6, 880, 800)
+    elif t < SKOR1 + 0.3:
+        z = (1.32, 720, 950)
+    else:
+        z = (1.0, 540, 960)
+    zz, fx_, fy_ = z
+    c.translate(fx_, fy_); c.scale(zz, zz); c.translate(-fx_, -fy_)
+    sars(c, t, DUGME, 0.4, 14); sars(c, t, TONK, 0.25, 30); sars(c, t, TONK + FRZ, 0.4, 16)
+    sars(c, t, CARP, 0.45, 34); sars(c, t, BASLA["N17"], 0.35, 30)
+
+
+def ayaklar(c, x, y, s, t):
+    """Yapışınca: çıplak ayaklar çırpınır, terlikler yere düşer."""
+    K = M.KARAKTER["nazife"]
+    for i, sx in enumerate((-1, 1)):
+        tek = 22 * math.sin(t * 11 + i * 2.1)
+        ax = x + sx * 48 * s
+        c.move_to(ax, y + 500 * s); c.line_to(ax + tek * s, y + 590 * s)
+        c.set_source_rgb(0.1, 0.07, 0.1); c.set_line_width(30 * s); c.set_line_cap(1); c.stroke()
+        c.move_to(ax, y + 500 * s); c.line_to(ax + tek * s, y + 590 * s)
+        c.set_source_rgba(*hx(K["ten"])); c.set_line_width(22 * s); c.stroke()
+        elips(c, ax + tek * s + sx * 14 * s, y + 600 * s, 26 * s, 14 * s); dol(c, K["ten"], 3)
+        # terlik: düşer, sıçrar
+        f = t - CARP - i * 0.06
+        yer = 1780 + i * 14
+        y0 = y + 610 * s
+        if f < 0.35:
+            ty = y0 + (yer - y0) * (f / 0.35) ** 2
+        else:
+            ty = yer - 50 * max(0, math.sin((f - 0.35) * 14)) * math.exp(-(f - 0.35) * 6)
+        tx = ax + sx * (30 + 90 * min(1, f / 0.5))
+        c.save(); c.translate(tx, ty); c.rotate(sx * 0.4 * min(1, f / 0.4))
+        elips(c, 0, 0, 42, 15); dol(c, "#8a2a3a", 3)
+        c.move_to(-14, -10); c.curve_to(-6, -26, 10, -26, 18, -10)
+        c.set_source_rgba(*hx("#d84a5a")); c.set_line_width(10); c.stroke()
+        c.restore()
 
 
 def ucan_esyalar(t, mx, my):
@@ -1468,8 +1552,8 @@ def ucan_esyalar(t, mx, my):
     for i, f in enumerate(turler):
         sx = r.uniform(620, 1060) if i % 3 else r.uniform(-40, 140)
         sy = r.uniform(950, 1150)
-        t0 = UCUS + i * 0.035
-        p = ease(ramp(t, t0, t0 + 0.32))
+        t0 = UCUS + i * 0.05
+        p = ease(ramp(t, t0, t0 + 0.6))
         ox = math.cos(i * 2.4) * (55 + 12 * (i % 3)); oy = math.sin(i * 2.4) * (50 + 10 * (i % 2))
         ex, ey = mx + ox, my + oy
         x = sx + (ex - sx) * p; y = sy + (ey - sy) * p - 160 * math.sin(p * math.pi)
@@ -1482,7 +1566,7 @@ def tencere_yol(t, k_, mx, my):
     x, y, s = k_
     bx, by = x, y - s * 300                          # kafanın üstü
     if t < TONK:
-        p = ramp(t, TONK - 0.32, TONK)
+        p = ramp(t, TONK - 0.5, TONK)
         return 1000 + (bx - 1000) * p, 1080 + (by - 1080) * p - 120 * math.sin(p * math.pi), p * 8
     p = ease(ramp(t, TONK + 0.05, TONK + 0.3))
     return bx + (mx - 70 - bx) * p, by - 60 * math.sin(p * math.pi) + (my - 40 - by) * p, 8 + p * 4
@@ -1490,31 +1574,14 @@ def tencere_yol(t, k_, mx, my):
 
 def c_mutfak(c, t, bas=False):
     mekan(c, "mutfak", 480)
-    if t < BASLA["L13"]:
-        yakinlas(c, t, -1, 1.18, 560, 900, 0.01)
-    elif t < BASLA["N13"]:
-        pass
-    elif t < DUGME:
-        yakinlas(c, t, BASLA["N13"], 1.12, 520, 950, 0.18)
-    elif t < YAPIS:
-        sars(c, t, UCUS, 0.6, 18); sars(c, t, TONK, 0.3, 26)
-    elif t < BASLA["L15"]:
-        sars(c, t, CARP, 0.45, 34)
-    elif t < BASLA["N15"]:
-        pass
-    elif t < MEHMET_GEL:
-        yakinlas(c, t, BASLA["N15"], 1.25, 860, 900, 0.15)
-    elif BASLA["N17"] <= t < BASLA["M06"]:
-        yakinlas(c, t, BASLA["N17"] - 0.05, 1.6, 880, 840, 0.1); sars(c, t, BASLA["N17"], 0.35, 30)
-    elif BASLA["M06"] <= t < SKOR1 + 0.25:
-        yakinlas(c, t, BASLA["M06"] - 0.05, 1.5, K_M[0], 920, 0.1)
+    kamera(c, t)
     # buzdolabı kapısı
     ac = 0.0
     if KAPI <= t < CARP:
         ac = ease(ramp(t, KAPI, KAPI + 0.2)) * (1 - ease(ramp(t, CARP - 0.1, CARP)))
     buzdolabi_ic(c, ac)
     x, y, s, egim, el, (mx, my, ma) = kaynana_konum(t)
-    guc = 1.0 if UCUS - 0.1 <= t < YAPIS + 99 else 0.0
+    guc = 1.0 if UCUS - 0.1 <= t else (0.65 * ramp(t, SARJ, DUGME) if t >= SARJ else 0.0)
     if t < DUGME:
         kargo_kutu(c, 720, 1640, 0.9, 1.0)
     # Lina
@@ -1593,30 +1660,30 @@ def c_mutfak(c, t, bas=False):
         n_bak = (-0.9, 0)
     nst = st(n_if, t, nk, "n", bak=n_bak, eller=el, el_sol="acik", el_sag="acik", bas_aci=egim,
              oval=n_if in ("panik", "saskin"))
+    if t >= CARP:
+        ayaklar(c, x, y, s, t)
     c.save()
     c.translate(x, y + 520 * s); c.rotate(math.radians(egim)); c.translate(-x, -(y + 520 * s))
     kisi(c, x, y, s, "nazife", nst, t)
     bilezikler(c, (x, y, s), el["sol"], t, sahte=1.0 if t >= BASLA["L15"] + 2.3 else 0.0)
     bilezikler(c, (x, y, s), el["sag"], t, sahte=1.0 if t >= BASLA["L15"] + 2.3 else 0.0)
     c.restore()
-    if t >= CARP:                                    # yapıştı: ayaklar sallanıyor
-        for sx in (-1, 1):
-            fx_ = x + sx * 60 * s + 10 * math.sin(t * 9 + sx)
-            elips(c, fx_, y + 540 * s, 40 * s, 18 * s); dol(c, "#5a3a5e", 3)
     # mıknatıs + uçan eşyalar
     if t >= DUGME - 99:
         if guc > 0 and t >= UCUS:
-            for f, ex, ey, aci, yap in ucan_esyalar(t, mx, my) if t < CARP else ucan_esyalar(UCUS + 2, mx, my):
+            for f, ex, ey, aci, yap in ucan_esyalar(vt(t), mx, my) if t < CARP else ucan_esyalar(UCUS + 2, mx, my):
                 f(c, ex, ey, 0.9, aci)
         miknatis(c, mx, my, MIK_S, ma)
         if guc > 0:
             miknatis_parla(c, mx, my, MIK_S, ma, 0.6 + 0.4 * math.sin(t * 40), t)
-        if t >= TONK - 0.32:
-            tx, ty, ta = tencere_yol(min(t, CARP - 0.3), (x, y, s), mx, my) if t < CARP else (mx - 70, my - 40, 12)
+        if t >= TONK - 0.5:
+            tx, ty, ta = tencere_yol(min(vt(t), CARP - 0.3), (x, y, s), mx, my) if t < CARP else (mx - 70, my - 40, 12)
             tencere(c, tx, ty, 0.85, ta)
-        if TONK <= t < TONK + 0.12:
-            yazi(c, "TONK!", x + 40, y - s * 360, 92, "#ffe14a", 12)
-        if TONK <= t < CARP:
+        if TONK <= t < TONK + FRZ + 0.1:
+            p = ease(ramp(t, TONK, TONK + 0.08))
+            c.save(); c.translate(x + 120, y - s * 400); c.rotate(-0.12); c.scale(0.5 + 0.6 * p, 0.5 + 0.6 * p)
+            yazi(c, "TONK!", 0, 0, 110, "#ffe14a", 14); c.restore()
+        if TONK + FRZ <= t < CARP:
             yildizlar(c, x, y - s * 300, t, min(1, 3 * (CARP - t)))
     if t >= BASLA["N15"] and t < MEHMET_GEL + 0.6:
         gozyasi(c, (x, y, s), t)
@@ -1631,6 +1698,7 @@ def c_mutfak(c, t, bas=False):
 
 def c_mutfak_ust(c, t):
     x, y, s, egim, el, (mx, my, ma) = kaynana_konum(t)
+    c.save(); kamera(c, t)
     if TARA <= t < BASLA["N13"]:
         hedef(c, mx, my + 20, 95, t, "SÜPER MIKNATIS · 900 KG", kilit=ramp(t, TARA, TARA + 0.3))
     if BASLA["L14"] <= t < YAPIS:
@@ -1641,14 +1709,15 @@ def c_mutfak_ust(c, t):
         for e in ("sol", "sag"):
             bx, by = dunya((x, y, s), el[e][0], el[e][1] + 40)
             hedef(c, bx, by, 60, t, "", kilit=k)
-        if k > 0.7:
-            yazi(c, "ALTIN: %0 · DEMİR: %100", 540, 700, 50, "#ff4a4a", 10, ramp(t, TARA2 + 0.3, TARA2 + 0.45), font="DejaVu Sans Mono")
-        if t >= BASLA["L15"] + 2.3:
-            damga(c, "SAHTE", 800, 560, BASLA["L15"] + 2.3, t, "#e8202a", 96, 0.12)
     if BASLA["L16"] + 1.1 <= t < BASLA["N17"]:
         hx_, hy_ = dunya(K_L, 175, -120)
         hedef(c, hx_ - 6, hy_ + 110, 90, t, "23 ÇEYREK ALTIN", renk=(1, 0.75, 0.1),
               kilit=ramp(t, BASLA["L16"] + 1.1, BASLA["L16"] + 1.4))
+    c.restore()
+    if TARA2 + 0.3 <= t < BASLA["N15"]:
+        yazi(c, "ALTIN: %0 · DEMİR: %100", 540, 1480, 50, "#ff4a4a", 10, ramp(t, TARA2 + 0.3, TARA2 + 0.45), font="DejaVu Sans Mono")
+    if BASLA["L15"] + 2.3 <= t < BASLA["N15"]:
+        damga(c, "SAHTE", 540, 1080, BASLA["L15"] + 2.3, t, "#e8202a", 120, -0.1)
 
 
 def c_kart(c, t):
@@ -1689,7 +1758,13 @@ def kare(t, skorsuz=False, bas=False, altsiz=False):
         c_mutfak_ust(c, t)
     if FOTO <= t < FOTO_SON:
         foto85(c, t)
-    if UCUS - 0.05 <= t < UCUS + 0.08 or CARP <= t < CARP + 0.08:
+    if UCUS <= t < TONK:                             # ağır çekim: soğuk ton
+        a = np.ndarray((H, W, 4), np.uint8, s.get_data(), strides=(s.get_stride(), 4, 1))
+        a[..., 0] = np.clip(a[..., 0].astype(np.int16) + 18, 0, 255).astype(np.uint8); s.mark_dirty()
+        c = cairo.Context(s)
+    if TONK <= t < TONK + FRZ:                       # donma: hafif soluk + çerçeve
+        c.rectangle(0, 0, W, H); c.set_source_rgba(1, 0.95, 0.6, 0.10); c.fill()
+    if DUGME - 0.02 <= t < DUGME + 0.08 or TONK <= t < TONK + 0.08 or CARP <= t < CARP + 0.08:
         c.rectangle(0, 0, W, H); c.set_source_rgba(1, 1, 1, 0.35); c.fill()
     if t < KART and not skorsuz:
         skor_tabela(c, t)
@@ -1728,13 +1803,18 @@ def miks(yol):
     sfx(fx("rimshot"), L("N13") + 0.0, 0.6)
     sfx(fx("gulme_kisa"), L("N13") + 0.1, 0.55)
     # düğme
-    sfx(fx("dugme_klik"), DUGME - 0.02, 0.8)
-    sfx(fx("miknatis_vin"), DUGME + 0.02, 0.7)
+    sfx(kes(fx("miknatis_vin"), DUGME - SARJ + 0.05), SARJ, 0.55)
+    sfx(S.whoosh(0.3), SARJ, 0.25)
+    sfx(fx("dugme_klik"), DUGME - 0.02, 0.9)
+    sfx(fx("bas_vurus"), DUGME, 0.4)
+    sfx(fx("agir_cekim"), UCUS - 0.05, 0.7)
     sfx(fx("metal_ucus"), UCUS, 0.85)
     sfx(fx("buzdolabi_kapi"), KAPI, 0.5, 0.5)
     sfx(fx("tencere_tonk"), TONK - 0.01, 1.0)
-    sfx(fx("seyirci_ooo"), TONK + 0.15, 0.35)
-    sfx(kes(dongu("miknatis_vin", CARP - DUGME), CARP - DUGME - 0.5), DUGME + 0.8, 0.25)
+    sfx(fx("crash_zoom"), TONK - 0.05, 0.5)
+    sfx(fx("seyirci_ooo"), TONK + FRZ - 0.1, 0.45)
+    sfx(fx("metal_yapis"), TONK + FRZ + 0.25, 0.5)
+    sfx(kes(dongu("miknatis_vin", CARP - DUGME), CARP - TONK - FRZ), TONK + FRZ, 0.22)
     sfx(fx("robot_servo"), BASLA["L14"] + 0.1, 0.3, -0.3)
     sfx(fx("gulme_kisa"), L("L14") - 0.05, 0.45)
     # yapışma
@@ -1767,7 +1847,7 @@ def miks(yol):
     sfx(fx("kart_gecis"), KART - 0.1, 0.6)
     sfx(fx("seyirci_alkis"), KART + 0.3, 0.45)
     # müzik
-    muz(dongu("sinsi_muzik", DUGME), 0.0, 0.55)
+    muz(dongu("sinsi_muzik", SARJ + 0.3), 0.0, 0.55)
     muz(dongu("muzik_sitcom", MEHMET_GEL - YAPIS), YAPIS, 0.45)
     robot_arp(BASLA["L15"], BASLA["L15"] + 2.0, m, 0.05)
     muz(dongu("muzik_sitcom", KART - MEHMET_GEL), MEHMET_GEL, 0.45)
@@ -1777,65 +1857,30 @@ def miks(yol):
     m.yaz(yol)
 
 
-# ---------------------------------------------------------------- soğuk açılış
+# ---------------------------------------------------------------- soğuk açılış: tek çekim
 GUM_Y = 470
-GUM_KEL = [("KAYNANA", 0, "#ffffff"), ("ROBOTA", 0, "#6fe0ff"), ("MIKNATIS", 1, "#ff3b3b"), ("TUTTU!", 1, "#ffe14a")]
-GUM_T = [0.06 + 0.22 * i for i in range(len(GUM_KEL))]
-H_PARCA = [(DUGME - 0.05, TONK + 0.3), (CARP - 0.32, CARP + 0.55)]           # eylem parçaları (bölüm zamanı)
-H_L15 = (BASLA["L15"] - 0.05, BASLA["L15"] + bosluk()["L15"][0][0] + 0.12)  # "Gerçek altın mıknatısa yapışmaz."
-H_YUZ = 0.55                                                                  # bileziklere dehşetle bakış
-PRE = sum(b - a for a, b in H_PARCA)
-SOGUK = PRE + (H_L15[1] - H_L15[0]) + H_YUZ
-LINA_EK = 0.0
+GUM_KEL = [("KAYNANANIN", 0, "#ffffff"), ("ALTINLARI", 0, "#ffe14a"), ("MIKNATISA", 1, "#ff3b3b"), ("YAPIŞTI!", 1, "#6fe0ff")]
+GUM_T = [0.04 + 0.17 * i for i in range(len(GUM_KEL))]
+PRE = 0.75                                          # kelimeler, Lina konuşmadan önce
+H_T0 = BASLA["L15"] - PRE                           # buzdolabına yapışmış kaynana, çırpınıyor
+SOGUK = PRE + sure("L15") + 0.55                    # Lina'nın tam repliği + "ooo"
 SARMA = 0.42
 GOVDE_T0 = max(0.0, BASLA["N12"] - 0.25)
 TOPLAM2 = SOGUK + SARMA + TOPLAM - GOVDE_T0
 
 
-def _zum(s0, z, fx_, fy_):
-    s = M.yuzey(); c = cairo.Context(s)
-    fx_ = min(max(fx_, 540 / z), W - 540 / z); fy_ = min(max(fy_, 950 / z), H - 970 / z)
-    c.translate(540, 950); c.scale(z, z); c.translate(-fx_, -fy_)
-    c.set_source_surface(s0, 0, 0); c.paint()
-    return s
-
-
 def kare_final(t):
-    if t < PRE:
-        T = t
-        for a, b in H_PARCA:
-            if T < b - a:
-                T = a + T; break
-            T -= b - a
-        s = kare(T, skorsuz=True, altsiz=True)
+    if t < SOGUK:
+        T = H_T0 + t
+        _HOOK[0] = True
+        s = kare(T, skorsuz=True, altsiz=T < BASLA["L15"])
+        _HOOK[0] = False
         c = cairo.Context(s)
         if any(g <= t < g + 0.1 for g in GUM_T):
             g = max(g for g in GUM_T if g <= t)
             a = 1 - (t - g) / 0.1
             c.rectangle(0, 0, W, H); c.set_source_rgba(1, 1, 1, 0.22 * a); c.fill()
         kelime_gum(c, t)
-        return s
-    if t < SOGUK - H_YUZ:                            # Lina yakın plan, ifadesiz
-        T = H_L15[0] + (t - PRE)
-        s = _zum(kare(T, skorsuz=True, altsiz=True), 1.55, K_L[0] + 40, K_L[1] - 140)
-        c = cairo.Context(s)
-        if t < PRE + 0.1:
-            import cv2
-            a = np.ndarray((H, W, 4), np.uint8, s.get_data(), strides=(s.get_stride(), 4, 1))
-            p = (t - PRE) / 0.1
-            a[:] = np.roll(cv2.blur(a, (int(120 * (1 - p)) * 2 + 1, 1)), int(150 * (1 - p) ** 2), axis=1); s.mark_dirty()
-            c = cairo.Context(s)
-        altyazi(c, T)
-        kelime_gum(c, t)
-        filigran(c)
-        return s
-    if t < SOGUK:                                    # kaynananın yüzü: bileziklerine bakıyor
-        T = BASLA["L15"] + 2.0 + (t - (SOGUK - H_YUZ))
-        z = 1.6 + 0.4 * ease((t - (SOGUK - H_YUZ)) / H_YUZ)
-        s = _zum(kare(T, skorsuz=True, altsiz=True), z, K_F[0], K_F[1] - 200)
-        c = cairo.Context(s)
-        kelime_gum(c, t)
-        filigran(c)
         return s
     t0 = SOGUK
     if t < t0 + SARMA:
@@ -1862,21 +1907,17 @@ def miks_final(yol, tam_wav):
     tam = oku(tam_wav)
     sr = S.SR
     f = int(0.03 * sr)
-    parc = []
-    for a, b in list(H_PARCA) + [H_L15]:
-        p = tam[int(a * sr):int(b * sr)].copy()
-        p[:f] *= np.linspace(0, 1, f)[:, None]; p[-f:] *= np.linspace(1, 0, f)[:, None]
-        parc.append(p)
-    parc.append(np.zeros((int(H_YUZ * sr), 2), np.float32))
-    parc.append(np.zeros((int(SARMA * sr), 2), np.float32))
-    bas = np.vstack(parc)
+    p1 = np.zeros((int(PRE * sr), 2), np.float32)
+    p2 = tam[int(BASLA["L15"] * sr - f):int((H_T0 + SOGUK) * sr)].copy()
+    p2[:f] *= np.linspace(0, 1, f)[:, None]; p2[-f:] *= np.linspace(1, 0, f)[:, None]
+    bas = np.vstack([p1, p2])[:int(SOGUK * sr)]
+    bas = np.vstack([bas, np.zeros((int(SOGUK * sr) - len(bas) + int(SARMA * sr), 2), np.float32)])
     m = Miks2(SOGUK + SARMA)
     on = lambda x, t0, g: m.put(m.vox, x, t0, g)  # noqa: E731
     for g in GUM_T:
         on(gum_ses(), g - 0.005, 0.8)
-    on(fx("crash_zoom"), SOGUK - H_YUZ - 0.08, 0.5)
-    on(fx("seyirci_ooo"), SOGUK - H_YUZ, 0.6)
-    on(fx("bilezik_sikirti"), SOGUK - H_YUZ + 0.05, 0.4)
+    on(fx("bilezik_sikirti"), 0.0, 0.5)
+    on(kes(fx("miknatis_vin"), PRE), 0.0, 0.2)
     on(fx("kayit_cizik"), SOGUK - 0.02, 0.45); on(fx("geri_sar"), SOGUK, 0.55)
     tmp = yol + ".ek.wav"; m.yaz(tmp)
     ek = oku(tmp)[:len(bas)]
