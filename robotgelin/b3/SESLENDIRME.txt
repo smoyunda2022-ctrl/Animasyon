@@ -1,0 +1,75 @@
+ROBOT GELİN - BÖLÜM 3 "MIKNATIS" - SESLENDİRME
+==============================================
+Her repliği ayrı üret, dosyayı KOD.mp3 olarak adlandır (ör. M04.mp3).
+Hepsini tek zip yap. Toplam 14 replik.
+Karakterler her bölüm aynı duyulsun diye sesleri ve ayarları DEĞİŞTİRME.
+Model: Eleven v4 · Dil: Turkish
+
+
+################################################
+1) MEHMET (3 replik)
+################################################
+Ses       : Arman Yılmazkurt
+Voice ID  : qUGjOGoUuQBTUqwY8n0e
+Stability      : %40
+Similarity     : %75
+Clone strength : %50
+Language       : Turkish
+
+M04 — [running in, panicked] Ne oldu anne?!
+
+M05 — [awkward, slowly, embarrassed] Babam hep "kuyumcu tanıdık" derdi...
+
+M06 — [shocked, high-pitched] Anne?!
+
+
+################################################
+2) NAZİFE - KAYNANA (6 replik)
+################################################
+Ses       : Sermin
+Voice ID  : 9GYMX9eMWSq1yjiwXb7B
+Stability      : %25
+Similarity     : %75
+Clone strength : %50
+Language       : Turkish
+
+N12 — [sinister whisper, sly] Gel bakalım teneke gelin... bu sefer kaçışın yok.
+
+N13 — [fake innocent, too sweet] Yok kızım... masaj aleti.
+
+N14 — [screaming, panicked] Aaa! Bileziklerim! Kolum gidiyor!
+
+N15 — [devastated, wailing] Kırk yıllık düğün bileziklerim! Mehmet!!
+
+N16 — [furious, outraged] Baban bana düğünde çakma bilezik takmış!
+
+N17 — [panicked, sharp, loud] SUS!
+
+
+################################################
+3) LİNA - ROBOT GELİN (4 replik)
+################################################
+Ses       : Eda Atlas
+Voice ID  : mBUB5zYuPwfVE6DTcEjf
+Stability      : %90
+Similarity     : %85
+Clone strength : %60
+Language       : Turkish
+Not: Temiz kaydet, robot efektini ben eklerim.
+
+L13 — [calm, polite, flat] Anneciğim, o elinizdeki mıknatıs mı?
+
+L14 — [flat, matter-of-fact] Gövdem titanyum ve plastik. Manyetik değilim.
+
+L15 — [flat, calm, deadpan] Gerçek altın mıknatısa yapışmaz. Bilezikleriniz sahte.
+
+L16 — [cheerful, helpful, flat] Üzülmeyin anneciğim. Gerçek altınlarınızı buldum. Yatağınızın altında, çorabın içinde.
+
+
+------------------------------------------------
+İPUÇLARI
+- [köşeli parantez] içindekiler duygu etiketi. Sesli okunuyorsa etiketi sil,
+  duyguyu Stability ile ver (düşük = daha duygulu, yüksek = daha düz).
+- L15'te "Gerçek altın mıknatısa yapışmaz." ile "Bilezikleriniz sahte." arasında
+  kısa bir duraklama olsun: ilk cümleyi kancada ayrıca kullanacağım.
+- N17 "SUS!" çok kısa ve sert olsun, tek hece gibi.
