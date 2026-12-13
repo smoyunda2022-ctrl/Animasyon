@@ -1360,15 +1360,19 @@ def lina_st(t, bak=(-0.9, 0)):
 def sevim_st(t):
     if t < BOTOKS + 0.05:
         return st("gulumse", t, None, "sevim", bak=(-0.9, 0))
-    if t < GRIN:                                             # yüz buruşuyor
-        p = ramp(t, BOTOKS + 0.05, BOTOKS + 0.4)
-        d = st("kizgin" if p > 0.3 else "saskin", t, None, "sevim", bak=(-0.9, 0), ofke=p, kizar=p,
-               eller={"sol": (-128, 380), "sag": (120, -40)}, el_sag="acik")
-        d["bas_aci"] = 6 * math.sin(t * 30) * (1 - ramp(t, BOTOKS + 0.4, BOTOKS + 1.2))
+    if t < GRIN:                                             # yüz buruşuyor: kırgın, gücenmiş
+        S0 = _uc("L20")
+        p = ease(ramp(t, S0 + 0.15, S0 + 0.6))
+        el = ease(ramp(t, S0 + 0.35, S0 + 0.75))
+        d = st("kizgin", t, None, "sevim", bak=(-0.9, 0) if p < 0.5 else (0.6, 0.2), burus=p, kizar=0.35 * p,
+               eller={"sol": (-128, 380), "sag": (128 - 100 * el, 380 - 240 * el)}, el_sag="acik")
+        geri = ease(ramp(t, S0 + 0.1, S0 + 0.4))
+        d["bas_dy"] = -12 * geri                              # başı geri çekiliyor
+        d["bas_aci"] = 9 * geri + 3 * math.sin((t - S0) * 9) * ramp(t, S0 + 0.7, S0 + 1.0)   # çenesini kaldırıp başını çeviriyor
         return d
     if t < KACIS - 0.6:
         return st("panik", t, None, "sevim", bak=(-0.9, 0), oval=True)
-    return st("kizgin", t, None, "sevim", bak=(0.9, 0), ofke=1, kizar=0.8)
+    return st("kizgin", t, None, "sevim", bak=(0.9, 0), burus=1.0, kizar=0.4)
 
 
 def nermin_st(t):
@@ -1509,9 +1513,6 @@ def c_sahne(c, t):
         kisi(c, 470, 1130, 1.8, "sevim", sevim_st(t), t)
         if ad == "SEVIM_TEPKI":
             hx_, hy_ = 470, 1130 - 160 * 1.8
-            catlak(c, hx_, hy_ - 10, 1.8, ramp(t, BOTOKS + 0.5, BOTOKS + 0.8))
-            buhar(c, hx_ - 150, hy_ - 220, t, ramp(t, BOTOKS + 0.6, BOTOKS + 0.9))
-            buhar(c, hx_ + 150, hy_ - 220, t + 0.3, ramp(t, BOTOKS + 0.6, BOTOKS + 0.9))
     elif ad == "FISILTI":                            # kaynana Lina'nın kulağına fısıldıyor
         mekan(c, "salon", 100)
         zoom(c, 1.0 + 0.02 * yav)

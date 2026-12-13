@@ -285,6 +285,48 @@ M._govde = _govde3
 _yuz_v3 = M._yuz
 
 
+def _burus(c, K, p):
+    """Yüz buruşturma: kısılan gözler, çatık kaş kırışığı, burun kırışığı, büzülmüş ağız."""
+    ten = hx(K["ten"])[:3]; ey = -165
+    ink = (0.32, 0.18, 0.14)
+    for sx in (-1, 1):                                  # gözler kısılıyor: üst ve alt göz kapağı
+        x = sx * 42
+        c.save(); elips(c, x, ey, 27, 22); c.clip()
+        c.rectangle(x - 30, ey - 26, 60, 26 * 0.95 * p); c.set_source_rgba(*ten); c.fill()
+        c.rectangle(x - 30, ey + 22 - 12 * p, 60, 12 * p + 2); c.set_source_rgba(*ten); c.fill()
+        c.restore()
+        ust = ey - 22 + 22 * 0.9 * p
+        c.move_to(x - 25, ust + 4 * sx * 0 + 3); c.curve_to(x - 8, ust - 5, x + 8, ust - 5, x + 25, ust + 3)
+        c.set_source_rgba(0.12, 0.08, 0.08, p); c.set_line_width(5); c.set_line_cap(1); c.stroke()
+        alt = ey + 20 - 11 * p
+        c.move_to(x - 20, alt); c.curve_to(x - 6, alt - 4 * p, x + 6, alt - 4 * p, x + 20, alt)
+        c.set_source_rgba(*ink, 0.7 * p); c.set_line_width(2.5); c.stroke()
+        # çatık kaş: iç uçlar aşağı ve içe
+        x0, x1 = sx * 16, sx * 68
+        y0, y1 = -205 + 22 * p, -212
+        c.move_to(x0, y0); c.curve_to(x0 + sx * 18, y0 - 12, x1 - sx * 15, y1 - 6, x1, y1)
+        c.set_source_rgba(*koyu(K["sac"], 0.6)[:3], p); c.set_line_width(11); c.set_line_cap(1); c.stroke()
+        # burun kanadından ağız köşesine kırışık
+        c.move_to(sx * 22, -128); c.curve_to(sx * 40, -112, sx * 44, -96, sx * 36, -80)
+        c.set_source_rgba(*ink, 0.55 * p); c.set_line_width(3); c.stroke()
+    for dx in (-7, 7):                                  # kaş arası dikey kırışık
+        c.move_to(dx, -200); c.curve_to(dx * 1.4, -190, dx * 1.4, -182, dx, -174)
+        c.set_source_rgba(*ink, 0.6 * p); c.set_line_width(3); c.stroke()
+    for k in range(2):                                  # burun kökü kırışığı
+        yk = -152 + k * 8
+        c.move_to(-12, yk); c.curve_to(-4, yk - 4, 4, yk - 4, 12, yk)
+        c.set_source_rgba(*ink, 0.5 * p); c.set_line_width(2.5); c.stroke()
+    my = -88                                            # büzülmüş, aşağı kıvrık ağız
+    elips(c, 0, my + 2, 44, 22); c.set_source_rgba(*ten, p); c.fill()
+    c.move_to(-20, my + 6); c.curve_to(-8, my - 6, 8, my - 6, 20, my + 6)
+    c.set_source_rgba(0.12, 0.08, 0.08, p); c.set_line_width(5); c.set_line_cap(1); c.stroke()
+    for dx in (-9, 0, 9):                               # büzük dudak çizgileri
+        c.move_to(dx * 0.8, my - 8); c.line_to(dx, my - 1)
+        c.set_source_rgba(*ink, 0.45 * p); c.set_line_width(2); c.stroke()
+    c.move_to(-14, my + 26); c.curve_to(-5, my + 31, 5, my + 31, 14, my + 26)   # çene kırışığı
+    c.set_source_rgba(*ink, 0.4 * p); c.set_line_width(2.5); c.stroke()
+
+
 def _yuz4(c, K, st, t):
     _yuz_v3(c, K, st, t)
     kz = st.get("kizar", 0.0)
@@ -297,19 +339,15 @@ def _yuz4(c, K, st, t):
                 x0 = sx * 56 - 16 + j * 12
                 c.move_to(x0, -104); c.line_to(x0 + 8, -120)
                 c.set_source_rgba(0.85, 0.2, 0.35, 0.8 * kz); c.set_line_width(3); c.stroke()
+    bp = st.get("burus", 0.0)
+    if bp > 0:
+        _burus(c, K, bp)
     of = st.get("ofke", 0.0)
     if of > 0:                                         # öfke: kırmızı yüz + alında damar + buhar
         for sx in (-1, 1):
             rg = cairo.RadialGradient(sx * 50, -125, 4, sx * 50, -125, 60)
             rg.add_color_stop_rgba(0, 0.95, 0.1, 0.1, 0.55 * of); rg.add_color_stop_rgba(1, 0.95, 0.1, 0.1, 0)
             elips(c, sx * 50, -125, 62, 50); c.set_source(rg); c.fill()
-        if of > 0.4:
-            # şakakta zonklayan tek damar (simge yok)
-            k = 1 + 0.25 * max(0, math.sin(t * 14))
-            c.save(); c.translate(70, -205)
-            c.move_to(0, -26); c.curve_to(10 * k, -12, -10 * k, 4, 4, 24)
-            c.set_source_rgba(0.75, 0.05, 0.12, min(1, of * 1.3)); c.set_line_width(5 * k); c.set_line_cap(1); c.stroke()
-            c.restore()
         if of > 0.7:
             for sx in (-1, 1):
                 p = (t * 1.6 + (0.5 if sx > 0 else 0)) % 1
