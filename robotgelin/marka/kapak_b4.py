@@ -59,6 +59,30 @@ def etiket(c):
     c.restore()
 
 
+def balon(c, x, y, aci, ad, harf, msj, renk="#ff8a1f"):
+    c.save(); c.translate(x, y); c.rotate(aci); c.scale(0.86, 0.86)
+    c.save(); c.translate(6, 10); yuv(c, -250, -62, 500, 124, 30); c.set_source_rgba(0, 0, 0, 0.25); c.fill(); c.restore()
+    yuv(c, -250, -62, 500, 124, 30); B4.dol(c, "#ffffff", 5)
+    elips(c, -190, 0, 40, 40); c.set_source_rgba(*hx(renk)); c.fill()
+    B4.yazi(c, harf, -190, 16, 44, "#ffffff", 0)
+    B4.yazi(c, ad, -135, -18, 26, "#777780", 0, hiza=0)
+    c.save(); c.select_font_face("DejaVu Sans", 0, 1); c.set_font_size(38); e = c.text_extents(msj).x_advance; c.restore()
+    B4.yazi(c, msj, -135, 34, 38 * min(1, 360 / e), "#111118", 0, hiza=0)
+    c.restore()
+
+
+def buhar(c, x, y):
+    for k, (dx, dy, r) in enumerate(((-70, 0, 42), (0, -40, 54), (75, -5, 44), (-30, -95, 38), (45, -110, 34))):
+        elips(c, x + dx, y + dy, r, r); c.set_source_rgba(1, 1, 1, 0.85); c.fill_preserve()
+        c.set_source_rgba(0.5, 0.5, 0.55, 0.6); c.set_line_width(4); c.stroke()
+
+
+def rozet99(c):
+    hx_, hy_ = NX + NS * (NEL["sag"][0] + 10), NY + NS * (NEL["sag"][1] - 20)
+    elips(c, hx_ + 48, hy_ - 92, 46, 46); B4.dol(c, "#e8202a", 5)
+    B4.yazi(c, "99+", hx_ + 48, hy_ - 80, 32, "#ffffff", 0)
+
+
 def yap(yol):
     s = arka_plan(); c = cairo.Context(s)
     kr = karakterler()
@@ -66,6 +90,10 @@ def yap(yol):
     c.set_source_surface(kr, 0, 0); c.paint()
     c.scale(K, K)
     etiket(c)
+    rozet99(c)
+    buhar(c, NX - 175, NY - 380)
+    balon(c, 790, 912, -0.05, "Ahmet B.", "A", "Kaynanasız kaça?")
+    balon(c, 700, 1030, 0.04, "Selim K.", "S", "Kaynanayı alırım. 5 TL", "#2f9ae0")
     KP.parilti(c)
     KP.logo(c); K2.serit(c, "İNTERNETTE SATTI!"); K2.rozet(c, "4")
     c.select_font_face("DejaVu Sans", 0, 1); c.set_font_size(34)
