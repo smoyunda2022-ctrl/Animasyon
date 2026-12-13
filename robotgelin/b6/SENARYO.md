@@ -27,9 +27,9 @@
    Ekranda kaynananın tuzluğu boşalttığı an, kendi sesiyle: "...hepsi!"
 5. **Yakalandı.** Mehmet annesine döner (M09): "Anne?!"
    Kaynana utançtan kıpkırmızı, eller ağzında, sonra kekeleyerek (N31): "Şey... şeker sandım!"
-6. **Ceza.** Lina kaynananın önüne bir tabak haşlanmış kabak koyuyor (L25):
-   "Merak etmeyin anneciğim. Size tuzsuz yemek yaptım. Afiyet olsun."
-   Kaynana kabağa bakıyor, yüzü buruşuyor. Seyirci kahkahası. Skor 1–7.
+6. **Ceza.** Lina tuzlu tencerenin tamamını kaynananın önüne koyuyor (L25):
+   "Merak etmeyin anneciğim. Tuzlu olanı size ayırdım. Afiyet olsun."
+   Kaynana kaşığı ağzına götürüyor, yüzü buruşuyor, sürahiyi kapıp kana kana su içiyor. Seyirci kahkahası. Skor 1–7.
 
 ## Son
 Soru: **"Kaynananız yemeğinize hiç kusur buldu mu?"** + takip düğmesi.

@@ -52,7 +52,7 @@ Not: Temiz kaydet, robot efektini ben eklerim.
 
 L24 — [flat, calm] Mutfak kamerası. Kayıt oynatılıyor.
 
-L25 — [flat, polite, sweet] Merak etmeyin anneciğim. Size tuzsuz yemek yaptım. Afiyet olsun.
+L25 — [flat, polite, sweet] Merak etmeyin anneciğim. Tuzlu olanı size ayırdım. Afiyet olsun.
 
 
 ------------------------------------------------
