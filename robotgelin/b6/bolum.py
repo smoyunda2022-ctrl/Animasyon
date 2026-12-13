@@ -702,9 +702,9 @@ def kelime_gum(c, t):
         y = GUM_Y + sat * 130
         for k, renk, t0, e in kel:
             if t >= t0:
-                p = ease(ramp(t, t0, t0 + 0.07))
-                sc = 2.8 - 1.8 * p
-                c.save(); c.translate(x + e / 2, y - boy * 0.35); c.rotate((-0.05 if sat else 0.03) * (1 - p) * 4)
+                p = ease(ramp(t, t0, t0 + 0.06))
+                sc = 1.35 - 0.35 * p
+                c.save(); c.translate(x + e / 2, y - boy * 0.35)
                 c.scale(sc, sc); c.translate(-e / 2, boy * 0.35)
                 c.move_to(0, 0); c.text_path(k)
                 c.set_source_rgba(0, 0, 0, min(1, p * 2)); c.set_line_width(20); c.set_line_join(1); c.stroke_preserve()
@@ -1460,20 +1460,21 @@ def icme(t, kx, ky, ks):
     u = t - CEZA
     mx, my = kx + 12 * ks, ky - 82 * ks                        # ağız
     masa = (905.0, 1440.0)                                      # masadaki dik bardağın ağız merkezi
-    agiz = (mx + 28, my + 2)
+    kb = ease(ramp(u, 1.1, 1.6))                               # baş geriye yattıkça ağız sola-yukarı kayar
+    agiz = (mx + 4 - 113 * kb, my + 16 - 16 * kb)
     if u < 0.9:
         return masa[0], masa[1], 0.0, 0.85, 0.0, 0.0
     if u < 1.2:                                                 # kavrayıp ağza götürüyor
         q = ease(ramp(u, 0.9, 1.2))
-        return masa[0] + (agiz[0] - masa[0]) * q, masa[1] + (agiz[1] - masa[1]) * q, -0.75 * q, 0.85, 0.0, 0.0
+        return masa[0] + (agiz[0] - masa[0]) * q, masa[1] + (agiz[1] - masa[1]) * q, -0.3 * q, 0.85, 0.0, 0.0
     if u < 2.75:                                                # yudum yudum, giderek dikiyor
         q = ease(ramp(u, 1.2, 2.6))
         yud = max(0.0, math.sin((u - 1.2) * 2 * math.pi / 0.36)) ** 3   # her 0.36 sn bir yudum
-        fi = -0.75 - 1.45 * q - 0.06 * yud
+        fi = -0.3 - 0.95 * q - 0.05 * yud
         dolu = 0.85 * (1 - ease(ramp(u, 1.3, 2.62)))
         return agiz[0] + 6 * yud, agiz[1] - 4 * q + 5 * yud, fi, dolu, yud, (u - 1.2) / 0.36
     q = ease(ramp(u, 2.75, 3.0))                                # boş bardağı masaya çakıyor
-    return agiz[0] + (masa[0] - agiz[0]) * q, agiz[1] + (masa[1] - agiz[1]) * q, -2.2 * (1 - q), 0.0, 0.0, 0.0
+    return agiz[0] + (masa[0] - agiz[0]) * q, agiz[1] + (masa[1] - agiz[1]) * q, -1.25 * (1 - q), 0.0, 0.0, 0.0
 
 
 def sofra(c, y0, t, tencere_var=False, kx=640):
@@ -1577,15 +1578,15 @@ def nazife_st(t):
     gx, gy, fi, dolu, yud, _ = icme(t, kx, ky, ks)
     if u < 2.75:
         rah = ease(ramp(u, 1.3, 2.6))                           # su içtikçe yüzü rahatlıyor
-        tutx, tuty = _dunya([(-30.0, 262.0)], gx, gy, fi)[0]
+        tutx, tuty = _dunya([(-84.0, 128.0)], gx, gy, fi)[0]
         d = st("kizgin" if rah < 0.5 else "bos", t, None, "n", bak=(0, -0.5), burus=0.7 * (1 - rah), kizar=0.9 - 0.4 * rah,
                kirp=u >= 1.15, oval=u >= 1.15, ofke=1 - rah,
                eller={"sol": (-128, 380), "sag": ((tutx - kx) / ks, (tuty - ky) / ks)}, el_sag="yumruk")
-        d["bas_aci"] = -15 * ease(ramp(u, 1.1, 1.5)) - 3 * yud
+        d["bas_aci"] = -20 * ease(ramp(u, 1.1, 1.6)) - 3 * yud
         d["bas_dy"] = 3 * yud
         return kol_onde(d, "nazife")
     q = ease(ramp(u, 2.75, 3.0))                                # "Aaah!": ferahladı
-    tutx, tuty = _dunya([(-30.0, 262.0)], gx, gy, fi)[0]
+    tutx, tuty = _dunya([(-84.0, 128.0)], gx, gy, fi)[0]
     d = st("gulumse", t, None, "n", bak=(0, -0.2), kizar=0.5, kirp=True, oval=True,
            eller={"sol": (-128, 380), "sag": ((tutx - kx) / ks, (tuty - ky) / ks)}, el_sag="yumruk")
     d["bas_aci"] = -15 * (1 - q)
@@ -1865,10 +1866,10 @@ def c_sahne(c, t):
                 ten = hx(M.KARAKTER["nazife"]["ten"])[:3]
                 c.save(); c.translate(gx, gy); c.rotate(fi); c.scale(BS, BS)
                 for k in range(4):                             # camı saran 4 parmak (önde)
-                    yk = 128 + 26 * k
-                    uz = 74 - 8 * abs(k - 1.2)
-                    yuv(c, -70, yk - 12, uz, 24, 12); c.set_source_rgb(*ten); c.fill_preserve(); kont(c, 3)
-                    c.move_to(-70 + uz - 12, yk - 6); c.line_to(-70 + uz - 12, yk + 6)
+                    yk = 82 + 27 * k
+                    uz = 96 - 10 * abs(k - 1.3)
+                    yuv(c, -72, yk - 12, uz, 24, 12); c.set_source_rgb(*ten); c.fill_preserve(); kont(c, 3)
+                    c.move_to(-72 + uz - 14, yk - 7); c.line_to(-72 + uz - 14, yk + 7)
                     c.set_source_rgba(0.55, 0.35, 0.3, 0.5); c.set_line_width(2); c.stroke()
                 c.restore()
         if t < CEZA + 0.9:
@@ -2058,7 +2059,7 @@ def miks(yol):
 
 
 # ---------------------------------------------------------------- soğuk açılış: Mehmet yemeği püskürtüyor
-GUM_Y = 300
+GUM_Y = 440
 GUM_KEL = [("KAYNANA", 0, "#ff8a8a"), ("GELİNİN", 0, "#ffffff"), ("YEMEĞİNE", 1, "#ffffff"), ("TUZ", 1, "#ffffff"), ("DÖKTÜ!", 1, "#ff3b3b")]
 GUM_T = [0.03 + 0.12 * i for i in range(len(GUM_KEL))]
 H_T0 = 0.0
