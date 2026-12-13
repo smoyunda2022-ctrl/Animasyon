@@ -190,7 +190,7 @@ def altyazi(c, t):
     for j, w in enumerate(satir):
         if dt >= w[2] - 0.02:
             aktif = j
-    y = 660 if cekim(t) == "TUZ" else 1290
+    y = 1300 if cekim(t) == "TUZ" else 1290
     c.save()
     telefonda = False
     c.select_font_face("DejaVu Sans", 0, 1); boy = 50 if telefonda else 62; c.set_font_size(boy)
