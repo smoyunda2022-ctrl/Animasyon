@@ -74,7 +74,7 @@ def _plan():
     E["SKOR1"] = E["CEZA"] + 0.55
     E["SORU"] = E["CEZA"] + 1.0
     E["TAKIP2"] = E["CEZA"] + 1.6
-    E["DONGU"] = E["CEZA"] + 2.5
+    E["DONGU"] = E["CEZA"] + 3.05
     E["SON"] = 9999.0
     E["KART"] = 9999.0
     E["TOPLAM"] = E["DONGU"] + 0.9
@@ -1368,6 +1368,114 @@ def surahi(c, x, y, s, aci=0.0, dolu=1.0):
     c.restore()
 
 
+# ---------------------------------------------------------------- şeffaf bardak + gerçek su seviyesi
+_BIC = [(-58.0, 6.0), (58.0, 6.0), (46.0, 206.0), (-46.0, 206.0)]      # iç hacim (yerel: ağız merkezi 0,0)
+_BDIS = [(-66.0, 0.0), (66.0, 0.0), (54.0, 214.0), (-54.0, 214.0)]     # dış çeper
+
+
+def _alan(P):
+    return 0.5 * abs(sum(P[i][0] * P[(i + 1) % len(P)][1] - P[(i + 1) % len(P)][0] * P[i][1] for i in range(len(P))))
+
+
+def _alt_kirp(P, L):
+    """Çokgenin y >= L (dünyada aşağıda kalan) kısmı."""
+    out = []
+    for i in range(len(P)):
+        a, b = P[i], P[(i + 1) % len(P)]
+        ia, ib = a[1] >= L, b[1] >= L
+        if ia:
+            out.append(a)
+        if ia != ib:
+            k = (L - a[1]) / (b[1] - a[1]); out.append((a[0] + k * (b[0] - a[0]), L))
+    return out
+
+
+BS = 1.15
+
+
+def _dunya(P, x, y, fi):
+    cs, sn = math.cos(fi), math.sin(fi)
+    return [(x + BS * (px * cs - py * sn), y + BS * (px * sn + py * cs)) for px, py in P]
+
+
+def su_poligon(x, y, fi, dolu):
+    """Bardak fi açısıyla dururken, suyun yüzeyi dünyada yatay kalacak şekilde su çokgeni."""
+    P = _dunya(_BIC, x, y, fi)
+    if dolu <= 0.002:
+        return [], None
+    hedef = dolu * _alan(P)
+    lo, hi = min(p[1] for p in P), max(p[1] for p in P)
+    for _ in range(30):
+        m = (lo + hi) / 2
+        if _alan(_alt_kirp(P, m)) > hedef:
+            lo = m
+        else:
+            hi = m
+    L = (lo + hi) / 2
+    return _alt_kirp(P, L), L
+
+
+def bardak(c, x, y, fi, dolu, t, kabarcik=0.0):
+    """x, y: bardağın ağız merkezi. fi: dönme (0 = dik). Su her açıda dünyaya göre yatay."""
+    D = _dunya(_BDIS, x, y, fi)
+    # gölge/cam gövdesi
+    c.move_to(*D[0]); [c.line_to(*p) for p in D[1:]]; c.close_path()
+    c.set_source_rgba(0.86, 0.94, 1, 0.22); c.fill()
+    W_, L = su_poligon(x, y, fi, dolu)
+    if W_:
+        c.move_to(*W_[0]); [c.line_to(*p) for p in W_[1:]]; c.close_path()
+        g = cairo.LinearGradient(0, L, 0, L + 250)
+        g.add_color_stop_rgba(0, 0.5, 0.8, 1, 0.7); g.add_color_stop_rgba(1, 0.2, 0.55, 0.95, 0.85)
+        c.set_source(g); c.fill()
+        ys = [p for p in W_ if abs(p[1] - L) < 0.5]            # yüzey çizgisi
+        if len(ys) >= 2:
+            a, b = min(ys), max(ys)
+            c.move_to(a[0], L); c.line_to(b[0], L)
+            c.set_source_rgba(1, 1, 1, 0.85); c.set_line_width(5); c.set_line_cap(1); c.stroke()
+        if kabarcik > 0:                                       # yudumda içeri giren hava kabarcıkları
+            c.save(); c.move_to(*W_[0]); [c.line_to(*p) for p in W_[1:]]; c.close_path(); c.clip()
+            mx_ = sum(p[0] for p in W_) / len(W_)
+            yb = max(p[1] for p in W_)
+            for k in range(7):
+                ph = (kabarcik + k * 0.14) % 1
+                bx_ = mx_ + 22 * math.sin(k * 2.1 + ph * 6)
+                by_ = yb - ph * (yb - L + 10)
+                r_ = 5 + 6 * ((k * 3) % 4) / 3
+                elips(c, bx_, by_, r_, r_); c.set_source_rgba(1, 1, 1, 0.7 * (1 - ph)); c.set_line_width(2.5); c.stroke()
+            c.restore()
+    # cam çeper + ağız elipsi + parlama
+    c.move_to(*D[0]); [c.line_to(*p) for p in D[1:]]; c.close_path()
+    c.set_source_rgba(0.35, 0.45, 0.55, 0.85); c.set_line_width(5); c.set_line_join(1); c.stroke()
+    c.save(); c.translate(x, y); c.rotate(fi); c.scale(BS, BS)
+    elips(c, 0, 0, 66, 14); c.set_source_rgba(1, 1, 1, 0.5); c.set_line_width(4); c.stroke()
+    c.move_to(-46, 26); c.line_to(-38, 188); c.set_source_rgba(1, 1, 1, 0.65); c.set_line_width(9); c.set_line_cap(1); c.stroke()
+    c.move_to(-28, 30); c.line_to(-24, 110); c.set_source_rgba(1, 1, 1, 0.35); c.set_line_width(4); c.stroke()
+    elips(c, 0, 210, 52, 10); c.set_source_rgba(0.35, 0.45, 0.55, 0.5); c.set_line_width(3); c.stroke()
+    c.restore()
+    return W_, L
+
+
+def icme(t, kx, ky, ks):
+    """Ceza sahnesinde bardağın konumu: masadan ağza, yudum yudum, masaya geri."""
+    u = t - CEZA
+    mx, my = kx + 12 * ks, ky - 82 * ks                        # ağız
+    masa = (905.0, 1440.0)                                      # masadaki dik bardağın ağız merkezi
+    agiz = (mx + 28, my + 2)
+    if u < 0.9:
+        return masa[0], masa[1], 0.0, 0.85, 0.0, 0.0
+    if u < 1.2:                                                 # kavrayıp ağza götürüyor
+        q = ease(ramp(u, 0.9, 1.2))
+        return masa[0] + (agiz[0] - masa[0]) * q, masa[1] + (agiz[1] - masa[1]) * q, -0.75 * q, 0.85, 0.0, 0.0
+    if u < 2.75:                                                # yudum yudum, giderek dikiyor
+        q = ease(ramp(u, 1.2, 2.6))
+        yud = max(0.0, math.sin((u - 1.2) * 2 * math.pi / 0.36)) ** 3   # her 0.36 sn bir yudum
+        fi = -0.75 - 1.45 * q - 0.06 * yud
+        dolu = 0.85 * (1 - ease(ramp(u, 1.3, 2.62)))
+        return agiz[0] + 6 * yud, agiz[1] - 4 * q + 5 * yud, fi, dolu, yud, (u - 1.2) / 0.36
+    q = ease(ramp(u, 2.75, 3.0))                                # boş bardağı masaya çakıyor
+    return agiz[0] + (masa[0] - agiz[0]) * q, agiz[1] + (masa[1] - agiz[1]) * q, -2.2 * (1 - q), 0.0, 0.0, 0.0
+
+
 def sofra(c, y0, t, tencere_var=False, kx=640):
     """Akşam sofrası: dantel örtü, tabaklar, ekmek, sürahi."""
     c.rectangle(-60, y0, W + 120, H - y0); dol(c, "#f6efe2", 4)
@@ -1464,10 +1572,23 @@ def nazife_st(t):
         d = st("sinsi", t, None, "n", bak=(0.2, 0), kizar=0.4,
                eller={"sol": (-128, 380), "sag": (128 - 20 * g, 380 - 300 * g)}, el_sag="yumruk")
         return kol_onde(d, "nazife")
-    s_ = ease(ramp(t, CEZA + 0.9, CEZA + 1.15)) * (1 - ease(ramp(t, DONGU - 0.35, DONGU)))
-    d = st("kizgin", t, None, "n", bak=(0, -0.6), burus=0.7, kizar=0.9, kirp=True, ofke=1.0,
-           eller={"sol": (-128 + 60 * s_, 380 - 470 * s_), "sag": (128 - 40 * s_, 380 - 420 * s_)}, el_sol="acik", el_sag="acik")
-    d["bas_aci"] = -16 * ease(ramp(t, CEZA + 1.1, CEZA + 1.3))
+    u = t - CEZA
+    kx, ky, ks = 540, 1120, 1.6
+    gx, gy, fi, dolu, yud, _ = icme(t, kx, ky, ks)
+    if u < 2.75:
+        rah = ease(ramp(u, 1.3, 2.6))                           # su içtikçe yüzü rahatlıyor
+        tutx, tuty = _dunya([(-30.0, 262.0)], gx, gy, fi)[0]
+        d = st("kizgin" if rah < 0.5 else "bos", t, None, "n", bak=(0, -0.5), burus=0.7 * (1 - rah), kizar=0.9 - 0.4 * rah,
+               kirp=u >= 1.15, oval=u >= 1.15, ofke=1 - rah,
+               eller={"sol": (-128, 380), "sag": ((tutx - kx) / ks, (tuty - ky) / ks)}, el_sag="yumruk")
+        d["bas_aci"] = -15 * ease(ramp(u, 1.1, 1.5)) - 3 * yud
+        d["bas_dy"] = 3 * yud
+        return kol_onde(d, "nazife")
+    q = ease(ramp(u, 2.75, 3.0))                                # "Aaah!": ferahladı
+    tutx, tuty = _dunya([(-30.0, 262.0)], gx, gy, fi)[0]
+    d = st("gulumse", t, None, "n", bak=(0, -0.2), kizar=0.5, kirp=True, oval=True,
+           eller={"sol": (-128, 380), "sag": ((tutx - kx) / ks, (tuty - ky) / ks)}, el_sag="yumruk")
+    d["bas_aci"] = -15 * (1 - q)
     return kol_onde(d, "nazife")
 
 
@@ -1704,6 +1825,15 @@ def c_sahne(c, t):
         kx, ky, ks = 540, 1120, 1.6
         d = nazife_st(t)
         kisi(c, kx, ky, ks, "nazife", d, t)
+        if CEZA + 0.9 <= t < DONGU:                           # camın arkasında kol görünmesin
+            d2 = dict(d); d2.pop("on_ciz", None)
+            d2["eller"] = {"sol": d["eller"]["sol"], "sag": (128, 380)}
+            kol_onde(d2, "nazife")
+            c.push_group(); mekan(c, "salon", -40); kisi(c, kx, ky, ks, "nazife", d2, t); pat = c.pop_group()
+            gx, gy, fi, _, _, _ = icme(t, kx, ky, ks)
+            D = _dunya([(-62.0, 4.0), (62.0, 4.0), (52.0, 212.0), (-52.0, 212.0)], gx, gy, fi)
+            c.save(); c.move_to(*D[0]); [c.line_to(*q) for q in D[1:]]; c.close_path(); c.clip()
+            c.set_source(pat); c.paint(); c.restore()
         sofra(c, 1640, t)
         tencere(c, 300, 1780, 0.95, t, tuz=1.0)
         if CEZA + 0.45 <= t < DONGU:                          # kulaklardan buhar fışkırıyor
@@ -1713,12 +1843,39 @@ def c_sahne(c, t):
                     bx_ = kx + ex * (150 + 120 * ph) * ks / 1.6 * 1.6
                     by_ = ky - 170 * ks - 60 * ph
                     rr = 22 + 50 * ph
-                    elips(c, bx_, by_, rr, rr * 0.8); c.set_source_rgba(1, 1, 1, 0.75 * (1 - ph)); c.fill()
+                    elips(c, bx_, by_, rr, rr * 0.8); c.set_source_rgba(1, 1, 1, 0.75 * (1 - ph) * (1 - ramp(t, CEZA + 1.3, CEZA + 2.5))); c.fill()
+        gx, gy, fi, dolu, yud, kab = icme(t, kx, ky, ks)
+        if t < DONGU:
+            W_, L = bardak(c, gx, gy, fi, dolu, t, kab if yud > 0.05 else 0)
+            if CEZA + 1.2 <= t < CEZA + 2.75:                  # bardaktan ağza akan su + çeneden süzülen damlalar
+                A, B = _dunya(_BIC[:2], gx, gy, fi)
+                lip = A if A[1] > B[1] else B
+                if W_ and lip[1] >= L - 2:
+                    mx, my = kx + 12 * ks, ky - 82 * ks
+                    c.move_to(lip[0], lip[1]); c.curve_to(lip[0] - 10, lip[1] + 12, mx + 14, my - 6, mx + 4, my + 4)
+                    c.set_source_rgba(0.5, 0.8, 1, 0.75); c.set_line_width(14 + 8 * yud); c.set_line_cap(1); c.stroke()
+                for k in range(3):
+                    ph = ((t - CEZA - 1.3) * 1.4 + k * 0.33) % 1
+                    if t > CEZA + 1.35:
+                        dx_ = kx + (40 + 12 * k) * ks / 1.6
+                        dy_ = ky - 60 * ks + ph * 170
+                        elips(c, dx_, dy_, 6, 9); c.set_source_rgba(0.5, 0.8, 1, 0.85 * (1 - ph)); c.fill()
+            if CEZA + 0.9 <= t < CEZA + 3.0:                    # parmaklar camın önünde
+                cs, sn = math.cos(fi), math.sin(fi)
+                ten = hx(M.KARAKTER["nazife"]["ten"])[:3]
+                c.save(); c.translate(gx, gy); c.rotate(fi); c.scale(BS, BS)
+                for k in range(4):                             # camı saran 4 parmak (önde)
+                    yk = 128 + 26 * k
+                    uz = 74 - 8 * abs(k - 1.2)
+                    yuv(c, -70, yk - 12, uz, 24, 12); c.set_source_rgb(*ten); c.fill_preserve(); kont(c, 3)
+                    c.move_to(-70 + uz - 12, yk - 6); c.line_to(-70 + uz - 12, yk + 6)
+                    c.set_source_rgba(0.55, 0.35, 0.3, 0.5); c.set_line_width(2); c.stroke()
+                c.restore()
         if t < CEZA + 0.9:
             k_ = ease(ramp(t, CEZA, CEZA + 0.3))
             kasik(c, kx + (128 - 70 * k_) * ks, ky + (380 - 470 * k_) * ks + 20, 1.2, -0.3)
         elif t >= DONGU:
-            surahi(c, 930, 1650, 1.2, 0, 0)
+            bardak(c, 905, 1440, 0, 0, t)
             g = ease(ramp(t, DONGU, DONGU + 0.3))
             hx_, hy_ = kx + (128 - 20 * g) * ks, ky + (380 - 300 * g) * ks
             tuzluk(c, hx_, hy_ - 20, 1.2, -0.25)
@@ -1728,16 +1885,9 @@ def c_sahne(c, t):
                     c.move_to(hx_ + 40, hy_ - 90); c.line_to(hx_ + 40 + 45 * math.cos(a * math.pi / 2), hy_ - 90 + 45 * math.sin(a * math.pi / 2))
                     c.set_source_rgba(1, 0.95, 0.5, p); c.set_line_width(7); c.set_line_cap(1); c.stroke()
         else:
-            s_ = ease(ramp(t, CEZA + 0.9, CEZA + 1.15)) * (1 - ease(ramp(t, DONGU - 0.35, DONGU)))
-            sx_, sy_ = 930 + (kx + 30 - 930) * s_, 1650 + (ky - 120 * ks - 1650) * s_
-            surahi(c, sx_, sy_, 1.2, -1.9 * ease(ramp(t, CEZA + 1.1, CEZA + 1.3)), 1 - ramp(t, CEZA + 1.2, CEZA + 2.3))
-            if CEZA + 1.2 <= t < CEZA + 2.3:                 # taşan su
-                r = np.random.default_rng(int(t * 30))
-                for k in range(10):
-                    elips(c, kx + r.uniform(-90, 90), ky - 40 + r.uniform(0, 260), 5, 9)
-                    c.set_source_rgba(0.5, 0.8, 1, 0.8); c.fill()
+            pass
     sars(c, t, BASLA["M08"], 0.35, 22); sars(c, t, BASLA["M09"], 0.3, 20)
-    sars(c, t, KOY, 0.25, 16); sars(c, t, CEZA + 0.35, 0.35, 18); sars(c, t, SOK, 0.2, 10)
+    sars(c, t, KOY, 0.25, 16); sars(c, t, CEZA + 0.35, 0.35, 18); sars(c, t, SOK, 0.2, 10); sars(c, t, CEZA + 3.0, 0.15, 12)
 
 
 # ---------------------------------------------------------------- ekran üstü katmanlar
@@ -1887,11 +2037,13 @@ def miks(yol):
     sfx(fx("yudum_glup"), CEZA + 0.3, 0.7)
     sfx(fx("kulak_duduk"), CEZA + 0.5, 0.6)
     sfx(fx("crash_zoom"), CEZA + 0.3, 0.45)
-    sfx(fx("surahi_glu"), CEZA + 1.15, 0.8)
+    sfx(fx("su_yudum"), CEZA + 1.2, 0.85)
+    sfx(fx("bardak_tak"), CEZA + 2.98, 0.7)
+    sfx(fx("ferah_ah"), CEZA + 2.8, 0.6)
     sfx(fx("gulme_buyuk"), CEZA + 0.55, 0.6)
     sfx(S.ding(), SKOR1, 0.45)
-    sfx(fx("rimshot"), CEZA + 2.35, 0.6)
-    sfx(fx("seyirci_kahkaha2"), CEZA + 2.4, 0.45)
+    sfx(fx("rimshot"), CEZA + 3.05, 0.6)
+    sfx(fx("seyirci_kahkaha2"), CEZA + 3.1, 0.45)
     sfx(fx("takip_bip"), TAKIP2 + 0.7, 0.35)
     sfx(fx("tuzluk_salla"), DONGU + 0.25, 0.6)
     sfx(fx("goz_kirp"), DONGU + 0.35, 0.5)
