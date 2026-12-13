@@ -27,7 +27,6 @@ rng = np.random.default_rng(7)
 
 # ---------------------------------------------------------------- replikler ve zamanlama
 LINES = {
-    "N28": ["Lina kızım,", "sen sofrayı kur.", "Yemeğe ben bakarım."],
     "N29": ["Biraz tuz...", "biraz daha...", "hepsi!"],
     "M08": ["Ayyy!", "Bu ne tuzlu böyle?!"],
     "N30": ["Ben demiştim oğlum!", "Robottan gelin olmaz!"],
@@ -52,11 +51,10 @@ def _plan():
     B, E = {}, {}
     son = lambda k: B[k] + _sure0(k)  # noqa: E731
     gap = lambda k, i=0: B[k] + sum(_bos0(k)[i]) / 2  # noqa: E731
-    B["N28"] = 0.25
-    E["GOZ0"] = son("N28") + 0.05
-    E["TUZ0"] = E["GOZ0"] + 0.5
-    B["N29"] = E["TUZ0"] + 0.2
-    E["SALLA1"] = B["N29"] + 0.25
+    E["GOZ0"] = -1.0
+    E["TUZ0"] = 0.0
+    B["N29"] = 0.3
+    E["SALLA1"] = 0.0
     E["SALLA2"] = gap("N29", 0) + 0.2
     E["POUR"] = gap("N29", 1) + 0.12
     E["WINK"] = son("N29") + 0.05
@@ -188,7 +186,7 @@ def altyazi(c, t):
     for j, w in enumerate(satir):
         if dt >= w[2] - 0.02:
             aktif = j
-    y = 560 if cekim(t) == "TUZ" else 1290
+    y = 660 if cekim(t) == "TUZ" else 1290
     c.save()
     telefonda = False
     c.select_font_face("DejaVu Sans", 0, 1); boy = 50 if telefonda else 62; c.set_font_size(boy)
@@ -1258,29 +1256,65 @@ def tencere(c, x, y, s, t, tuz=0.0, buhar_=1.0):
     for sx in (-1, 1):                                        # kulplar
         yuv(c, sx * (w + 4) - (34 if sx > 0 else 0), -h + 22, 34, 22, 10); dol(c, "#2b2b2b", 3)
     elips(c, 0, -h, w, 34); dol(c, "#f3f0ea", 5)              # emaye kenar
-    elips(c, 0, -h + 4, w - 14, 26)                           # yemek yüzeyi
-    g2 = cairo.RadialGradient(-30, -h, 10, 0, -h + 4, w)
-    g2.add_color_stop_rgb(0, *hx("#f07a3a")[:3]); g2.add_color_stop_rgb(1, *hx("#b53a1a")[:3])
+    # yemek yüzeyi: hafif dalgalanan, koyu-parlak sos
+    yw, yh, yc = w - 14, 26, -h + 4
+    c.move_to(yw, yc)
+    for k in range(1, 73):
+        a = k / 72 * 2 * math.pi
+        rr = 1 + 0.025 * math.sin(a * 5 + t * 7) + 0.02 * math.sin(a * 3 - t * 5)
+        c.line_to(yw * rr * math.cos(a), yc + yh * rr * math.sin(a))
+    c.close_path()
+    g2 = cairo.RadialGradient(-30, yc - 6, 10, 0, yc, w)
+    g2.add_color_stop_rgb(0, *hx("#f58a48")[:3]); g2.add_color_stop_rgb(0.6, *hx("#cf4a1e")[:3]); g2.add_color_stop_rgb(1, *hx("#9a2c12")[:3])
     c.set_source(g2); c.fill()
-    c.save(); elips(c, 0, -h + 4, w - 14, 26); c.clip()
+    c.save(); elips(c, 0, yc, yw, yh); c.clip()
     r = np.random.default_rng(3)
-    for k in range(22):                                       # fasulyeler
-        bx, by = r.uniform(-120, 120), r.uniform(-h - 14, -h + 22)
-        elips(c, bx + 3 * math.sin(t * 3 + k), by, 11, 6); c.set_source_rgba(1, 0.96, 0.88, 0.95); c.fill_preserve()
+    for k in range(22):                                       # fasulyeler (kaynamayla sallanıyor)
+        bx, by = r.uniform(-120, 120), r.uniform(yc - 18, yc + 22)
+        elips(c, bx + 4 * math.sin(t * 6 + k), by + 2 * math.sin(t * 9 + k * 2), 11, 6)
+        c.set_source_rgba(1, 0.96, 0.88, 0.95); c.fill_preserve()
         c.set_source_rgba(0.6, 0.35, 0.2, 0.6); c.set_line_width(1.5); c.stroke()
-    for k in range(7):                                        # kabarcıklar
-        ph = (t * 1.6 + k * 0.37) % 1
-        bx = -100 + (k * 47) % 200
-        elips(c, bx, -h + 4 - 6 * ph, 6 + 14 * ph, 4 + 9 * ph); c.set_source_rgba(1, 0.65, 0.4, 0.8 * (1 - ph))
-        c.set_line_width(3); c.stroke()
+    for k in range(26):                                       # kenar köpüğü
+        a = k / 26 * 2 * math.pi + 0.3 * math.sin(t * 2 + k)
+        fx_, fy_ = (yw - 10) * math.cos(a), yc + (yh - 4) * math.sin(a)
+        rr = 9 + 5 * math.sin(t * 8 + k * 1.7)
+        elips(c, fx_, fy_, rr, rr * 0.6); c.set_source_rgba(1, 0.82, 0.62, 0.75); c.fill()
+    c.restore()
+    # kabarcıklar: şişer, parlar, patlar, damla sıçratır
+    for k in range(11):
+        hiz = 1.1 + 0.5 * ((k * 37) % 7) / 7
+        ph = (t * hiz + k * 0.173) % 1
+        u = ((k * 53) % 19) / 19 * 2 - 1
+        v = ((k * 29) % 13) / 13 * 2 - 1
+        bx = u * (yw - 40) * 0.85
+        by = yc + v * (yh - 8) * 0.7
+        rmax = 16 + 14 * ((k * 31) % 5) / 5
+        if ph < 0.78:
+            q = ph / 0.78
+            rr = rmax * (0.25 + 0.75 * q)
+            c.move_to(bx - rr, by); c.curve_to(bx - rr, by - 1.5 * rr, bx + rr, by - 1.5 * rr, bx + rr, by)
+            c.curve_to(bx + rr * 0.6, by + rr * 0.25, bx - rr * 0.6, by + rr * 0.25, bx - rr, by); c.close_path()
+            c.set_source_rgba(*hx("#f7a060")[:3], 0.92); c.fill_preserve()
+            c.set_source_rgba(0.55, 0.15, 0.05, 0.6); c.set_line_width(2); c.stroke()
+            elips(c, bx - rr * 0.35, by - rr * 0.75, rr * 0.28, rr * 0.18); c.set_source_rgba(1, 1, 1, 0.75); c.fill()
+        else:
+            q = (ph - 0.78) / 0.22
+            elips(c, bx, by, rmax * (1 + 0.8 * q), rmax * 0.35 * (1 + 0.8 * q))
+            c.set_source_rgba(1, 0.7, 0.45, 0.8 * (1 - q)); c.set_line_width(3); c.stroke()
+            for d_ in range(5):
+                a = -math.pi * (0.15 + 0.7 * d_ / 4)
+                dx_, dy_ = math.cos(a) * 60 * q, math.sin(a) * 70 * q + 90 * q * q
+                if by + dy_ < yc + yh - 6:
+                    elips(c, bx + dx_, by + dy_, 4.5, 5.5); c.set_source_rgba(*hx("#e25a24")[:3], 1 - q); c.fill()
+    c.save(); elips(c, 0, yc, yw, yh); c.clip()
     if tuz > 0:                                               # tuz yığını
         c.move_to(-60 * tuz - 20, -h + 8); c.curve_to(-30, -h - 50 * tuz, 30, -h - 50 * tuz, 60 * tuz + 20, -h + 8); c.close_path()
         c.set_source_rgb(0.98, 0.98, 1); c.fill_preserve(); c.set_source_rgba(0.6, 0.6, 0.7, 0.8); c.set_line_width(2); c.stroke()
         for k in range(int(30 * tuz)):
             elips(c, r.uniform(-70, 70) * tuz, -h - r.uniform(0, 40) * tuz, 2.5, 2.5); c.set_source_rgba(0.75, 0.75, 0.85, 0.9); c.fill()
     c.restore()
-    for k in range(3):                                        # buhar
-        ph = (t * 0.55 + k * 0.33) % 1
+    for k in range(5):                                        # buhar
+        ph = (t * 0.55 + k * 0.2) % 1
         bx = -70 + k * 70 + 22 * math.sin(t * 2 + k)
         by = -h - 40 - 220 * ph
         elips(c, bx + 30 * math.sin(ph * 5 + k), by, 36 + 40 * ph, 26 + 30 * ph)
@@ -1450,10 +1484,6 @@ def mehmet_st(t):
 
 # ---------------------------------------------------------------- çekim listesi
 def cekim(t):
-    if t < GOZ0:
-        return "MUTFAK"
-    if t < TUZ0:
-        return "L_GOZ"
     if t < SOFRA0:
         return "TUZ"
     if t < _uc("M08"):
@@ -1508,6 +1538,13 @@ def tuz_sahnesi(c, t):
     zoom(c, 1.05 + 0.25 * ease(ramp(t, POUR - 0.1, POUR + 0.6)), 420, 1250)
     kx, ky, ks = 640, 1130, 1.6
     tx, ty = 400, 1560
+    lx_, ly_, ls_ = 1010, 1000, 1.05                          # arkada, kapı pervazından bakan Lina
+    c.rectangle(lx_ - 140, 380, 30, 1200); dol(c, "#e9d3a8", 4)
+    kisi(c, lx_, ly_, ls_, "lina", lina_st(t, (-0.9, 0.2)), t)
+    if int(t * 3) % 2 == 0:
+        gx_, gy_ = lx_ - 42 * ls_ - 30, ly_ - 165 * ls_ - 20
+        elips(c, gx_, gy_, 16, 16); c.set_source_rgba(1, 0.15, 0.15, 0.35); c.fill()
+        elips(c, gx_, gy_, 7, 7); c.set_source_rgb(1, 0.1, 0.1); c.fill()
     # el pozisyonu: tencerenin üstünde
     sall = (math.sin((t - SALLA1) * 40) if SALLA1 <= t < SALLA1 + 0.5 else 0) + (math.sin((t - SALLA2) * 40) if SALLA2 <= t < SALLA2 + 0.5 else 0)
     hxw, hyw = tx + 40 + 18 * sall, 1270 - 20 * pour
@@ -1695,6 +1732,12 @@ def kare(t, hook=False, altsiz=False):
     c_sahne(c, t)
     c.restore()
     c_ust(c, t, hook)
+    if t < SOFRA0:
+        a_ = 1 - ramp(t, SOFRA0 - 0.25, SOFRA0)
+        c.push_group(); kelime_gum(c, t); c.pop_group_to_source(); c.paint_with_alpha(a_)
+        if any(g <= t < g + 0.08 for g in GUM_T):
+            g = max(g for g in GUM_T if g <= t)
+            c.rectangle(0, 0, W, H); c.set_source_rgba(1, 1, 1, 0.18 * (1 - (t - g) / 0.08)); c.fill()
     if not hook and t >= SKOR1 - 0.3:
         skor_tabela(c, t)
     if not altsiz and t < SON:
@@ -1733,12 +1776,13 @@ def miks(yol):
     sfx = lambda x, t0, g=1.0, pan=0.0: m.put(m.sfx, x, t0, g, pan)  # noqa: E731
     muz = lambda x, t0, g=1.0: m.put(m.muz, x, t0, g)  # noqa: E731
     L = _uc
+    for g in GUM_T:
+        m.put(m.vox, gum_ses(), g - 0.005, 0.6)
     # mutfak ortamı
     sfx(kes(dongu("mutfak_amb", SOFRA0), SOFRA0, 0.3), 0.0, 0.3)
     sfx(kes(dongu("tencere_fokur", SOFRA0), SOFRA0, 0.3), 0.0, 0.32, -0.2)
     sfx(kes(dongu("tencere_fokur", WINK - TUZ0), WINK - TUZ0, 0.2), TUZ0, 0.35, -0.3)
-    sfx(fx("kayit_bip"), GOZ0 + 0.12, 0.55)
-    sfx(S.whoosh(0.25), TUZ0 - 0.1, 0.3)
+    sfx(fx("kayit_bip"), BASLA["N29"] + 1.0, 0.35, 0.4)
     sfx(fx("tuzluk_salla"), SALLA1, 0.6, -0.2)
     sfx(fx("tuzluk_salla"), SALLA2, 0.6, -0.2)
     sfx(fx("tencere_kapak"), POUR - 0.15, 0.25)
@@ -1785,13 +1829,13 @@ def miks(yol):
 
 
 # ---------------------------------------------------------------- soğuk açılış: Mehmet yemeği püskürtüyor
-GUM_Y = 470
+GUM_Y = 300
 GUM_KEL = [("KAYNANA", 0, "#ff8a8a"), ("GELİNİN", 0, "#ffffff"), ("YEMEĞİNE", 1, "#ffffff"), ("TUZ", 1, "#ffffff"), ("DÖKTÜ!", 1, "#ff3b3b")]
 GUM_T = [0.03 + 0.12 * i for i in range(len(GUM_KEL))]
-H_T0 = SOFRA0 + 0.12
-H_SON = BASLA["M08"] + sure("M08") + 0.05
-SOGUK = H_SON - H_T0
-SARMA = 0.3
+H_T0 = 0.0
+H_SON = 0.0
+SOGUK = 0.0
+SARMA = 0.0
 GOVDE_T0 = 0.0
 TOPLAM2 = SOGUK + SARMA + TOPLAM - GOVDE_T0
 
@@ -1830,6 +1874,10 @@ def miks_final(yol, tam_wav):
         return x
     tam = oku(tam_wav)
     sr = S.SR
+    if SOGUK <= 0:
+        w = wave.open(yol, "wb"); w.setnchannels(2); w.setsampwidth(2); w.setframerate(sr)
+        w.writeframes(np.clip(tam, -32767, 32767).astype(np.int16).tobytes()); w.close()
+        return
     f = int(0.02 * sr)
     p1 = tam[int(H_T0 * sr):int(H_SON * sr)].copy()
     p1[-f:] *= np.linspace(1, 0, f)[:, None]
