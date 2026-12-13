@@ -1279,6 +1279,13 @@ def telefon_ekran(c, t):
     if DUZELT <= t < DUZELT + 1.6:
         yazi(c, "✎ Lina düzenliyor...", 540, fy0 + 650, 34, "#1e8ad8", 0)
     c.restore()
+    # gelen mesaj sayacı (titreyen kırmızı rozet)
+    n_msj = sum(1 for t0 in (MSG1, MSG2, MSG3, MSG4, MSG5, MSG6) if t >= t0)
+    if n_msj:
+        sayi = {1: "1", 2: "7", 3: "23", 4: "48", 5: "86", 6: "99+"}[n_msj]
+        tit = 6 * math.sin(t * 60) * max(0, 1 - (t - max(t0 for t0 in (MSG1, MSG2, MSG3, MSG4, MSG5, MSG6) if t >= t0)) / 0.3)
+        elips(c, 930 + tit, 350, 62, 62); dol(c, "#e8202a", 5)
+        yazi(c, sayi, 930 + tit, 368, 46 if len(sayi) < 3 else 36, "#ffffff", 0)
     # mesaj bildirimleri (yukarıdan kayar)
     msj = [(MSG1, "Ahmet B.", "Son fiyat?"), (MSG2, "Kemal Y.", "Garantisi var mı?"),
            (MSG3, "Selim K.", "Takas olur mu? Eski çamaşır makinem var"),
@@ -1423,6 +1430,8 @@ def c_salon_ust(c, t):
     if BASLA["L18"] + 0.9 <= t < MEHMET_GEL:
         damga(c, "1 ALANA 1 BEDAVA!", 540, 700, BASLA["L18"] + 0.9, t, "#ff2a2a", 76, -0.1)
     bildirim_buyuk(c, t)
+    if t >= BAYIL + 0.15 and t < KART:
+        damga(c, "SATILDI! 5 TL", 430, 1080, BAYIL + 0.15, t, "#1fbf4a", 80, -0.14)
 
 
 def c_kart(c, t):
@@ -1523,6 +1532,7 @@ def miks(yol):
     sfx(fx("bildirim"), SON_MSG, 0.8)
     sfx(fx("bayilma"), BAYIL - 0.6, 0.7)
     sfx(S.ding(), SKOR1, 0.45)
+    sfx(fx("kasa_ching"), BAYIL + 0.15, 0.7); sfx(fx("bas_vurus"), BAYIL + 0.15, 0.4)
     sfx(fx("gulme_buyuk"), BAYIL + 0.05, 0.7)
     sfx(fx("seyirci_alkis"), BAYIL + 0.6, 0.35)
     sfx(fx("kart_gecis"), KART - 0.1, 0.6)
@@ -1545,7 +1555,7 @@ GUM_T = [0.04 + 0.15 * i for i in range(len(GUM_KEL))]
 PRE = 0.65
 H_SES = BASLA["M07"] - 0.03
 H_T0 = H_SES - PRE
-H_SON = BASLA["M07"] + sure("M07") + 0.35
+H_SON = BASLA["M07"] + sure("M07") + 0.04
 SOGUK = PRE + (H_SON - H_SES)
 SARMA = 0.42
 GOVDE_T0 = max(0.0, BASLA["N18"] - 0.25)
