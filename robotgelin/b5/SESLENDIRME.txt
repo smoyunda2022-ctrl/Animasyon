@@ -1,0 +1,67 @@
+ROBOT GELİN - BÖLÜM 5 "ALTIN GÜNÜ" - SESLENDİRME
+================================================
+Her repliği ayrı üret, dosyayı KOD.mp3 olarak adlandır (ör. M08.mp3).
+Hepsini tek zip yap. Toplam 10 replik.
+Karakterler her bölüm aynı duyulsun diye sesleri ve ayarları DEĞİŞTİRME.
+Model: Eleven v4 · Dil: Turkish
+
+
+################################################
+1) MEHMET (1 replik)
+################################################
+Ses       : Arman Yılmazkurt
+Voice ID  : qUGjOGoUuQBTUqwY8n0e
+Stability      : %40
+Similarity     : %75
+Clone strength : %50
+Language       : Turkish
+
+M08 — [casual, innocent, unaware] Anne, gün bitti mi?
+
+
+################################################
+2) NAZİFE - KAYNANA (5 replik)
+################################################
+Ses       : 3. bölümde kullandığın ses (Dilek Iyigun - Emotional Story Voice)
+Stability      : %25
+Similarity     : %75
+Clone strength : %50
+Language       : Turkish
+
+N24 — [screaming, desperate] Lina! Misafirlerim kaçtı!
+
+N25 — [strict, warning, pointing finger] Bugün altın günüm var. Sakın beni rezil etme!
+
+N26 — [whispering through clenched teeth] Lina! Sus... sadece gülümse.
+
+N27 — [shrieking] LİNA!!
+
+N28 — [defeated, dramatic sigh] Bitti oğlum... itibarım da bitti.
+
+
+################################################
+3) LİNA - ROBOT GELİN (4 replik)
+################################################
+Ses       : Eda Atlas
+Voice ID  : mBUB5zYuPwfVE6DTcEjf
+Stability      : %90
+Similarity     : %85
+Clone strength : %60
+Language       : Turkish
+Not: Temiz kaydet, robot efektini ben eklerim.
+
+L19 — [flat, obedient] Anlaşıldı. Rezil etmeme modu açıldı.
+
+L20 — [polite, cheerful, flat] Hoş geldiniz Sevim Hanım. Botoksunuz çok doğal olmuş.
+
+L21 — [flat, alarm-like] Uyarı. Bu çeyrek de sahte.
+
+L22 — [flat, calm] Rezil etmeme modu... sahte altında devre dışı.
+
+
+------------------------------------------------
+İPUÇLARI
+- [köşeli parantez] içindekiler duygu etiketi. Sesli okunuyorsa etiketi sil,
+  duyguyu Stability ile ver (düşük = daha duygulu, yüksek = daha düz).
+- N26 fısıltı ama anlaşılır olsun. N27 tek kelime, çığlık gibi.
+- İki bölümün seslerini aynı anda üretebilirsin: B4 ve B5 için ayrı zip yap.

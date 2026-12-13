@@ -1,0 +1,64 @@
+ROBOT GELİN - BÖLÜM 4 "SATILIK GELİN" - SESLENDİRME
+===================================================
+Her repliği ayrı üret, dosyayı KOD.mp3 olarak adlandır (ör. M07.mp3).
+Hepsini tek zip yap. Toplam 9 replik.
+Karakterler her bölüm aynı duyulsun diye sesleri ve ayarları DEĞİŞTİRME.
+Model: Eleven v4 · Dil: Turkish
+
+
+################################################
+1) MEHMET (1 replik)
+################################################
+Ses       : Arman Yılmazkurt
+Voice ID  : qUGjOGoUuQBTUqwY8n0e
+Stability      : %40
+Similarity     : %75
+Clone strength : %50
+Language       : Turkish
+
+M07 — [shocked, loud, disbelief] Anne! Gelini satışa mı çıkardın?!
+
+
+################################################
+2) NAZİFE - KAYNANA (6 replik)
+################################################
+Ses       : 3. bölümde kullandığın ses (Dilek Iyigun - Emotional Story Voice)
+Stability      : %25
+Similarity     : %75
+Clone strength : %50
+Language       : Turkish
+
+N18 — [bossy, impatient] Gülümse kızım, ilan fotoğrafı çekiyorum.
+
+N19 — [disappointed, waving hand] Yok yok, gülme... daha ucuz görünüyorsun.
+
+N20 — [muttering while typing, sly] Az kullanılmış... konuşuyor... fazla konuşuyor.
+
+N21 — [greedy, excited] Çamaşır makinesi mi? Anlaştık!
+
+N22 — [furious, screaming] NE DEMEK KAYNANA HEDİYELİ?!
+
+N23 — [whining, offended] Ben değil oğlum... o beni satıyor!
+
+
+################################################
+3) LİNA - ROBOT GELİN (2 replik)
+################################################
+Ses       : Eda Atlas
+Voice ID  : mBUB5zYuPwfVE6DTcEjf
+Stability      : %90
+Similarity     : %85
+Clone strength : %60
+Language       : Turkish
+Not: Temiz kaydet, robot efektini ben eklerim.
+
+L17 — [calm, polite, flat] İlanınızı gördüm anneciğim. Birkaç düzeltme yaptım.
+
+L18 — [cheerful, flat, salesperson] Kampanya anneciğim. Bir alana bir bedava.
+
+
+------------------------------------------------
+İPUÇLARI
+- [köşeli parantez] içindekiler duygu etiketi. Sesli okunuyorsa etiketi sil,
+  duyguyu Stability ile ver (düşük = daha duygulu, yüksek = daha düz).
+- N22 bağırarak, çok öfkeli. N19 ve N20 kendi kendine söyleniyor gibi.
