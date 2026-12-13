@@ -26,4 +26,4 @@ Misafirler (Sevim Hanım, Nermin Hanım) konuşmuyor: sadece yüz ifadesi + seyi
 5. Misafirler toz bulutu bırakıp kaçıyor (kancadaki an). N24 "Lina! Misafirlerim kaçtı!"
    Mehmet giriyor: M08 "Anne, gün bitti mi?"
    N28 "Bitti oğlum... itibarım da bitti."  (trombon, kahkaha) Skor 1 – 6.
-6. Kart: "Sizin altın gününde kimin altını sahte çıktı? 😂 Yaz!" · "6. BÖLÜM BU AKŞAM 20:00"
+6. Kart: "Sizin altın gününde kimin altını sahte çıktı? 😂 Yaz!" · "KAÇIRMAMAK İÇİN TAKİP ET" (yanıp sönen takip butonu) · "6. BÖLÜM YARIN 10:30"
