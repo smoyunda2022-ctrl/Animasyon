@@ -1,0 +1,64 @@
+ROBOT GELİN - BÖLÜM 6 "TUZ" - SESLENDİRME
+==========================================
+Her repliği ayrı üret, dosyayı KOD.mp3 olarak adlandır (ör. N28.mp3).
+Hepsini tek zip yap. Toplam 8 replik.
+Karakterler her bölüm aynı duyulsun diye sesleri ve ayarları DEĞİŞTİRME.
+Model: Eleven v4 · Dil: Turkish
+
+
+################################################
+1) MEHMET - OĞUL (2 replik)
+################################################
+Ses       : Arman Yılmazkurt - Upbeat and Casual
+Voice ID  : qUGjOGoUuQBTUqwY8n0e
+Stability      : %40
+Similarity     : %75
+Clone strength : %50
+Language       : Turkish
+
+M08 — [disgusted, coughing, loud] Ay! Bu ne tuzlu böyle?!
+
+M09 — [shocked, disbelief] Anne?!
+
+
+################################################
+2) NAZİFE - KAYNANA (4 replik)
+################################################
+Ses       : Dilek Iyigun - Emotional Story Voice (önceki bölümlerdeki ses)
+Stability      : %25
+Similarity     : %75
+Clone strength : %50
+Language       : Turkish
+
+N28 — [sweet, fake kind] Lina kızım, sen sofrayı kur. Yemeğe ben bakarım.
+
+N29 — [sneaky whisper, giggling] Biraz tuz... biraz daha... hepsi!
+
+N30 — [smug, triumphant] Ben demiştim oğlum! Robottan gelin olmaz!
+
+N31 — [embarrassed, stammering] Şey... şeker sandım!
+
+
+################################################
+3) LİNA - ROBOT GELİN (2 replik)
+################################################
+Ses       : Eda Atlas
+Voice ID  : mBUB5zYuPwfVE6DTcEjf
+Stability      : %90
+Similarity     : %85
+Clone strength : %60
+Language       : Turkish
+Not: Temiz kaydet, robot efektini ben eklerim.
+
+L24 — [flat, calm] Mutfak kamerası. Kayıt oynatılıyor.
+
+L25 — [flat, polite, sweet] Merak etmeyin anneciğim. Size tuzsuz yemek yaptım. Afiyet olsun.
+
+
+------------------------------------------------
+İPUÇLARI
+- [köşeli parantez] içindekiler duygu etiketi. Sesli okunuyorsa etiketi sil,
+  duyguyu Stability ile ver (düşük = daha duygulu, yüksek = daha düz).
+- N29 fısıltı ama anlaşılır olsun; "hepsi!" kısmı biraz yüksek ve keyifli.
+- M08 öksürüklü, iğrenmiş; M09 tek kelime, şaşkın.
+- Lina'nın replikleri kısa ve tempolu olsun; uzun duraklama bırakma.

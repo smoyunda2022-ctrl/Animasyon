@@ -55,3 +55,11 @@ Hedef: ortalama izlenme %75–80.
 3. Açıklamanın ilk satırında bölüm numarası ve konu.
 4. Sabit yorum: kısa, net, kadınları konuşturan soru.
 5. Videoya yayından sonra dokunma.
+
+
+## 5. bölümden ders (tutma grafiği)
+İzleyicinin yarısı ilk 4 saniyede gitti, kalanlar sonuna kadar izledi. Bölümün içi iyi, açılış zayıftı.
+- İlk karede kaynana ve Lina birlikte olacak; robot ilk saniyede görünecek. Yan karakterle açılmayacak.
+- Açılış cümlesi tek net olay: kim, kime, ne yaptı (ör. "KAYNANA GELİNİ SATTI"). Anlamı belirsiz fiil yok.
+- Geri sarmadan sonra hazırlık cümlesi yok, doğrudan bölümün en net anı.
+- Açılış "gelin" ve "kaynana" kavgasını net göstersin: Instagram kitleyi ilk saniyelere bakarak seçiyor.
