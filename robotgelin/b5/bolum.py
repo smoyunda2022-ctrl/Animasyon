@@ -64,6 +64,7 @@ def _plan():
     E["BOTOKS"] = gap("L20")
     E["SAYAC1"] = son("L20") + 0.1
     E["TAKIP"] = son("L20") + 0.75
+    E["UTANC1"] = son("L20") + 1.3
     B["N26"] = son("L20") + 2.55
     E["GRIN"] = son("N26") + 0.05
     E["HUYLAN"] = E["GRIN"] + 0.75
@@ -71,14 +72,16 @@ def _plan():
     E["CEYREK"] = E["GRIN"] + 1.55
     B["L21"] = E["CEYREK"] + 0.55
     E["SAHTE"] = gap("L21") + 0.05
-    B["N27"] = son("L21") + 0.15
+    E["UTANC2"] = son("L21") + 0.05
+    B["N27"] = son("L21") + 0.85
     B["L22"] = son("N27") + 0.2
     E["SAYAC3"] = son("L22") + 0.05
     E["KACIS"] = E["SAYAC3"] + 0.45
     B["N24"] = E["KACIS"] + 0.4
     B["L23"] = son("N24") + 0.25
     E["SKOR1"] = son("L23") + 0.1
-    E["SON"] = son("L23") + 0.15
+    E["CAY"] = son("L23") + 0.1
+    E["SON"] = son("L23") + 2.7
     E["KART"] = 9999.0
     E["TOPLAM"] = E["SON"] + 2.4
     return B, E
@@ -1275,10 +1278,35 @@ def sehpa(c, t):
         cay_bardak(c, x + dx + 30 * ease(p) * (1 if k % 2 else -1), y - 2, 1.0, a, 1 - 0.8 * p)
         if p > 0.6:
             elips(c, x + dx + (60 if k % 2 == 0 else -60), y + 2, 50 * p, 8); c.set_source_rgba(0.72, 0.18, 0.05, 0.6); c.fill()
-    # kurabiye tabağı
-    elips(c, x + 10, y - 4, 70, 14); dol(c, "#ffffff", 3)
+    # altın günü ikramları: kurabiye, börek, pasta, kuruyemiş
+    kay = ease(ramp(t, KACIS + 0.1, KACIS + 0.45))
+    def tabak(tx, ty, aci):
+        c.save(); c.translate(tx, ty); c.rotate(aci)
+        elips(c, 0, 0, 62, 13); dol(c, "#ffffff", 3)
+        elips(c, 0, -2, 46, 8); c.set_source_rgba(0.85, 0.75, 0.9, 0.5); c.fill()
+        return c
+    tabak(x + 10 + 40 * kay, y - 4 + 6 * kay, 0.25 * kay)       # kurabiye
     for k in range(5):
-        elips(c, x - 30 + k * 20, y - 14 - (k % 2) * 6, 16, 10); c.set_source_rgba(*hx("#d99a4a")); c.fill()
+        elips(c, -40 + k * 20, -12 - (k % 2) * 6, 15, 10); c.set_source_rgba(*hx("#d99a4a")); c.fill_preserve()
+        c.set_source_rgba(0.45, 0.25, 0.1, 0.8); c.set_line_width(2); c.stroke()
+    c.restore()
+    tabak(x - 150 - 50 * kay, y - 4 + 8 * kay, -0.35 * kay)    # börek
+    for k in range(3):
+        c.rectangle(-44 + k * 30, -26, 26, 20); c.set_source_rgba(*hx("#e8b04a")); c.fill_preserve()
+        c.set_source_rgba(0.55, 0.3, 0.1, 0.9); c.set_line_width(2); c.stroke()
+        c.move_to(-40 + k * 30, -18); c.line_to(-22 + k * 30, -18); c.set_source_rgba(1, 0.9, 0.6, 0.8); c.stroke()
+    c.restore()
+    tabak(x + 160 + 45 * kay, y - 4 + 5 * kay, 0.3 * kay)      # pasta dilimi
+    c.move_to(-34, -8); c.line_to(30, -8); c.line_to(30, -40); c.close_path()
+    c.set_source_rgba(*hx("#fff3e0")); c.fill_preserve(); c.set_source_rgba(0.5, 0.35, 0.3, 1); c.set_line_width(2.5); c.stroke()
+    c.move_to(-20, -14); c.line_to(30, -20); c.set_source_rgba(*hx("#e0607a")); c.set_line_width(5); c.stroke()
+    elips(c, 22, -46, 7, 7); c.set_source_rgba(*hx("#d0203a")); c.fill()
+    c.restore()
+    c.save(); c.translate(x + 270, y - 4)                       # kuruyemiş kasesi
+    c.move_to(-30, -14); c.curve_to(-26, 10, 26, 10, 30, -14); c.close_path(); dol(c, "#c9a24a", 3)
+    for k in range(6):
+        elips(c, -20 + k * 8, -18 - (k % 3) * 3, 6, 4); c.set_source_rgba(*hx("#8a5a2a")); c.fill()
+    c.restore()
 
 
 def kapi(c, t):
@@ -1328,22 +1356,54 @@ def _k(t, harf):
     return k if (k or "X")[0] == harf else None
 
 
+def kol_onde(d, ad):
+    """Elleri yüzün önüne çiz (avuç alına, eller ağza, bardak ağza)."""
+    K = M.KARAKTER[ad]; e = d.get("eller", {})
+    sol = e.get("sol", (-128, 380)); sag = e.get("sag", (128, 380))
+    def ciz(cc):
+        if sol[1] < 150:
+            M._kol(cc, K, -M.SHOULDER + 8, 34, sol[0], sol[1], 1, d.get("el_sol", "yumruk"))
+        if sag[1] < 150:
+            M._kol(cc, K, M.SHOULDER - 8, 34, sag[0], sag[1], -1, d.get("el_sag", "yumruk"))
+    d["on_ciz"] = ciz
+    return d
+
+
 def nazife_st(t):
     nk = _k(t, "N")
     if t < BASLA["L19"]:
         return st("kizgin", t, nk, "n", bak=(0.9, 0), eller={"sol": (-128, 380), "sag": (235, 20 + 40 * math.sin(t * 13))},
                   el_sol="acik", el_sag="acik")
+    if t < BASLA["N26"] and t >= UTANC1:                 # utanç: avuç alına
+        e = ease(ramp(t, UTANC1, UTANC1 + 0.25))
+        d = st("uzgun", t, nk, "n", kirp=e > 0.5, kizar=0.9 * e, burus=0.35 * e,
+               eller={"sol": (-128, 380), "sag": (128 - 88 * e, 380 - 585 * e)}, el_sag="acik")
+        d["bas_dy"] = 10 * e; d["bas_aci"] = -6 * e
+        return kol_onde(d, "nazife")
     if t < BASLA["N26"]:
         return st("gulumse", t, nk, "n", bak=(0.9, 0))
     if t < GRIN:
         return st("sinsi", t, nk, "n", bak=(0.9, 0), bas_aci=-10, eller={"sol": (-128, 380), "sag": (150, 0)}, el_sag="acik")
     if t < CEYREK:
         return st("panik", t, nk, "n", bak=(0.9, 0), oval=True)
+    if UTANC2 <= t < BASLA["N27"]:                         # utanç: iki el ağızda
+        e = ease(ramp(t, UTANC2, UTANC2 + 0.2))
+        d = st("saskin", t, nk, "n", oval=True, kizar=0.9 * e, bak=(0, 0),
+               eller={"sol": (-128 + 95 * e, 380 - 470 * e), "sag": (128 - 95 * e, 380 - 470 * e)}, el_sol="acik", el_sag="acik")
+        d["bas_dy"] = 6 * e
+        return kol_onde(d, "nazife")
     if t < BASLA["N27"]:
         return st("gulumse", t, nk, "n", bak=(0.3, -0.9), eller={"sol": (-128, 380), "sag": (175, -300)}, el_sol="acik", el_sag="acik")
     if t < KACIS:
         return st("kizgin", t, nk, "n", bak=(0.9, 0), oval=True, eller={"sol": (-240, -90), "sag": (240, -90)}, el_sol="acik", el_sag="acik")
-    return st("uzgun", t, nk, "n", bak=(0.9, 0.3), eller={"sol": (-70, 20), "sag": (70, 20)}, el_sol="acik", el_sag="acik")
+    if t < CAY + 1.05:
+        return st("uzgun", t, nk, "n", bak=(0.9, 0.3), eller={"sol": (-70, 20), "sag": (70, 20)}, el_sol="acik", el_sag="acik")
+    # çayı alıp tek dikişte içiyor
+    ic = ease(ramp(t, CAY + 1.05, CAY + 1.35))
+    d = st("uzgun", t, nk, "n", bak=(0.9, 0), kirp=t >= CAY + 1.35,
+           eller={"sol": (-128, 380), "sag": (128 - 58 * ic, 380 - 470 * ic)}, el_sag="acik")
+    d["bas_aci"] = -14 * ease(ramp(t, CAY + 1.35, CAY + 1.55)) * (1 - ease(ramp(t, CAY + 2.0, CAY + 2.2)))
+    return kol_onde(d, "nazife")
 
 
 def lina_st(t, bak=(-0.9, 0)):
@@ -1397,8 +1457,10 @@ def cekim(t):
         return "SEVIM_POV"
     if t < _uc("L20"):
         return "L_TEK"
-    if t < BASLA["N26"]:
+    if t < UTANC1:
         return "SEVIM_TEPKI"
+    if t < BASLA["N26"]:
+        return "N_UTANC"
     if t < GRIN:
         return "FISILTI"
     if t < HUYLAN:
@@ -1407,8 +1469,10 @@ def cekim(t):
         return "KANEPE"
     if t < BASLA["L21"]:
         return "N_CEYREK"
-    if t < BASLA["N27"]:
+    if t < UTANC2:
         return "CEYREK_POV"
+    if t < BASLA["N27"]:
+        return "N_UTANC"
     if t < BASLA["L22"]:
         return "N_BAGIR"
     if t < KACIS:
@@ -1543,6 +1607,10 @@ def c_sahne(c, t):
     elif ad == "CEYREK_POV":                         # Lina'nın gözünden çeyrek
         mekan(c, "salon", -40, karart=0.35)
         c.save(); c.translate(540, 900); c.scale(5.0, 5.0); ceyrek(c, 0, 0, t); c.restore()
+    elif ad == "N_UTANC":                            # kaynananın utanç yakın planı
+        mekan(c, "salon", -40)
+        zoom(c, 1.12 + 0.04 * yav, 470, 820)
+        kisi(c, 470, 1150, 1.75, "nazife", nazife_st(t), t)
     elif ad == "N_BAGIR":
         mekan(c, "salon", -40)
         zoom(c, 1.15, 470, 760)
@@ -1568,15 +1636,29 @@ def c_sahne(c, t):
         zoom(c, 1.0 + 0.02 * yav)
         kisi(c, 470, 1150, 1.75, "nazife", nazife_st(t), t)
         ter(c, 640, 760, t)
-    else:                                            # SON_IKILI: boş kanepe, kaynana + Lina
+    else:                                            # SON_IKILI: boş kanepe, kaynana çöker, Lina çay uzatır
         mekan(c, "salon", 300)
-        z = 1.25 - 0.2 * ramp(t, BASLA["L23"], SON)
+        z = 1.25 - 0.15 * ramp(t, BASLA["L23"], CAY + 0.6)
         zoom(c, z, 540, 1000)
-        kisi(c, 310, 1210, 1.12, "nazife", nazife_st(t), t)
-        lb = (0.0, 0) if t >= SON - 0.4 else (-0.9, 0)
-        kisi(c, 760, 1200, 1.1, "lina", lina_st(t, lb), t)
-        tepsi(c, 760, 1200 + 1.1 * 250, 1.05, t)
+        cok = ease(ramp(t, CAY, CAY + 0.3))
+        ny = 1210 + 90 * cok
+        kisi(c, 310, ny, 1.12, "nazife", nazife_st(t), t)
+        yak = ease(ramp(t, CAY + 0.35, CAY + 0.8))
+        lx = 760 - 190 * yak
+        ld = lina_st(t, (-0.9, 0) if t < SON - 0.4 else (0.0, 0))
+        uz = ease(ramp(t, CAY + 0.6, CAY + 0.95)) * (1 - ease(ramp(t, CAY + 1.05, CAY + 1.3)))
+        ld["eller"] = {"sol": (-95 - 90 * uz, 250 - 140 * uz), "sag": (95, 250)}
+        kisi(c, lx, 1200, 1.1, "lina", ld, t)
+        tepsi(c, lx, 1200 + 1.1 * 250, 1.05, t)
         sehpa(c, KACIS + 5)
+        if t >= CAY + 0.6:                               # çay bardağı: Lina'nın elinden kaynananın ağzına
+            g0 = (lx + (-95 - 90) * 1.1, 1200 + (250 - 140) * 1.1 - 6)
+            g1 = (310 + 70 * 1.12, ny - 60 * 1.12)
+            q = ease(ramp(t, CAY + 1.05, CAY + 1.35))
+            gx, gy = g0[0] + (g1[0] - g0[0]) * q, g0[1] + (g1[1] - g0[1]) * q
+            egim = -1.3 * ease(ramp(t, CAY + 1.35, CAY + 1.55)) * (1 - ease(ramp(t, CAY + 2.0, CAY + 2.2)))
+            dolu = 1 - ramp(t, CAY + 1.4, CAY + 1.95)
+            cay_bardak(c, gx, gy, 1.15, egim, dolu)
     sars(c, t, BOTOKS, 0.25, 16); sars(c, t, _uc("L20"), 0.4, 18); sars(c, t, BASLA["N27"], 0.35, 30)
     sars(c, t, KACIS, 0.5, 26); sars(c, t, SAHTE, 0.25, 14)
 
@@ -1723,7 +1805,19 @@ def miks(yol):
     sfx(fx("robot_servo"), BASLA["L19"] - 0.1, 0.3)
     sfx(fx("hud_tarama"), BASLA["L19"], 0.3, -0.3)
     sfx(fx("kapi_zili"), ZIL - 0.2, 0.55)
-    sfx(kes(dongu("misafir_ugultu", GRIN - GIRIS), GRIN - GIRIS, 0.3), GIRIS, 0.25)
+    sfx(kes(dongu("misafir_ugultu", GRIN - GIRIS), GRIN - GIRIS, 0.3), GIRIS, 0.15)
+    sfx(kes(dongu("kadin_sohbet", KACIS - GIRIS), KACIS - GIRIS, 0.4), GIRIS, 0.22)   # altın günü sohbeti
+    for tk in (GIRIS + 1.2, HUYLAN - 0.3, CEYREK - 0.4):
+        sfx(fx("cay_kasik"), tk, 0.3, 0.3)
+    sfx(fx("tabak_dusme"), KACIS + 0.15, 0.55)
+    sfx(fx("seyirci_ooo"), UTANC1 + 0.05, 0.45)
+    sfx(fx("crash_zoom"), UTANC1 - 0.05, 0.35)
+    sfx(fx("crash_zoom"), UTANC2 - 0.05, 0.35)
+    sfx(fx("gulme_kisa"), UTANC2 + 0.2, 0.5)
+    sfx(fx("kanepe_cokus"), CAY + 0.05, 0.6)
+    sfx(fx("cay_kasik"), CAY + 0.65, 0.4)
+    sfx(fx("cay_hupur"), CAY + 1.35, 0.75)
+    sfx(fx("gulme_buyuk"), CAY + 2.05, 0.5)
     sfx(fx("hud_tarama"), TARA, 0.4, 0.3)
     sfx(fx("crash_zoom"), BOTOKS - 0.08, 0.55)
     sfx(fx("seyirci_ooo"), L("L20") - 0.1, 0.55)
