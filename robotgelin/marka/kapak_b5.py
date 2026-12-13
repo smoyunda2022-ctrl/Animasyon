@@ -46,7 +46,7 @@ def karakterler():
     B5.toz(c, 960, 1800, 0.3, 2)
     M.kisi(c, NX, NY, NS, "nazife", st(ifade="kizgin", bak=(0.9, -0.2), ofke=1.0, kizar=0.8, oval=True,
                                        eller=NEL, el_sol="acik", el_sag="acik"), 0.5)
-    M.kisi(c, LX, LY, LS, "lina", st(ifade="bos", bak=(-0.6, 0), on_ciz=lambda cc: B5.sirit(cc),
+    M.kisi(c, LX, LY, LS, "lina", st(ifade="bos", bak=(-0.6, 0), sirit=True,
                                      eller={"sol": (-95, 250), "sag": (95, 250)}), 0.5)
     tx, ty = LX + LS * 0, LY + LS * 250
     B5.tepsi(c, tx, ty, LS * 0.95, 0.5)

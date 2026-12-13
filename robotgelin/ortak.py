@@ -212,6 +212,19 @@ def _led_agiz(c, m, t, kirmizi=False):
         c.rectangle(x - 3, my + 2 - h / 2, 6, h); c.set_source_rgba(*col, 0.95); c.fill()
 
 
+def _sirit_yuz(c, t):
+    """Lina'nın LED sırıtışı: normal ağız yerinde, yüz sınırları içinde."""
+    my = -86
+    elips(c, 0, my + 4, 52, 24); c.set_source_rgba(*hx("#eef0f4")); c.fill()
+    c.move_to(-48, my - 10); c.curve_to(-30, my + 24, 30, my + 24, 48, my - 10)
+    c.curve_to(24, my + 2, -24, my + 2, -48, my - 10); c.close_path()
+    c.set_source_rgb(0.1, 0.13, 0.19); c.fill_preserve(); c.set_source_rgb(0, 0, 0); c.set_line_width(3); c.stroke()
+    for i in range(9):
+        u = -1 + i / 4
+        px = 38 * u; py = my - 2 + 13 * (1 - u * u)
+        c.rectangle(px - 3, py - 5, 6, 9); c.set_source_rgba(0.35, 0.95, 1, 0.95); c.fill()
+
+
 _yuz_v2 = M._yuz
 
 
@@ -227,7 +240,10 @@ def _yuz3(c, K, st, t):
                 c.move_to(sx * 70, -235); c.curve_to(sx * 95, -170, sx * 92, -120, sx * 60, -60)
                 c.set_source_rgba(0.45, 0.5, 0.62, 0.6); c.set_line_width(2.5); c.stroke()
                 elips(c, sx * 78, -110, 5, 5); c.set_source_rgba(0.3, 0.85, 1, 0.7); c.fill()
-            _led_agiz(c, m, t, K.get("goz") == "#ff2a2a")
+            if st.get("sirit"):
+                _sirit_yuz(c, t)
+            else:
+                _led_agiz(c, m, t, K.get("goz") == "#ff2a2a")
         elif m >= 0.06 or sekil == "M":
             _agiz_sekil(c, K, sekil, m)
     else:
@@ -288,12 +304,11 @@ def _yuz4(c, K, st, t):
             rg.add_color_stop_rgba(0, 0.95, 0.1, 0.1, 0.55 * of); rg.add_color_stop_rgba(1, 0.95, 0.1, 0.1, 0)
             elips(c, sx * 50, -125, 62, 50); c.set_source(rg); c.fill()
         if of > 0.4:
-            c.save(); c.translate(52, -212); c.scale(0.9 + 0.15 * math.sin(t * 18), 0.9 + 0.15 * math.sin(t * 18))
-            for a in range(4):
-                c.save(); c.rotate(a * math.pi / 2)
-                c.move_to(4, -4); c.curve_to(6, -14, 14, -16, 16, -6)
-                c.set_source_rgba(0.9, 0.05, 0.1, min(1, of * 1.4)); c.set_line_width(5); c.set_line_cap(1); c.stroke()
-                c.restore()
+            # şakakta zonklayan tek damar (simge yok)
+            k = 1 + 0.25 * max(0, math.sin(t * 14))
+            c.save(); c.translate(70, -205)
+            c.move_to(0, -26); c.curve_to(10 * k, -12, -10 * k, 4, 4, 24)
+            c.set_source_rgba(0.75, 0.05, 0.12, min(1, of * 1.3)); c.set_line_width(5 * k); c.set_line_cap(1); c.stroke()
             c.restore()
         if of > 0.7:
             for sx in (-1, 1):

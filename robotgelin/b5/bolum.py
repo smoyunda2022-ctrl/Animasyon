@@ -1352,8 +1352,8 @@ def lina_st(t, bak=(-0.9, 0)):
     d = st("bos", t, lk, "lina", bak=bak, kirp=False if grin else None)
     d["eller"] = {"sol": (-95, 250), "sag": (95, 250)}
     if grin:
-        d["agiz"] = 0.0; d["on_ciz"] = lambda cc: sirit(cc)
-        d["bas_aci"] = round(min(1, (t - GRIN) / 0.5) * 4) * 8
+        d["agiz"] = 0.0; d["sirit"] = True
+        d["bas_aci"] = round(min(1, (t - GRIN) / 0.5) * 3) * 4
     return d
 
 
@@ -1502,7 +1502,6 @@ def c_sahne(c, t):
         c.rectangle(40, 640, 500, 520); c.set_source_rgba(0, 0, 0, 0.15); c.fill()
         elips(c, 520, 720, 20, 20); c.set_source_rgba(*hx("#e8c040")); c.fill()
         c.restore()
-        etiket(c, "MİSAFİRLER", 540, 780, GIRIS + 0.2, t, "#ffb0d0", 2.0)
     elif ad in ("SEVIM_POV", "SEVIM_TEPKI"):        # Sevim yakın plan, yanında Nermin
         mekan(c, "salon", 360)
         zoom(c, 1.0 + 0.015 * yav)
@@ -1513,8 +1512,6 @@ def c_sahne(c, t):
             catlak(c, hx_, hy_ - 10, 1.8, ramp(t, BOTOKS + 0.5, BOTOKS + 0.8))
             buhar(c, hx_ - 150, hy_ - 220, t, ramp(t, BOTOKS + 0.6, BOTOKS + 0.9))
             buhar(c, hx_ + 150, hy_ - 220, t + 0.3, ramp(t, BOTOKS + 0.6, BOTOKS + 0.9))
-            balon_yazi(c, "HIH!", 800, 760, _uc("L20") + 0.05, t)
-            etiket(c, "BOTOKS ÇATLADI", hx_, hy_ - 340, BOTOKS + 0.9, t, "#ff8a8a", 1.0)
     elif ad == "FISILTI":                            # kaynana Lina'nın kulağına fısıldıyor
         mekan(c, "salon", 100)
         zoom(c, 1.0 + 0.02 * yav)
@@ -1522,7 +1519,6 @@ def c_sahne(c, t):
         c.save(); c.translate(330, 1180 + 520 * 1.6); c.rotate(math.radians(8)); c.translate(-330, -(1180 + 520 * 1.6))
         kisi(c, 330, 1180, 1.6, "nazife", nazife_st(t), t)
         c.restore()
-        yazi(c, "(fısıltı)", 300, 620, 40, "#ffffff", 8, 0.85)
     elif ad == "L_SIRIT":                            # aşırı yakın sırıtış
         mekan(c, "salon", 520, karart=0.25 * ramp(t, GRIN, GRIN + 0.3))
         z = 2.2 + 0.5 * ramp(t, GRIN, HUYLAN)
@@ -1537,15 +1533,12 @@ def c_sahne(c, t):
         kisi(c, 380 + 60 * sok, 970 - 120 * kalk, 1.2, "sevim", sevim_st(t), t)
         c.rectangle(-50, 1380, W + 100, 600); c.set_source_rgb(*hx("#9a5e3a")[:3]); c.fill()
         c.save(); c.translate(0, -180); sehpa(c, t); c.restore()
-        if t >= BASLA["L22"]:
-            yazi(c, "AYAĞA KALKIYORLAR...", 540, 1540, 44, "#ffe14a", 10, ramp(t, BASLA["L22"] + 0.6, BASLA["L22"] + 0.8))
     elif ad == "N_CEYREK":                           # kaynana çeyreği gururla gösteriyor
         mekan(c, "salon", -40)
         zoom(c, 1.0 + 0.03 * yav)
         kisi(c, 470, 1180, 1.6, "nazife", nazife_st(t), t)
         cx, cy = 470 + 1.6 * 175, 1180 - 1.6 * 300
         c.save(); c.translate(cx, cy - 70); c.scale(1.8, 1.8); ceyrek(c, 0, 0, t); c.restore()
-        yazi(c, "ÇEYREK ALTIN TAKILIYOR", 540, 1560, 50, "#ffe14a", 10, ramp(t, CEYREK + 0.1, CEYREK + 0.3))
     elif ad == "CEYREK_POV":                         # Lina'nın gözünden çeyrek
         mekan(c, "salon", -40, karart=0.35)
         c.save(); c.translate(540, 900); c.scale(5.0, 5.0); ceyrek(c, 0, 0, t); c.restore()
@@ -1597,8 +1590,6 @@ def banner(c, t):
     c.set_source_rgb(0.2, 0.1, 0); c.set_line_width(6); c.stroke()
     yazi(c, "BUGÜN: ALTIN GÜNÜ", 0, 22, 60, "#5a1a00", 0)
     c.restore()
-    a = ramp(t, 0.5, 0.7) * (1 - ramp(t, 2.9, 3.2))
-    hud_satir(c, "Kadınlar toplanır, ev sahibine altın takılır", 540, 680, 32, "#ffffff", a, 0.5)
 
 
 def sayac(c, t):
@@ -1625,27 +1616,17 @@ def sayac(c, t):
 
 
 def takip_kutu(c, t):
-    """Ortada büyük takip hatırlatması: Lina'nın ekranı."""
-    p = ramp(t, TAKIP, TAKIP + 0.15) * (1 - ramp(t, TAKIP + 1.6, TAKIP + 1.8))
+    """Küçük takip hatırlatması: sağ üstte, 1,5 sn, göze batmadan."""
+    p = ramp(t, TAKIP, TAKIP + 0.15) * (1 - ramp(t, TAKIP + 1.35, TAKIP + 1.5))
     if p <= 0:
         return
     tik = t >= TAKIP + 0.75
-    c.save(); c.translate(540, 1480); s = 0.7 + 0.3 * ease(p); c.scale(s, s)
-    yuv(c, -440, -150, 880, 300, 36); c.set_source_rgba(0.03, 0.12, 0.2, 0.94 * p); c.fill_preserve()
-    c.set_source_rgba(0.4, 0.95, 1, p); c.set_line_width(5); c.stroke()
-    yazi(c, "Lina'nın sana bir önerisi var:", 0, -78, 38, "#8ff0ff", 0, p)
-    nab = 1 + (0 if tik else 0.05 * math.sin((t - TAKIP) * 12))
-    c.save(); c.scale(nab, nab)
-    yuv(c, -330, -36, 660, 110, 55); c.set_source_rgba(*hx("#1fbf4a" if tik else "#e8202a", p)); c.fill()
-    yazi(c, "TAKİP EDİLDİ ✓" if tik else "+ TAKİP ET", 0, 38, 58, "#ffffff", 0, p)
-    c.restore()
-    q = ease(ramp(t, TAKIP + 0.3, TAKIP + 0.7))           # parmak
-    fx_, fy_ = 420 - 330 * q, 220 - 170 * q
-    elips(c, fx_, fy_, 30, 30); c.set_source_rgba(1, 1, 1, 0.95 * p); c.fill_preserve()
-    c.set_source_rgba(0, 0, 0, 0.6 * p); c.set_line_width(4); c.stroke()
-    if TAKIP + 0.7 <= t < TAKIP + 1.0:
-        r = 30 + 200 * (t - TAKIP - 0.7)
-        elips(c, 90, 50, r, r); c.set_source_rgba(1, 1, 1, 0.8 * (1 - (t - TAKIP - 0.7) / 0.3)); c.set_line_width(5); c.stroke()
+    c.save(); c.translate(820 + 300 * (1 - ease(p)), 560)
+    yuv(c, -170, -38, 340, 76, 38); c.set_source_rgba(*hx("#1fbf4a" if tik else "#e8202a", 0.92 * p)); c.fill()
+    yazi(c, "TAKİP EDİLDİ ✓" if tik else "+ TAKİP ET", 0, 14, 38, "#ffffff", 0, p)
+    q = ease(ramp(t, TAKIP + 0.3, TAKIP + 0.7))
+    elips(c, 150 - 120 * q, 90 - 70 * q, 20, 20); c.set_source_rgba(1, 1, 1, 0.9 * p); c.fill_preserve()
+    c.set_source_rgba(0, 0, 0, 0.5 * p); c.set_line_width(3); c.stroke()
     c.restore()
 
 
@@ -1661,28 +1642,15 @@ def hud_satir(c, metin, x, y, boy, renk, a, hiza=0.0):
 
 def c_ust(c, t, hook=False):
     ad = cekim(t)
-    if ad == "L_TEK" and t < ZIL:
-        hud(c, t, "LİN-5 · MOD SEÇİMİ")
-        if t >= KIBAR:
-            damga(c, "MOD: KİBAR ✓", 540, 1480, KIBAR, t, "#1fbf4a", 74, -0.06)
     if ad == "SEVIM_POV":
-        hud(c, t, "LİN-5 · MİSAFİR TARAMA")
         hedef(c, 470, 1130 - 160 * 1.8, 230, t, "SEVİM HANIM", (0.3, 0.9, 1), ramp(t, TARA, TARA + 0.3))
-        hud_satir(c, "YAŞ: 64", 90, 1560, 42, "#8ff0ff", ramp(t, TARA + 0.3, TARA + 0.45))
-        hud_satir(c, "BOTOKS: VAR ✓", 90, 1640, 48, "#7dff9a", ramp(t, TARA + 0.6, TARA + 0.75))
-    if ad == "L_SIRIT":
-        hud_satir(c, "GÜLÜMSEME: %500", 540, 1560, 48, "#8ff0ff", ramp(t, GRIN + 0.2, GRIN + 0.35), 0.5)
     if ad == "CEYREK_POV":
-        hud(c, t, "LİN-5 · METAL ANALİZİ")
         hedef(c, 540, 960, 260, t, "ÇEYREK ALTIN", (1, 0.85, 0.2) if t < SAHTE else (1, 0.25, 0.25), ramp(t, BASLA["L21"], BASLA["L21"] + 0.3), alt=True)
-        hud_satir(c, "ALTIN: %0", 540, 1450, 52, "#ffb0b0", ramp(t, BASLA["L21"] + 0.3, BASLA["L21"] + 0.45), 0.5)
-        hud_satir(c, "PİRİNÇ: %100", 540, 1540, 52, "#ffb0b0", ramp(t, BASLA["L21"] + 0.5, BASLA["L21"] + 0.65), 0.5)
         if t >= SAHTE:
             damga(c, "SAHTE ✗", 540, 700, SAHTE, t, "#ff2a2a", 130, -0.1)
     if hook:
         return
     banner(c, t)
-    sayac(c, t)
     takip_kutu(c, t)
 
 
@@ -1705,8 +1673,6 @@ def c_son(c, t):
     q = ease(ramp(t, SON + 0.7, SON + 1.25))
     elips(c, 900 - 330 * q, 1480 - 200 * q, 38, 38); c.set_source_rgba(1, 1, 1, 0.95 * b); c.fill_preserve()
     c.set_source_rgba(0, 0, 0, 0.6 * b); c.set_line_width(4); c.stroke()
-    d = ramp(t, SON + 0.5, SON + 0.7)
-    yazi(c, "6. BÖLÜMÜ KAÇIRMA!", 540, 1440, 56, "#ffffff", 10, d)
 
 
 # ---------------------------------------------------------------- kare
@@ -1719,7 +1685,7 @@ def kare(t, hook=False, altsiz=False):
     c_sahne(c, t)
     c.restore()
     c_ust(c, t, hook)
-    if not hook:
+    if not hook and t >= SKOR1 - 0.3:
         skor_tabela(c, t)
     if not altsiz and t < SON:
         altyazi(c, t)
@@ -1755,8 +1721,6 @@ def miks(yol):
     sfx(S.whoosh(0.25), 0.25, 0.35)
     sfx(fx("robot_servo"), BASLA["L19"] - 0.1, 0.3)
     sfx(fx("hud_tarama"), BASLA["L19"], 0.3, -0.3)
-    sfx(S.ding(), KIBAR, 0.4)
-    sfx(fx("sayac_dolum"), SAYAC0, 0.35)
     sfx(fx("kapi_zili"), ZIL - 0.2, 0.55)
     sfx(kes(dongu("misafir_ugultu", GRIN - GIRIS), GRIN - GIRIS, 0.3), GIRIS, 0.25)
     sfx(fx("hud_tarama"), TARA, 0.4, 0.3)
@@ -1765,8 +1729,7 @@ def miks(yol):
     sfx(fx("gulme_buyuk"), L("L20") + 0.25, 0.6)
     sfx(fx("crash_zoom"), L("L20") - 0.05, 0.45)
     sfx(fx("sus_vurus"), L("L20") + 0.05, 0.4)
-    sfx(fx("sayac_dolum"), SAYAC1, 0.5)
-    sfx(fx("takip_bip"), TAKIP + 0.7, 0.7)
+    sfx(fx("takip_bip"), TAKIP + 0.7, 0.35)
     sfx(fx("takip_bip"), SON + 1.25, 0.7)
     sfx(S.whoosh(0.2), TAKIP, 0.35)
     sfx(fx("led_sirit"), GRIN, 0.55)
@@ -1775,13 +1738,11 @@ def miks(yol):
     sfx(fx("korku_sting"), GRIN + 0.05, 0.2)
     sfx(fx("seyirci_gasp"), HUYLAN, 0.4)
     sfx(fx("gulme_kisa"), HUYLAN + 0.35, 0.55)
-    sfx(fx("sayac_dolum"), SAYAC2, 0.5)
     sfx(fx("altin_ting"), CEYREK + 0.05, 0.6)
     sfx(fx("hud_tarama"), CEYREK + 0.15, 0.35)
     sfx(fx("reddedildi"), SAHTE, 0.45); sfx(fx("bas_vurus"), SAHTE, 0.35)
     sfx(fx("seyirci_ooo"), L("L21") + 0.05, 0.5)
     sfx(fx("crash_zoom"), BASLA["N27"] - 0.1, 0.6)
-    sfx(fx("alarm_robot"), SAYAC3, 0.55)
     sfx(fx("toz_bulutu"), KACIS, 0.6)
     sfx(fx("kacis_adim"), KACIS + 0.05, 0.6, 0.4)
     sfx(fx("bardak_devril"), KACIS + 0.12, 0.6)
