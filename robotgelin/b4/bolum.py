@@ -1450,8 +1450,8 @@ def c_kart(c, t):
     a = ramp(t, KART + 0.3, KART + 0.55)
     yazi(c, "SONRAKİ BÖLÜM: ALTIN GÜNÜ", 540, 1330, 52, "#ff6b6b", 9, a)
     b = ramp(t, KART + 0.8, KART + 1.05)
-    yazi(c, "Kaynananızı kaça satardınız?", 540, 1430, 54, "#ffffff", 10, b)
-    yazi(c, "Yorumlara yaz!", 540, 1505, 54, "#ffe14a", 10, b)
+    yazi(c, "Lina'nın ilanına", 540, 1430, 56, "#ffffff", 10, b)
+    yazi(c, "SİZ NE YAZARDINIZ? 👇".replace(" 👇", ""), 540, 1505, 58, "#ffe14a", 10, b)
     d = ramp(t, KART + 1.3, KART + 1.5)
     yazi(c, "5. BÖLÜM BU AKŞAM 20:00", 540, 1600, 44, "#ffffff", 8, d * (0.75 + 0.25 * math.sin(p * 6)))
 
