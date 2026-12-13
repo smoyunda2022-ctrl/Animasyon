@@ -40,6 +40,7 @@ Hedef: ortalama izlenme %75–80.
 2. **1 saniyeden uzun boş an yok.** Her an ya replik ya görsel espri ya tepki.
 3. **Çekim çeşitliliği.** Aynı geniş plan art arda 4 sn'den uzun sürmez.
 4. **Merak sayacı.** Köşede "KAYNANANIN PLANI: 1/3" gibi ilerleme göstergesi.
+5. **Ortada takip hatırlatması (deneme, 5. bölümden).** İlk büyük kahkahadan hemen sonra, üst köşede 1,5 sn: Lina'nın ekranında "TAKİP ET +" butonu, parmağı dokunur, "TAKİP EDİLDİ ✓" olur, küçük bip. Replik ya da espri kurulurken gösterilmez. Yayından sonra tutma grafiğinde o saniyede düşüş varsa kaldırılır.
 
 ## 4. Son
 1. **Kart yerine bindirme.** Yazılar son sahnenin üstüne ~1,5 sn bindirilir; ayrı 3 sn'lik kart yok.
