@@ -1,0 +1,31 @@
+SARAYA DÜŞTÜK - LEONARDO ARKA PLAN PROMPTLARI
+=============================================
+Ayarlar: 9:16 (768x1344), 4 üretim, Style: Illustration (yoksa Dynamic). Beğendiğini upscale et.
+Negatif prompt kutusu olmadığı için "yasaklar" promptların içine yazıldı. Promptu olduğu gibi kopyala.
+
+-------------------------------------------------------------
+1) UYANIŞ - YERDEN BAKIŞ  (TAMAM, elimizde var)
+-------------------------------------------------------------
+
+-------------------------------------------------------------
+2) BÜYÜK SALON - GÖZ HİZASI (konuşma sahneleri)
+-------------------------------------------------------------
+Eye-level view inside an empty Ottoman palace audience hall in 1520, red and white striped pointed arches on marble columns, blue İznik tile walls with geometric and floral patterns only, tall lattice windows with golden dawn sunbeams and floating dust, glowing hanging oil lamps, red carpet floor, open empty space in the center of the room, completely empty room, nobody in the scene, no human figures anywhere, no paintings of people, no text, 2D cartoon illustration style, flat shading with soft gradients, clean dark outlines, rich warm colors, cinematic dim lighting
+
+-------------------------------------------------------------
+3) KOŞU - UZUN KORİDOR (ortada kaybolan perspektif)
+-------------------------------------------------------------
+First-person view standing in the middle of a long empty Ottoman palace corridor, strong one-point perspective with the vanishing point exactly in the center, repeating red and white striped pointed arches, blue İznik tile walls with geometric patterns only, oil lamps on the walls, stone floor with a long red runner carpet leading into the distance, completely empty corridor, nobody in the scene, no human figures, no paintings of people, no text, 2D cartoon illustration style, flat shading with soft gradients, clean dark outlines, rich warm colors, cinematic dim lighting
+
+-------------------------------------------------------------
+4) KÖŞE DÖNÜŞÜ (vazolu)
+-------------------------------------------------------------
+View from the middle of an empty Ottoman palace corridor that turns sharply to the left at the end, red and white striped pointed arches, İznik tile walls with geometric patterns only, a large blue and white porcelain vase on a wooden pedestal standing alone at the corner, oil lamps, stone floor, completely empty corridor, nobody in the scene, no human figures, no paintings of people, no text, 2D cartoon illustration style, flat shading with soft gradients, clean dark outlines, rich warm colors, cinematic dim lighting
+
+-------------------------------------------------------------
+5) "DÜN GECE" - DEDENİN ÇAY OCAĞI
+-------------------------------------------------------------
+Interior of a small old Istanbul tea house at night, dark wooden walls, warm oil lamp light, a round window showing the full moon, a low wooden table in the foreground with a copper tray and three Turkish tulip shaped tea glasses with steam, an antique copper teapot, mysterious cozy atmosphere, completely empty room, nobody in the scene, no human figures, no text, 2D cartoon illustration style, flat shading with soft gradients, clean dark outlines, rich warm colors, cinematic dim lighting
+
+-------------------------------------------------------------
+NOT: Görselde yine insan çıkarsa ya da duvarda insan resmi olursa o sonucu kullanma, yeniden üret.
