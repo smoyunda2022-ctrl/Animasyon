@@ -20,7 +20,7 @@ M.KARAKTER["burak"] = dict(ten="#e2a982", sac="#151110", sacstil="burak", kapuso
                            goz="#3a2618", kadin=False, tam_sakal="#1f1612", biyik=True, biyik_renk="#1f1612")
 M.KARAKTER["yeniceri"] = dict(ten="#d49d78", sac="#2b1e16", sacstil="bork", ust="#a51f28", ust_tip="toren",
                               goz="#3a2618", kadin=False, biyik=True, biyik_renk="#2b1e16", yanak=0.15)
-M.KARAKTER["pasa"] = dict(ten="#dcab8a", sac="#9a948c", sacstil="kavuk", ust="#8e1f2b", ust_tip="pasa_kaftan",
+M.KARAKTER["pasa"] = dict(ten="#dcab8a", sac="#9a948c", sacstil="kavuk", ust="#7d828c", ust_tip="pasa_kaftan",
                           goz="#3a2a20", kadin=False, biyik=True, biyik_renk="#b8b2aa", uzun_sakal="#c9c3bb", yanak=0.2)
 
 _govde_eski = M._govde
@@ -92,26 +92,27 @@ def _govde(c, K):
         elips(c, 10, -74, 14, 10); dol(c, "#f1ead8", 3)
         c.rectangle(-16, 6, 32, 14); dol(c, "#e8b83a", 3)
         c.restore()
-    elif t == "pasa_kaftan":                             # paşa: sırmalı brokar kaftan, kürk yaka
+    elif t == "pasa_kaftan":                             # paşa: gümüş-gri şam işi brokar, koyu kürk yaka, siyah kuşak
         c.save()
         c.move_to(-S_ - 8, 40); c.curve_to(-S_ - 6, 0, -80, -6, -45, -8); c.line_to(45, -8)
         c.curve_to(80, -6, S_ + 6, 0, S_ + 8, 40); c.line_to(128, 520); c.line_to(-128, 520); c.close_path(); c.clip()
-        for y in range(30, 520, 70):                                                         # çintemani benzeri altın desen
-            for x in range(-120, 140, 70):
-                ox = 35 if (y // 70) % 2 else 0
-                for dx in (-10, 10):
-                    elips(c, x + ox + dx, y, 7, 7); c.set_source_rgba(0.95, 0.78, 0.3, 0.75); c.fill()
-                elips(c, x + ox, y + 14, 7, 7); c.set_source_rgba(0.95, 0.78, 0.3, 0.75); c.fill()
+        for y in range(0, 560, 80):                                                          # büyük ogee (şam) motifleri
+            for x in range(-160, 180, 64):
+                cx = x + (32 if (y // 80) % 2 else 0)
+                c.move_to(cx, y - 36); c.curve_to(cx + 30, y - 20, cx + 26, y + 20, cx, y + 36)
+                c.curve_to(cx - 26, y + 20, cx - 30, y - 20, cx, y - 36); c.close_path()
+                c.set_source_rgba(0.88, 0.9, 0.94, 0.45); c.set_line_width(4); c.stroke_preserve()
+                c.set_source_rgba(*koyu(u, 0.75)[:3], 0.5); c.fill()
+                elips(c, cx, y, 8, 12); c.set_source_rgba(0.9, 0.92, 0.95, 0.55); c.fill()
         c.restore()
-        c.move_to(-30, -6); c.line_to(0, 60); c.line_to(30, -6); c.close_path(); dol(c, "#f3e7c4", 3)     # iç entari
-        for sx in (-1, 1):                                                                   # kürk yaka iki yanda
-            c.move_to(sx * 40, -10); c.curve_to(sx * 90, -10, sx * 100, 40, sx * 70, 120); c.line_to(sx * 52, 520)
-            c.line_to(sx * 8, 520); c.line_to(sx * 14, 70); c.close_path(); dol(c, "#7a5532", 3)
-            for k in range(12):
-                c.move_to(sx * (30 + (k % 3) * 12), 20 + k * 40); c.line_to(sx * (36 + (k % 3) * 12), 34 + k * 40)
-                c.set_source_rgba(0.35, 0.22, 0.12, 0.6); c.set_line_width(3); c.stroke()
-        c.rectangle(-60, 270, 120, 36); dol(c, "#e8b83a", 3)                                 # altın kemer
-        elips(c, 0, 288, 18, 14); dol(c, "#2f9a5a", 3)
+        c.move_to(-34, -6); c.line_to(0, 70); c.line_to(34, -6); c.close_path(); dol(c, "#2a2a30", 3)     # koyu iç entari
+        for sx in (-1, 1):                                                                   # koyu kürk yaka, önden iner
+            c.move_to(sx * 36, -14); c.curve_to(sx * 110, -20, sx * 124, 40, sx * 96, 110); c.line_to(sx * 60, 520)
+            c.line_to(sx * 14, 520); c.line_to(sx * 20, 70); c.close_path(); dol(c, "#2e2520", 3)
+            for k in range(14):
+                c.move_to(sx * (28 + (k % 3) * 14), 10 + k * 36); c.line_to(sx * (34 + (k % 3) * 14), 26 + k * 36)
+                c.set_source_rgba(0.5, 0.42, 0.36, 0.6); c.set_line_width(3); c.stroke()
+        c.rectangle(-20, 250, 40, 60); dol(c, "#1c1c22", 2)                                 # kuşak (yakaların arası)
     else:                                                # yeniçeri kaftanı: önü açık, kırmızı kuşak
         c.move_to(-36, -6); c.line_to(0, 90); c.line_to(36, -6); c.close_path(); dol(c, "#c9302c", 3)
         for sx in (-1, 1):
@@ -171,17 +172,15 @@ def _sac_on(c, K, t):
         elips(c, 0, -240, 12, 10); dol(c, "#c9302c", 2)
         elips(c, 0, -482, 14, 10); dol(c, "#e8b83a", 3)
         return
-    if K["sacstil"] == "kavuk":                          # paşa kavuğu: katmanlı beyaz sarık, kırmızı tepe
-        c.move_to(-118, -190); c.curve_to(-150, -260, -130, -420, -60, -440); c.line_to(60, -440)
-        c.curve_to(130, -420, 150, -260, 118, -190); c.curve_to(40, -214, -40, -214, -118, -190); c.close_path()
-        dol(c, "#fbf8f1")
-        for k in range(6):                                                                   # sarık katları (çapraz)
-            y0 = -210 - k * 38
-            c.move_to(-128 + k * 6, y0); c.curve_to(-40, y0 - 30, 60, y0 - 10, 128 - k * 6, y0 - 34)
+    if K["sacstil"] == "kavuk":                          # paşa kavuğu: beyaz sarılmış yuvarlak sarık, üstte koyu külah
+        c.move_to(-70, -300); c.curve_to(-70, -380, 70, -380, 70, -300); c.close_path(); dol(c, "#5a3a2a")
+        c.move_to(-122, -196); c.curve_to(-150, -250, -140, -320, -90, -330); c.curve_to(-40, -350, 40, -350, 90, -330)
+        c.curve_to(140, -320, 150, -250, 122, -196); c.curve_to(40, -216, -40, -216, -122, -196); c.close_path()
+        dol(c, "#f8f5ee")
+        for k in range(4):                                                                   # sarık katları
+            y0 = -214 - k * 30
+            c.move_to(-134 + k * 4, y0); c.curve_to(-50, y0 - 24, 50, y0 - 4, 134 - k * 4, y0 - 26)
             c.set_source_rgba(0.72, 0.68, 0.6, 0.7); c.set_line_width(4); c.stroke()
-        c.move_to(-58, -440); c.curve_to(-50, -500, 50, -500, 58, -440); c.close_path(); dol(c, "#a8202c")
-        elips(c, 70, -330, 14, 18); dol(c, "#2f9a5a", 3)                                    # zümrüt
-        c.move_to(70, -348); c.curve_to(90, -420, 120, -440, 140, -470); c.set_source_rgb(0.15, 0.12, 0.1); c.set_line_width(6); c.stroke()
         return
     if K["sacstil"] == "burak":                          # yanlar kısa, tepede topuz
         col = K["sac"]

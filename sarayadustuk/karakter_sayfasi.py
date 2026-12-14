@@ -18,7 +18,7 @@ c.text_path(t); c.set_source_rgb(0.1, 0.05, 0.05); c.set_line_width(14); c.strok
 c.set_font_size(36); t = "karakterler · 1520, Topkapı Sarayı"; e = c.text_extents(t); c.move_to(540 - e.x_advance / 2, 395); c.set_source_rgb(1, 0.95, 0.85); c.show_text(t)
 for ad, x, y, sc, st, ust, alt in (("emre_s", 140, 1110, 0.62, dict(ifade="panik", bak=(0.3, 0), oval=True), "EMRE", "panik olan"),
                                    ("yeniceri", 400, 1080, 0.68, dict(ifade="kizgin", bak=(0, 0)), "YENİÇERİ", "saray muhafızı"),
-                                   ("pasa", 680, 1080, 0.68, dict(ifade="sinsi", bak=(-0.2, 0)), "PAŞA", "divan"),
+                                   ("pasa", 680, 1080, 0.68, dict(ifade="sakin", bak=(-0.2, 0), eller={"sol": (-30, 240), "sag": (30, 240)}), "PAŞA", "divan"),
                                    ("burak", 940, 1110, 0.62, dict(ifade="gulumse", bak=(-0.3, 0)), "BURAK", "rahat, fırsatçı")):
     st.update(kirp=False, bob=0)
     O.kisi(c, x, y, sc, ad, st, 0.5)
