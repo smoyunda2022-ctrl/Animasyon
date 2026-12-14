@@ -178,7 +178,7 @@ def kelimeler(k):
     return out
 
 
-VURGU = {"E": "#6fd0ff", "B": "#ffa040", "Y": "#ff4a4a"}
+VURGU = {"E": "#6fd0ff", "B": "#ffe14a", "Y": "#ff4a4a"}
 
 
 def altyazi(c, t):
@@ -761,9 +761,10 @@ def bacaklar(c, K, mod, faz=0.0):
     p = hx(K.get("pantolon", "#333a48")); a_ = hx(K.get("ayakkabi", "#eeeeee"))
     for i, sx in enumerate((-1, 1)):
         kalk = max(0.0, math.sin(faz + i * math.pi)) if mod == "kos" else 0.0
+        acik = (70 + 30 * (i == faz % 2)) if mod == "yat" else 0
         hx0, hy0 = sx * 52, 470
-        fx_, fy_ = sx * (60 - 14 * kalk), 820 - 210 * kalk
-        diz_x, diz_y = sx * (62 + 22 * kalk), 650 - 110 * kalk
+        fx_, fy_ = sx * (60 - 14 * kalk + acik), 820 - 210 * kalk - 0.3 * acik
+        diz_x, diz_y = sx * (62 + 22 * kalk + acik * 0.55), 650 - 110 * kalk
         c.set_line_cap(1); c.set_line_join(1)
         c.move_to(hx0, hy0); c.line_to(diz_x, diz_y); c.line_to(fx_, fy_)
         c.set_source_rgb(0.1, 0.07, 0.06); c.set_line_width(84); c.stroke()
@@ -1068,26 +1069,96 @@ def yatan(c, x, y, s, ad, d, t, aci):
     c.restore()
 
 
+@functools.lru_cache(None)
+def hali_yuzey():
+    """Kuşbakışı Osmanlı halısı: madalyon, köşebent, bordür."""
+    s_ = cairo.ImageSurface(cairo.FORMAT_ARGB32, 1400, 2300)
+    c = cairo.Context(s_)
+    c.set_source_rgb(*hx("#5a3a2a")[:3]); c.paint()                                  # ahşap zemin
+    for xx in range(0, 1400, 110):
+        c.rectangle(xx, 0, 106, 2300); c.set_source_rgba(0.45, 0.28, 0.18, 0.5 + 0.2 * ((xx // 110) % 2)); c.fill()
+    x0, y0, x1, y1 = 90, 120, 1310, 2180
+    c.rectangle(x0, y0, x1 - x0, y1 - y0); c.set_source_rgb(*hx("#1f3c6e")[:3]); c.fill()    # bordür
+    for k in range(0, int(y1 - y0), 70):
+        for xx in (x0 + 45, x1 - 45):
+            c.save(); c.translate(xx, y0 + k + 35); c.rotate(math.pi / 4)
+            c.rectangle(-16, -16, 32, 32); c.set_source_rgb(*hx("#e8b83a")[:3]); c.fill(); c.restore()
+    for k in range(0, int(x1 - x0), 70):
+        for yy in (y0 + 45, y1 - 45):
+            c.save(); c.translate(x0 + k + 35, yy); c.rotate(math.pi / 4)
+            c.rectangle(-16, -16, 32, 32); c.set_source_rgb(*hx("#e8b83a")[:3]); c.fill(); c.restore()
+    c.rectangle(x0 + 95, y0 + 95, x1 - x0 - 190, y1 - y0 - 190); c.set_source_rgb(*hx("#8e1f26")[:3]); c.fill()
+    r = np.random.default_rng(2)
+    for _ in range(140):                                                           # dağınık çiçek motifleri
+        xx, yy = r.uniform(x0 + 120, x1 - 120), r.uniform(y0 + 120, y1 - 120)
+        for a in range(6):
+            c.save(); c.translate(xx, yy); c.rotate(a * math.pi / 3)
+            elips(c, 0, -12, 6, 11); c.set_source_rgba(*hx(["#e8b83a", "#f1e6d2", "#2aa39a"][_ % 3], 0.85)); c.fill(); c.restore()
+    cx, cy = 700, 1150                                                             # orta madalyon
+    for rr, col in ((330, "#1f3c6e"), (300, "#f1e6d2"), (250, "#b8282a"), (150, "#e8b83a"), (80, "#1f3c6e")):
+        c.save(); c.translate(cx, cy); c.scale(1, 1.5)
+        c.move_to(0, -rr); c.line_to(rr * 0.8, 0); c.line_to(0, rr); c.line_to(-rr * 0.8, 0); c.close_path()
+        c.set_source_rgb(*hx(col)[:3]); c.fill(); c.restore()
+    for qx, qy in ((x0 + 95, y0 + 95), (x1 - 95, y0 + 95), (x0 + 95, y1 - 95), (x1 - 95, y1 - 95)):   # köşebentler
+        c.save(); c.translate(qx, qy); c.arc(0, 0, 200, 0, 2 * math.pi); c.clip()
+        c.arc(0, 0, 190, 0, 2 * math.pi); c.set_source_rgb(*hx("#1f3c6e")[:3]); c.fill()
+        c.arc(0, 0, 130, 0, 2 * math.pi); c.set_source_rgb(*hx("#e8b83a")[:3]); c.fill(); c.restore()
+    c.rectangle(x0 + 95, y0 + 95, x1 - x0 - 190, y1 - y0 - 190); c.set_source_rgb(*hx("#e8b83a")[:3]); c.set_line_width(10); c.stroke()
+    return s_
+
+
+def yatan_golge(c, x, y, s):
+    c.save(); c.translate(x + 18 * s, y + 230 * s); c.scale(1, 2.2)
+    g = cairo.RadialGradient(0, 0, 0, 0, 0, 230 * s)
+    g.add_color_stop_rgba(0, 0, 0, 0, 0.4); g.add_color_stop_rgba(1, 0, 0, 0, 0)
+    c.set_source(g); c.arc(0, 0, 230 * s, 0, 2 * math.pi); c.fill(); c.restore()
+
+
 def sahne_uyanis(c, t, T=None):
-    """Geniş açı: Emre ve Burak halıda uyuyor, arkalarında mızraklı yeniçeri dikiliyor."""
+    """Kuşbakışı: Emre ve Burak halıda yan yana uyuyor; tepeden yeniçerinin gölgesi ve mızrağı."""
     T = t if T is None else T
-    z = 1.0 + 0.1 * ease(ramp(t, KALK, BASLA["B01"]))
-    salon(c, t, ox=780, z=1.0)
-    c.save(); zoom(c, z, 380, 1250)
-    yx, yy, ys = 600, 830, 0.6                                          # yeniçeri (arkada)
-    golge(c, yx, yy + 840 * ys, 170)
-    mizrak(c, yx + 150 * ys, yy + 820 * ys, yx + 150 * ys, yy - 640 * ys, 0)
-    kisi(c, yx, yy, ys, "yeniceri", dict(yeniceri_st(T), bacak=("dur", 0)), T)
-    p = ease(ramp(T, KALK, KALK + 0.55))                                 # Emre doğruluyor
-    ex, ey = 200 + 120 * p, 1430 - 250 * p
-    golge(c, 360, 1470, 260)
-    yatan(c, ex, ey, 0.6, "emre_s", dict(emre_st(T), bacak=("dur", 0)), T, -90 + 90 * p)
-    golge(c, 780, 1470, 260)
-    yatan(c, 900, 1440, 0.6, "burak", dict(burak_st(T), bacak=("dur", 0)), T, 90)
+    u = ease(ramp(t, KALK, BASLA["B01"]))
+    c.save()
+    zoom(c, 1.0 + 0.04 * t + 0.32 * u, 300, 880)
+    c.translate(540, 960); c.rotate(math.radians(-4 + 4 * u)); c.translate(-540, -960)
+    c.set_source_surface(hali_yuzey(), -160, -190); c.paint()
+    es, bs = 0.72, 0.72
+    for mx_, my_ in ((290, 990 - 170 * es), (810, 970 - 170 * bs)):                 # başların altında minderler
+        c.save(); c.translate(mx_, my_); c.rotate(0.05)
+        yuv(c, -150, -70, 300, 140, 40); dol(c, "#2f6f5a", 5)
+        for k in range(4):
+            c.move_to(-130 + k * 86, -70); c.line_to(-130 + k * 86, 70); c.set_source_rgba(*hx("#e8b83a", 0.7)); c.set_line_width(6); c.stroke()
+        for qx in (-150, 150):
+            for qy in (-70, 70):
+                elips(c, qx, qy, 12, 12); dol(c, "#e8b83a", 3)
+        c.restore()
+    yatan_golge(c, 290, 990, es); yatan_golge(c, 810, 970, bs)
+    de = emre_st(T); de["bob"] = 0
+    if T >= KALK:
+        de.update(eller={"sol": (-250, 330), "sag": (230, 300)}, el_sol="acik", el_sag="acik")
+    else:
+        de.update(eller={"sol": (-250, 330), "sag": (230, 300)}, el_sol="acik", el_sag="acik", bas_aci=-12)
+    kisi(c, 290, 990, es, "emre_s", dict(de, bacak=("yat", 0)), T)
+    db = burak_st(T); db.update(bob=0, eller={"sol": (-200, -150), "sag": (260, 360)}, el_sol="acik", el_sag="acik",
+                                bas_aci=14, agiz=0.5 + 0.2 * math.sin(t * 3), oval=True)
+    kisi(c, 810, 970, bs, "burak", dict(db, bacak=("yat", 1)), T)
+    zzz(c, 850, 780, t, 1.0)
     c.restore()
-    if T < BASLA["B01"]:
-        zzz(c, 870, 1360, t, 1.0)
-    vinyet(c, 0.4)
+    # tepeden yeniçeri: gölgesi, kırmızı çizmeleri ve aşağı uzanan mızrak
+    c.save()
+    g = cairo.LinearGradient(0, 0, 0, 900)
+    g.add_color_stop_rgba(0, 0, 0, 0, 0.7); g.add_color_stop_rgba(1, 0, 0, 0, 0)
+    c.move_to(120, 0); c.curve_to(160, 700, 700, 720, 820, 0); c.close_path(); c.set_source(g); c.fill()
+    for bx, ry in ((390, 1.0), (560, 0.95)):                                       # kırmızı çizmeler (tepeden)
+        c.save(); c.translate(bx, 150); c.scale(1, 1.7 * ry)
+        elips(c, 0, 0, 64, 52); dol(c, "#9a1c22", 6)
+        elips(c, 0, -10, 40, 26); c.set_source_rgba(1, 1, 1, 0.18); c.fill(); c.restore()
+    titre = 3 * math.sin(t * 2)
+    c.save(); c.scale(1.4, 1.4)
+    mizrak(c, 560 / 1.4, -100, (330 + titre) / 1.4, 560 / 1.4, 0.7 * (0.5 + 0.5 * math.sin(t * 3)))
+    c.restore()
+    c.restore()
+    vinyet(c, 0.45)
 
 
 def sahne_burak(c, t):
@@ -1095,7 +1166,6 @@ def sahne_burak(c, t):
     salon(c, t, ox=1180, z=1.15 + 0.03 * u, fx_=540, fy_=1100)
     ger = ease(ramp(u, 0.15, 0.5)) * (1 - ease(ramp(u, 1.1, 1.5)))
     kisi(c, 560, 1250 - 30 * ger, 1.25, "burak", burak_st(t), t)
-    kisi(c, 120, 1330, 1.15, "emre_s", st("saskin", t, None, "emre_s", bak=(1, 0)), t)   # solda Emre bakıyor
     vinyet(c, 0.4)
 
 
@@ -1112,9 +1182,9 @@ def sahne_yeniceri(c, t):
     mizrak(c, x + 150 * s, y + 900, x + 150 * s, y - 760 * s, ease(ramp(u, 0.1, 0.25)) * (1 - ramp(u, 0.5, 0.9)))
     kisi(c, x, y, s, "yeniceri", yeniceri_st(t), t)
     c.restore()
-    for xx, ad in ((180, "emre_s"), (900, "burak")):                     # önde yukarı bakan kankalar
-        d = st("panik", t, None, ad, bak=(0.4 if xx < 500 else -0.4, -1), oval=True)
-        kisi(c, xx, 1800 + 120 * tilt, 1.05, ad, d, t)
+    for xx, ad in ((95, "emre_s"), (985, "burak")):                      # önde, kadraj köşelerinde yukarı bakan kankalar
+        d = st("panik", t, None, ad, bak=(0.6 if xx < 500 else -0.6, -1), oval=True)
+        kisi(c, xx, 1880 + 120 * tilt, 1.05, ad, d, t)
     c.rectangle(0, 0, W, H); c.set_source_rgba(0.05, 0.02, 0.1, 0.18); c.fill()
     vinyet(c, 0.6)
 
@@ -1250,31 +1320,37 @@ def koridor(c, t, hiz=3.2):
 
 
 def sahne_kosu(c, t):
+    """Bel planı koşu: kemerler kameraya akar, kollar pompalar, gövde öne eğik ve zıplar."""
     u = t - KOS
-    koridor(c, t)
-    muhafizlar_arka = [(380, 0.38), (700, 0.36), (540, 0.34)]
-    for i, (x, s) in enumerate(muhafizlar_arka):                       # arkadan kovalayan yeniçeriler
-        yy = 900 + 40 * abs(math.sin(t * 13 + i))
-        mizrak(c, x + 150 * s, yy + 700 * s, x + 150 * s + 40, yy - 700 * s, 0)
-        kisi(c, x, yy, s, "yeniceri", st("kizgin", t, None, "yeniceri", bak=(0, 0), bacak=("kos", t * 15 + i),
-                                          eller={"sol": (-170, 200), "sag": (150, 230)}), t)
-    for ad, x, faz, k in (("emre_s", 350, 0.0, "E"), ("burak", 740, 1.6, "B")):
-        f = t * 15 + faz
-        bob = -34 * abs(math.sin(f))
+    c.save()
+    c.translate(8 * math.sin(t * 31), 6 * math.sin(t * 27))                     # koşan kamera sarsıntısı
+    koridor(c, t, 3.6)
+    for i, (x, s_) in enumerate(((330, 0.42), (750, 0.4), (540, 0.36))):      # arkadan kovalayan yeniçeriler
+        yy = 820 + 36 * abs(math.sin(t * 13 + i))
+        mizrak(c, x + 150 * s_, yy + 700 * s_, x + 150 * s_ + 30, yy - 760 * s_, 0)
+        kisi(c, x, yy, s_, "yeniceri", st("kizgin", t, None, "yeniceri", bak=(0, 0), bacak=("kos", t * 15 + i),
+                                          agiz=0.6, oval=True, eller={"sol": (-170, 120), "sag": (150, 230)}, el_sol="acik"), t)
+    for ad, x, faz, k in (("emre_s", 290, 0.0, "E"), ("burak", 800, 1.9, "B")):
+        f = t * 14 + faz
+        bob = -46 * abs(math.sin(f))
         kol = math.sin(f)
         ifd = "panik" if ad == "emre_s" else "endise"
-        d = st(ifd, t, _k(t, k), ad, bak=(0.2 if x < 540 else -0.2, 0), oval=ad == "emre_s", bob=bob,
-               eller={"sol": (-170, 260 - 200 * kol), "sag": (170, 260 + 200 * kol)},
-               bas_aci=5 * math.sin(f * 0.5), bacak=("kos", f))
-        golge(c, x, 1120 + 840 * 0.95 - 10, 200, 0.4)
-        kisi(c, x, 1120, 0.95, ad, d, t)
-        M.ter(c, x + 120, 1120 - 260 * 0.95, 1.0, (t * 2) % 1)
-    for i in range(14):                                                 # hız çizgileri
-        a = i / 14 * 2 * math.pi
-        r0 = 650 + 120 * ((t * 6 + i * 0.37) % 1)
-        c.move_to(540 + r0 * math.cos(a), 900 + r0 * math.sin(a)); c.line_to(540 + (r0 + 300) * math.cos(a), 900 + (r0 + 300) * math.sin(a))
-        c.set_source_rgba(1, 1, 1, 0.35); c.set_line_width(8); c.set_line_cap(1); c.stroke()
-    vinyet(c, 0.45)
+        d = st(ifd, t, _k(t, k), ad, bak=(0.3 if x < 540 else -0.3, 0), oval=True, bob=bob,
+               eller={"sol": (-150 - 30 * kol, 150 - 230 * kol), "sag": (150 - 30 * kol, 150 + 230 * kol)},
+               el_sol="yumruk", el_sag="yumruk", bas_aci=7 * math.sin(f * 0.5) + (4 if x < 540 else -4), bas_dy=-10 * abs(math.sin(f)))
+        c.save(); c.translate(x, 1700); c.scale(1, 0.94 + 0.06 * abs(math.sin(f))); c.translate(-x, -1700)
+        kisi(c, x, 1180, 1.25, ad, d, t)
+        c.restore()
+        for j in range(3):                                                      # uçuşan ter damlaları
+            ph = (t * 2.2 + j / 3 + faz) % 1
+            M.ter(c, x + (130 + 90 * ph) * (1 if x < 540 else -1), 1180 - 300 - 60 * j + 120 * ph, 1.1, 0)
+    c.restore()
+    for i in range(16):                                                         # kenar hız çizgileri
+        a = i / 16 * 2 * math.pi
+        r0 = 700 + 160 * ((t * 7 + i * 0.37) % 1)
+        c.move_to(540 + r0 * math.cos(a), 900 + r0 * math.sin(a)); c.line_to(540 + (r0 + 340) * math.cos(a), 900 + (r0 + 340) * math.sin(a))
+        c.set_source_rgba(1, 1, 1, 0.4); c.set_line_width(9); c.set_line_cap(1); c.stroke()
+    vinyet(c, 0.5)
 
 
 def caydanlik(c, x, y, s, aci=0.0, ayna=False):
