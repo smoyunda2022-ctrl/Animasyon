@@ -1,9 +1,19 @@
-# Yeni kanal fikri: İki arkadaş Kanuni döneminde (not, ileride yapılacak)
+# Yeni kanal fikri: "Saraya Düştük" — iki arkadaş Kanuni döneminde
+
+Karakterler: Emre (gözlüklü, eşofmanlı, panik) ve Burak (kapüşonlu, sakallı, rahat ve fırsatçı).
 
 ## Ana fikir
 İki yakın arkadaş bir gece birlikte çay-kahve içip aynı evde uyuyor.
 Sabah gözlerini açtıklarında Kanuni Sultan Süleyman döneminde, Topkapı Sarayı'ndalar.
 Bugünün iki sıradan gencinin 1500'lerin sarayında hayatta kalmaya çalışması.
+
+## Dönem (tarihlere dikkat)
+- Kanuni'nin saltanatının ilk yılı: Eylül 1520 (tahta çıkış) – 1521. Padişah genç, yaklaşık 26 yaşında.
+- Topkapı Sarayı o tarihte kullanımda; yeniçeriler, Divan, Enderun, saray mutfakları var.
+- Dönemin gerçek arka planı ileriki bölümlerde kullanılabilir: 1521 Belgrad seferi hazırlıkları.
+- Kahve İstanbul'a henüz gelmedi (yaklaşık 1550'ler): "kahve yok mu?" esprisi buradan çıkar.
+  Çay da yok; şerbet, boza ve ayran var.
+- Saat, telefon, gözlük (o dönem nadir), eşofman: her şey yabancı ve şüpheli.
 
 ## Neden tutabilir
 - İzleyici kendini ve arkadaşını görür: "bunu kankana gönder" paylaşımı doğal.
