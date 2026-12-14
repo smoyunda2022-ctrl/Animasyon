@@ -120,10 +120,15 @@ def agiz(t, k):
 
 
 def parca(t, k):
+    """Altyazı satırı: her satır, ilk kelimesinin gerçekten söylendiği anda başlar (hizalamadan)."""
     s = BASLA[k]
-    sinir = [s + (a + b) / 2 for a, b in bosluk().get(k, [])]
-    i = sum(1 for x in sinir if t >= x)
-    return LINES[k][min(i, len(LINES[k]) - 1)]
+    ws = kelimeler(k)
+    i = 0
+    for pi in range(1, len(LINES[k])):
+        bas_ = min(w[2] for w in ws if w[0] == pi)
+        if t >= s + bas_ - 0.06:
+            i = pi
+    return LINES[k][i]
 
 
 def ease(x):
@@ -1235,12 +1240,12 @@ def sehpa7(c, x, y, t, cay_var=True):
 
 def reset_dugme(c, x, y, t, a=1.0):
     nab = 0.65 + 0.35 * math.sin(t * 10)
-    g_ = cairo.RadialGradient(x, y, 3, x, y, 46)
-    g_.add_color_stop_rgba(0, 1, 0.2, 0.2, 0.7 * nab * a); g_.add_color_stop_rgba(1, 1, 0, 0, 0)
-    c.set_source(g_); c.arc(x, y, 46, 0, 2 * math.pi); c.fill()
-    elips(c, x, y, 17, 17); c.set_source_rgba(0.25, 0.25, 0.3, a); c.fill()
-    elips(c, x, y, 12, 12); c.set_source_rgba(1, 0.12, 0.12, a); c.fill()
-    elips(c, x - 4, y - 4, 4, 3); c.set_source_rgba(1, 1, 1, 0.7 * a); c.fill()
+    g_ = cairo.RadialGradient(x, y, 4, x, y, 75)
+    g_.add_color_stop_rgba(0, 1, 0.2, 0.2, 0.8 * nab * a); g_.add_color_stop_rgba(1, 1, 0, 0, 0)
+    c.set_source(g_); c.arc(x, y, 75, 0, 2 * math.pi); c.fill()
+    elips(c, x, y, 26, 26); c.set_source_rgba(0.25, 0.25, 0.3, a); c.fill()
+    elips(c, x, y, 19, 19); c.set_source_rgba(1, 0.12, 0.12, a); c.fill()
+    elips(c, x - 6, y - 6, 6, 4); c.set_source_rgba(1, 1, 1, 0.7 * a); c.fill()
 
 
 def yukleme(c, x, y, w, p, t):
@@ -1350,7 +1355,7 @@ def lina_st(t):
         d["bas_aci"] = -8 * ease(ramp(t, BAS, BAS + 0.3)) * (1 - ramp(t, POF - 0.2, POF))
         return d
     if t < BASLA["L27"] - 0.6:
-        return st("kizgin", t, lk, "lina", bak=(0, 0.1))
+        return st("kizgin", t, lk, "lina", bak=(0, 0.1), eller={"sol": (-95, 250), "sag": (95, 250)})
     if t < BASLA["N33"]:                                      # çay: yudum + buruşma
         u = t - (BASLA["L27"] - 0.6)
         b = ease(ramp(u, 0.45, 0.7))
@@ -1375,6 +1380,7 @@ def lina_st(t):
 def mehmet_st(t):
     mk = _k(t, "M")
     d = st("saskin" if mk is None else "bos", t, mk, "m", bak=(-0.6 if int(t * 1.2) % 2 else 0.6, 0))
+    d["eller"] = {"sol": (-70, 235), "sag": (70, 235)}
     if mk:
         d["bak"] = (0, 0)
     return d
