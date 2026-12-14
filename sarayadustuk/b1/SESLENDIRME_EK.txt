@@ -1,0 +1,59 @@
+SARAYA DÜŞTÜK - BÖLÜM 1 - EK REPLİKLER (SELFIE SAHNESİ)
+=======================================================
+Her repliği ayrı üret, dosyayı KOD.mp3 olarak adlandır (ör. B04.mp3).
+Hepsini tek zip yap. Toplam 4 yeni replik.
+Sesler ve ayarlar 1. bölümdekiyle AYNI. Model: Eleven v4 · Dil: Turkish
+Eski replikler (E01-E04, B01-B03, Y01-Y02) aynen kalıyor, yeniden üretme.
+
+Sahne sırası:
+"Dizi çekiliyor..." -> B04 selfie -> FLAŞ -> Y03 "Büyücü bunlar!"
+-> E05 idam -> B05 story -> Y02 "Tutun şunları!" -> kaçış
+
+
+################################################
+1) EMRE - PANİK OLAN (1 replik)
+################################################
+Ses       : Yunus - Charismatic Turkish Male
+Voice ID  : Q5n6GDIjpN0pLOlycRFT
+Stability      : %35
+Similarity     : %75
+Clone strength : %50
+Language       : Turkish
+
+E05 — [terrified whisper, panicked, fast] Kanka... şimdi kesin idam edileceğiz.
+
+
+################################################
+2) BURAK - RAHAT, FIRSATÇI (2 replik)
+################################################
+Ses       : Can Seçkin - Breathy and Deep
+Voice ID  : rSuyucEH95GpZEfLV0AM
+Stability      : %45
+Similarity     : %75
+Clone strength : %50
+Language       : Turkish
+
+B04 — [cheerful, casual, excited] Abi bi selfie çekilelim, kimse inanmaz!
+
+B05 — [calm, proud, unbothered] Rahat ol kanka, story'de paylaştım.
+
+
+################################################
+3) YENİÇERİ (1 replik)
+################################################
+Ses       : Cavit Pancar - Epic Powerful Historical
+Voice ID  : Y2T2O1csKPgWgyuKcU0a
+Stability      : %50
+Similarity     : %80
+Clone strength : %50
+Language       : Turkish
+
+Y03 — [shocked, terrified, shouting] Gözüm! Büyücü bunlar!
+
+
+------------------------------------------------
+İPUÇLARI
+- [köşeli parantez] içindekiler duygu etiketi. Sesli okunuyorsa etiketi sil.
+- E05 fısıltıya yakın ama net anlaşılsın.
+- B05 hiç umursamaz, hatta biraz gururlu; espri bu zıtlıkta.
+- Y03'te yeniçeri ilk kez korkuyor; sesi sert ama panikli.
