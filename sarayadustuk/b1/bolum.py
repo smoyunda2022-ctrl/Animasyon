@@ -2282,7 +2282,7 @@ def sahne_cay(c, t):
 
 
 # ---- derinlik: karakterleri zemine bastır (göz hizası ufuk çizgisi)
-UFUK = {2: 950, 3: 970, 4: 900}
+UFUK = {2: 950, 3: 970, 4: 900, 6: 1160, 7: 1110}
 
 
 def ayakta(c, x, yf, ad, d, t, n=2, golge_a=0.45):
@@ -2429,10 +2429,12 @@ def kapi_ciz(c, p):
 
 def sahne_kos2(c, t):  # noqa: F811
     """Koridorda ileri koşu: sonsuz yakınlaşma, yanımızdan akan lambalar, pompalayan kollar, yanda Burak."""
+    if t >= DONUS:
+        return sahne_avlu(c, t)
     c.save()
     kamera_kos(c, t)
     koridor_ileri(c, t)
-    t0, t1 = (KOS, DONUS) if t < DONUS else (BASLA["B03"] - 0.15, FLASH)
+    t0, t1 = KOS, DONUS
     pk = ease(ramp(t, t0, t1 + 0.4)) * 0.85 + 0.15 * ramp(t, t0, t1)
     kapi_ciz(c, pk)
     gecen_katman(c, t, zmax=8 / (1 + 3.6 * pk))
@@ -2442,7 +2444,68 @@ def sahne_kos2(c, t):  # noqa: F811
     _kos_kollar(c, t, (t - TELDUS) if TELDUS <= t < TELDUS + 1.2 else None)
 
 
+MVP = (540, 1110)   # mutfak kaçış noktası
+AVP = (540, 1160)   # avlu yolunun kaçış noktası (Babüsselam kapısı)
+
+
+def sahne_avlu(c, t):
+    """Kapıdan güneşli avluya fırlama: servilerin arasından Babüsselam kapısına koşu."""
+    t0 = BASLA["B03"] - 0.15
+    u = t - t0
+    p = ramp(t, t0, FLASH)
+    c.save()
+    kamera_kos(c, t)
+    uzay(c, 1.05 + 0.55 * ease(p), AVP[0], AVP[1])
+    bg_ciz(c, 6)
+    c.restore()
+    for j in range(10):                                                        # yerde yanımızdan akan taş derzleri / gölge
+        z = ((j * 0.31 - t * 2.6) % 3.0) + 0.25
+        k = 1 / z
+        yz = AVP[1] + 760 * k
+        if yz < H + 60:
+            c.move_to(AVP[0] - 900 * k, yz); c.line_to(AVP[0] + 900 * k, yz)
+            c.set_source_rgba(0.25, 0.2, 0.15, min(0.35, 0.25 * k)); c.set_line_width(max(1, 6 * k)); c.stroke()
+    g = cairo.RadialGradient(860, 120, 0, 860, 120, 700)                       # güneş parlaması
+    g.add_color_stop_rgba(0, 1, 0.95, 0.75, 0.55); g.add_color_stop_rgba(1, 1, 0.9, 0.6, 0)
+    c.set_source(g); c.paint()
+    c.save(); kamera_kos(c, t); _burak_yan(c, t); c.restore()
+    fl = 1 - ease(ramp(u, 0.0, 0.35))                                          # kapı açılır: beyaz ışık patlaması
+    if fl > 0:
+        c.rectangle(0, 0, W, H); c.set_source_rgba(1, 0.97, 0.88, fl); c.fill()
+    _kos_kollar(c, t, None)
+
+
 def sahne_geri(c, t):  # noqa: F811
+    """Omzunun üstünden geriye: yeniçeriler saray mutfağından, kazanların arasından kovalıyor."""
+    u = t - ONDEN
+    c.save()
+    kamera_kos(c, t, 1.3)
+    uzay(c, 1.08, MVP[0], MVP[1], aci=math.radians(-4))
+    bg_ciz(c, 7, blur=1)
+    sira = []
+    for i, (xw, z0) in enumerate(((-0.3, 3.0), (0.3, 2.8), (0.0, 2.4), (-0.45, 2.0), (0.45, 1.9))):
+        z = z0 - 0.8 * u
+        sira.append((z, i, xw))
+    for z, i, xw in sorted(sira, reverse=True):
+        k = 1 / max(z, 0.6)
+        yf = MVP[1] + 760 * k
+        x = MVP[0] + xw * 620 * k
+        ad = NOBET[i % 4] if i != 2 else "yeniceri"
+        d = st("kizgin", t, None, ad, bak=(0, 0), agiz=0.6, oval=True, bacak=("kos", t * 15 + i),
+               eller={"sol": (-170, 120), "sag": (150, 230)}, el_sol="acik", bob=-24 * abs(math.sin(t * 13 + i)))
+        ayakta(c, x, yf, ad, d, t, n=7)
+    for j in range(6):                                                         # kazan buharı
+        x = 140 + j * 170; y = 1000 - ((t * 120 + j * 90) % 500)
+        g = cairo.RadialGradient(x, y, 0, x, y, 160)
+        g.add_color_stop_rgba(0, 1, 0.95, 0.9, 0.18); g.add_color_stop_rgba(1, 1, 1, 1, 0)
+        c.set_source(g); c.arc(x, y, 160, 0, 2 * math.pi); c.fill()
+    c.restore()
+    isik(c, 1.1)
+    vinyet(c, 0.4, (0.25, 0, 0))
+    pov_el(c, 200, 1640 + 40 * math.sin(t * 13), sag=False, el="yumruk")
+
+
+def _sahne_geri_koridor(c, t):  # noqa: F811
     """Omzunun üstünden geriye: yeniçeriler koridorda tam boy, gittikçe yaklaşarak kovalıyor."""
     u = t - ONDEN
     c.save()
