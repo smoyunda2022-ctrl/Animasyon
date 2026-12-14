@@ -1455,7 +1455,9 @@ def muhafizlar(c, t, t0, a=1.0):
         p = ease(ramp(t, t0 + 0.1 * i, t0 + 0.6 + 0.1 * i))
         x = 540 + sx * (900 - 520 * p - 80 * i)
         c.save(); c.push_group()
-        kisi(c, x, y + 12 * abs(math.sin(t * 12 + i)), 0.42 - 0.04 * i, NOBET[i],
+        sc = 0.42 - 0.04 * i
+        golge(c, x, y + 850 * sc + 6, 190 * sc, 0.45)                          # ayak altı gölge
+        kisi(c, x, y + 12 * abs(math.sin(t * 12 + i)), sc, NOBET[i],
              st("kizgin", t, None, NOBET[i], bak=(-sx, 0), bacak=("kos", t * 14 + i)), t)
         c.pop_group_to_source(); c.paint_with_alpha(a * p); c.restore()
 
