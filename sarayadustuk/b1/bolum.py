@@ -83,7 +83,7 @@ def _plan():
 
 BASLA, _E = _plan()
 globals().update(_E)
-POV_AC, POV_NET, DAVUL = 0.3, 1.05, 1.5          # göz aralanır / netleşir / davulla geri çekilme
+POV_AC, POV_NET, DAVUL = 0.0, 0.4, 1.0          # göz aralanır / netleşir / davulla geri çekilme
 _ws = [x for x in json.load(open(os.path.join(VP, "B02.hiza.json")))["words"] if x["text"].strip()]
 FACE0 = BASLA["B02"] + _ws[5]["start"] - 0.05            # "Dizi"
 FACE1 = BASLA["B02"] + _ws[6]["end"] + 0.1               # "çekiliyor."
@@ -2654,7 +2654,7 @@ def kare(t, hook=False, altsiz=False):
         a[:] = (bl * (1 - 0.4 * b_) + cift * 0.4 * b_).astype(np.uint8); s.mark_dirty()
         c = cairo.Context(s)
     if t < POV_NET + 0.3:                                                 # göz kapakları (kırpıştırarak açılır)
-        ac = ease(ramp(t, POV_AC, POV_AC + 0.4)) * (1 - 0.6 * math.sin(math.pi * ramp(t, 0.78, 0.98)))
+        ac = (0.35 + 0.65 * ease(ramp(t, POV_AC, POV_AC + 0.25))) * (1 - 0.5 * math.sin(math.pi * ramp(t, 0.3, 0.45)))
         if ac < 0.99:
             c.save(); c.rectangle(0, 0, W, H)
             if ac > 0.01:
