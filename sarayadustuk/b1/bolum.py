@@ -2595,7 +2595,7 @@ def sahne_figuran2(c, t):  # noqa: F811
     ayakta(c, bx, 1760, "burak", db, t)
     c.restore()
     isik(c, 0.9)
-    p = ease(ramp(t, FACE0, FACE0 + 0.15)) * (1 - ease(ramp(t, FACE1 + 0.5, FACE1 + 0.75)))
+    p = 0.0   # ekranı kapatan avuç kaldırıldı
     if p > 0.01:
         c.save(); c.translate(540, 1000 + 1100 * (1 - p)); c.rotate(-0.12)
         c.scale(3.6, 3.6)
@@ -2783,7 +2783,6 @@ def miks(yol):
     sfx(fx("sus_vurus"), BASLA["E02"] + w[3] - 0.02, 0.6)
     sfx(fx("takip_bip"), TAKIP + 1.6 + 0.7, 0.35)
     sfx(fx("kayit_cizik"), BASLA["B02"] - 0.08, 0.5)
-    sfx(fx("facepalm"), FACE0 + 0.15, 0.7)
     sfx(fx("kas_seyirme"), SEYIR + 0.02, 0.6)
     sfx(fx("kas_seyirme"), SEYIR + 0.22, 0.5)
     sfx(fx("kos_davul"), BASLA["Y02"] - 0.05, 0.85)
