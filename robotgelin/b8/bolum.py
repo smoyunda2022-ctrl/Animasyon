@@ -71,7 +71,8 @@ def _plan():
     E["TAKIP2"] = E["DONGU"] + 0.1
     E["ZIL"] = son("N39") + 0.1
     E["SON"] = 9999.0
-    E["TOPLAM"] = E["ZIL"] + 0.75
+    E["SONKAPI"] = E["ZIL"] + 0.12
+    E["TOPLAM"] = E["ZIL"] + 0.8
     return B, E
 
 
@@ -1383,10 +1384,9 @@ def mehmet_st(t):
     if t < BASLA["L29"]:
         u = t - KAHVE
         kalk = ease(ramp(u, 0.0, 0.3))
-        d = st("bos" if t < PUSK else "panik", t, None, "m", bak=(0, 0), kirp=PUSK - 0.3 <= t < PUSK,
-               oval=t >= PUSK, kizar=0.8 if t >= PUSK else 0.0,
-               eller={"sol": (-128, 380), "sag": (128 - 90 * kalk, 380 - 430 * kalk)}, el_sag="yumruk")
-        return kol_onde(d, "mehmet")
+        d = st("bos" if t < PUSK else "panik", t, None, "m", bak=(0, 0),
+               oval=t >= PUSK, kizar=0.8 if t >= PUSK else 0.0)
+        return d
     if t < BASLA["N37"]:
         return st("panik", t, None, "m", bak=(0.6, 0), oval=True, kizar=0.5)
     d = st("saskin", t, mk, "m", bak=(0.7 if mk is None else 0.3, 0), oval=True)
@@ -1411,7 +1411,9 @@ def cekim(t):
         return "M_SOK"
     if t < DONGU:
         return "N_UTANC"
-    return "DONGU"
+    if t < SONKAPI:
+        return "DONGU"
+    return "KAPI_SON"
 
 
 def _cekim_bas(t):
@@ -1439,15 +1441,25 @@ def cakma_ciz(c, x, y, s, t):
     fiyat_etiketi(c, x + 100 * s, y - 120 * s, s, t)
 
 
-def kapi_sahnesi(c, t):
+def kapi_sahnesi(c, t, giris=None, T=None):
+    """giris: çakma Lina'nın kadraja girişi (0 = yok, 1 = yerinde). T: karakter durumu zamanı."""
+    T = t if T is None else T
+    g = ease(ramp(t, 0.0, 0.32)) if giris is None else giris
     mekan(c, "salon", 260)
-    zoom(c, 1.0 + 0.05 * ease(ramp(t, 0, 2.5)), 540, 1000)
-    kisi(c, 700, 960, 0.92, "lina_k", lina_st(t), t)                    # arkada, kırmızı gözlü Lina
+    zoom(c, 1.0 + 0.05 * ease(ramp(t, 0.3, 2.5)) + 0.06 * (math.exp(-max(0, t - 0.32) * 9) if giris is None and t >= 0.32 else 0), 540, 1000)
+    kisi(c, 700, 960, 0.92, "lina_k", lina_st(T), T)                    # arkada, kırmızı gözlü Lina
     kirmizi_goz(c, 700, 960, 0.92, t)
-    kisi(c, 200, 1090, 1.2, "nazife", nazife_st(t), t)
-    cakma_ciz(c, 460, 1080, 1.2, t)
-    tepsi8(c, 460, 1080 + 255 * 1.2, 1.0)
-    kisi(c, 900, 1120, 1.22, "mehmet", mehmet_st(t), t)
+    kisi(c, 200, 1090, 1.2, "nazife", nazife_st(T), T)
+    if g > 0:
+        cx = 460 + 760 * (1 - g)
+        if g < 1:                                                       # hız çizgileri
+            for k in range(6):
+                yy = 700 + k * 120
+                c.move_to(cx + 160, yy); c.line_to(cx + 160 + 380 * (1 - g), yy)
+                c.set_source_rgba(1, 1, 1, 0.7 * (1 - g)); c.set_line_width(10); c.set_line_cap(1); c.stroke()
+        cakma_ciz(c, cx, 1080, 1.2, T)
+        tepsi8(c, cx, 1080 + 255 * 1.2, 1.0)
+    kisi(c, 900, 1120, 1.22, "mehmet", mehmet_st(T), T)
 
 
 def c_sahne(c, t):
@@ -1456,20 +1468,40 @@ def c_sahne(c, t):
     yav = t - t0
     if ad == "KAPI":
         kapi_sahnesi(c, t)
+    elif ad == "KAPI_SON":                                   # döngü: kapıda yine aynı kadro, yeni aday geliyor
+        kapi_sahnesi(c, t, giris=0.0, T=0.02 + 0.3 * (t - SONKAPI))
     elif ad == "KAHVE":                                      # Mehmet kahveyi içip püskürtüyor
         mekan(c, "salon", 520)
         z = 1.0 + 0.04 * yav + (0.18 * ease(ramp(t, PUSK - 0.05, PUSK + 0.1)) if t >= PUSK - 0.05 else 0)
         zoom(c, z, 540, 860)
         mx, my, ms = 540, 1150, 1.75
-        d = mehmet_st(t)
-        kisi(c, mx, my, ms, "mehmet", d, t)
-        hx_, hy_ = mx + d["eller"]["sag"][0] * ms, my + d["eller"]["sag"][1] * ms
         u = t - KAHVE
-        egim = -0.6 * ease(ramp(u, 0.3, 0.5)) if t < PUSK else -0.2
-        if t < PUSK + 0.05:
-            fincan(c, hx_ + 6, hy_ + 30, 1.5, egim, 1.0 - 0.6 * ramp(u, 0.35, 0.6), tabakli=False)
-        else:
-            fincan(c, hx_ + 6, hy_ + 30, 1.5, -0.2, 0.4, tabakli=False)
+        fs_ = 1.6
+        ax, ay = mx + 6, my - 86 * ms                                  # dudaklar
+        kalk = ease(ramp(u, 0.0, 0.3))                                 # fincan dudağa gelir
+        egim = -0.25 - 0.75 * ease(ramp(u, 0.28, 0.58))                # yudum: fincan eğilir
+        if t >= PUSK:                                                  # püskürtünce fincan ağızdan uzaklaşır
+            q = ease(ramp(t, PUSK, PUSK + 0.15))
+            egim = -1.0 + 0.8 * q
+        px, py = -26 * fs_, -46 * fs_                                  # ağız kenarı (fincan yerel)
+        rx = px * math.cos(egim) - py * math.sin(egim)
+        ry = px * math.sin(egim) + py * math.cos(egim)
+        hedef_x, hedef_y = ax - rx, ay - ry
+        bas_x, bas_y = mx + 150, my + 420                              # aşağıdan gelir
+        fx_ = bas_x + (hedef_x - bas_x) * kalk
+        fy_ = bas_y + (hedef_y - bas_y) * kalk
+        if t >= PUSK:
+            q = ease(ramp(t, PUSK, PUSK + 0.15))
+            fx_ += 160 * q; fy_ += 160 * q
+        d = mehmet_st(t)
+        d["eller"] = {"sol": (-128, 380), "sag": ((fx_ + 8 - mx) / ms, (fy_ - 6 - my) / ms)}
+        d["el_sag"] = "yumruk"
+        if PUSK - 0.4 <= t < PUSK:
+            d["agiz"] = 0.0; d["vis"] = "M"; d["kirp"] = True
+        kol_onde(d, "mehmet")
+        kisi(c, mx, my, ms, "mehmet", d, t)
+        if kalk > 0:
+            fincan(c, fx_, fy_, fs_, egim, 1.0 - 0.7 * ramp(u, 0.35, 0.6), tabakli=False)
         yavas = 0.45 if t < PUSK + 0.5 else 1.0
         pusk(c, mx + 10, my - 88 * ms, PUSK, t, hiz=yavas, buyuk=1.7)
     elif ad == "L_TUZ":                                      # Lina tespit: tuz %400
@@ -1565,7 +1597,7 @@ def c_ust(c, t, hook=False):
     takip_kutu(c, t)
     takip_kutu(c, t, TAKIP2)
     p = ease(ramp(t, PAYLAS, PAYLAS + 0.25))
-    if p > 0:                                                 # küçük paylaşım satırı
+    if p > 0 and t < SONKAPI:                                                 # küçük paylaşım satırı
         c.save(); c.translate(540, 1560 + 40 * (1 - p))
         yuv(c, -400, -46, 800, 92, 30); c.set_source_rgba(0, 0, 0, 0.6 * p); c.fill()
         yazi(c, "Bunu kaynanana gönder!", 0, 16, 50, "#ffe14a", 6, p)
@@ -1592,7 +1624,7 @@ def kare(t, hook=False, altsiz=False):
         if any(g <= t < g + 0.08 for g in GUM_T):
             g = max(g for g in GUM_T if g <= t)
             c.rectangle(0, 0, W, H); c.set_source_rgba(1, 1, 1, 0.18 * (1 - (t - g) / 0.08)); c.fill()
-    if not hook and t >= SKOR1 - 0.3:
+    if not hook and SKOR1 - 0.3 <= t < SONKAPI:
         skor_tabela(c, t)
     if not altsiz:
         altyazi(c, t)
@@ -1624,7 +1656,9 @@ def miks(yol):
     L = _uc
     for g in GUM_T:
         m.put(m.vox, gum_ses(), g - 0.005, 0.6)
-    sfx(fx("fincan_tabak"), 0.5, 0.55, 0.1)
+    sfx(fx("mendil_whoosh"), 0.0, 0.6, 0.3)
+    sfx(fx("crash_zoom"), 0.3, 0.45)
+    sfx(fx("fincan_tabak"), 0.34, 0.55, 0.1)
     sfx(fx("seyirci_ooo"), L("N36") - 0.1, 0.4)
     # kahve
     sfx(fx("fincan_tabak"), KAHVE, 0.5)
