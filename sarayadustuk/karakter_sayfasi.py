@@ -16,11 +16,12 @@ c.select_font_face("DejaVu Sans", 0, 1)
 c.set_font_size(98); t = "SARAYA DÜŞTÜK"; e = c.text_extents(t); c.move_to(540 - e.x_advance / 2, 330)
 c.text_path(t); c.set_source_rgb(0.1, 0.05, 0.05); c.set_line_width(14); c.stroke_preserve(); c.set_source_rgb(1, 0.85, 0.35); c.fill()
 c.set_font_size(36); t = "karakterler · 1520, Topkapı Sarayı"; e = c.text_extents(t); c.move_to(540 - e.x_advance / 2, 395); c.set_source_rgb(1, 0.95, 0.85); c.show_text(t)
-for ad, x, y, sc, st, ust, alt in (("emre_s", 205, 1060, 0.78, dict(ifade="panik", bak=(0.3, 0), oval=True), "EMRE", "panik olan"),
-                                   ("yeniceri", 540, 1010, 0.86, dict(ifade="kizgin", bak=(0, 0)), "YENİÇERİ", "saray muhafızı"),
-                                   ("burak", 875, 1060, 0.78, dict(ifade="gulumse", bak=(-0.3, 0)), "BURAK", "rahat, fırsatçı")):
+for ad, x, y, sc, st, ust, alt in (("emre_s", 140, 1110, 0.62, dict(ifade="panik", bak=(0.3, 0), oval=True), "EMRE", "panik olan"),
+                                   ("yeniceri", 400, 1080, 0.68, dict(ifade="kizgin", bak=(0, 0)), "YENİÇERİ", "saray muhafızı"),
+                                   ("pasa", 680, 1080, 0.68, dict(ifade="sinsi", bak=(-0.2, 0)), "PAŞA", "divan"),
+                                   ("burak", 940, 1110, 0.62, dict(ifade="gulumse", bak=(-0.3, 0)), "BURAK", "rahat, fırsatçı")):
     st.update(kirp=False, bob=0)
     O.kisi(c, x, y, sc, ad, st, 0.5)
-    c.set_font_size(50); e = c.text_extents(ust); c.move_to(x - e.x_advance / 2, 1520); c.set_source_rgb(1, 0.95, 0.85); c.show_text(ust)
-    c.set_font_size(30); e = c.text_extents(alt); c.move_to(x - e.x_advance / 2, 1565); c.set_source_rgb(1, 0.8, 0.6); c.show_text(alt)
+    c.set_font_size(44); e = c.text_extents(ust); c.move_to(x - e.x_advance / 2, 1520); c.set_source_rgb(1, 0.95, 0.85); c.show_text(ust)
+    c.set_font_size(26); e = c.text_extents(alt); c.move_to(x - e.x_advance / 2, 1560); c.set_source_rgb(1, 0.8, 0.6); c.show_text(alt)
 s.write_to_png(os.path.join(os.path.dirname(os.path.abspath(__file__)), "karakterler.png"))
