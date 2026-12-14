@@ -65,10 +65,12 @@ def _plan():
     B["Y02"] = E["SEYIR"] + 0.5
     E["KOS"] = son("Y02") + 0.1
     B["E03"] = E["KOS"] + 0.25
-    B["E04"] = son("E03") + 0.45
-    E["DONUS"] = son("E03") + 0.25
+    E["TELDUS"] = E["KOS"] + 0.55
+    E["DONUS"] = son("E03") + 0.75
+    B["E04"] = E["DONUS"] + 0.45
     E["ONDEN"] = E["DONUS"] + 1.0
-    E["FLASH"] = son("E04") + 0.1
+    E["TEL"] = son("E04") + 0.05
+    E["FLASH"] = E["TEL"] + 1.05
     B["B03"] = E["FLASH"] + 0.6
     E["PAYLAS"] = E["FLASH"] + 0.3
     E["TAKIP2"] = E["FLASH"] + 0.2
@@ -764,6 +766,31 @@ M._sac_arka = _sac_arka_dede
 def bacaklar(c, K, mod, faz=0.0):
     """Gövdenin altından bacaklar (yerel koordinat, gövdeden önce çizilir). mod: dur / kos."""
     p = hx(K.get("pantolon", "#333a48")); a_ = hx(K.get("ayakkabi", "#eeeeee"))
+    if mod.startswith("adim"):                                    # yandan koşu: uyluk öne-arkaya, diz bükülür
+        yon = -1 if mod.endswith("-") else 1
+        for i in (1, 0):                                          # arkadaki bacak önce
+            ph = faz + i * math.pi
+            a = 0.75 * math.sin(ph)
+            b = 0.15 + 1.35 * max(0.0, math.cos(ph)) ** 1.3
+            hx0, hy0 = yon * 8 * (1 if i else -1), 470
+            kx, ky = hx0 + yon * 210 * math.sin(a), hy0 + 210 * math.cos(a)
+            fx_, fy_ = kx + yon * 200 * math.sin(a - b), ky + 200 * math.cos(a - b)
+            koyu_ = 0.75 if i else 1.0
+            c.set_line_cap(1); c.set_line_join(1)
+            for w_, col in ((86, (0.1, 0.07, 0.06)), (78, tuple(v * koyu_ for v in p[:3]))):
+                c.move_to(hx0, hy0); c.line_to(kx, ky); c.line_to(fx_, fy_)
+                c.set_source_rgb(*col); c.set_line_width(w_); c.stroke()
+            if K.get("serit"):
+                c.move_to(hx0, hy0); c.line_to(kx, ky); c.line_to(fx_, fy_)
+                c.set_source_rgba(*hx(K["serit"], 0.9)); c.set_line_width(6); c.stroke()
+            if K.get("cizme"):
+                c.move_to(kx, ky); c.line_to(fx_, fy_); c.set_source_rgb(0.1, 0.07, 0.06); c.set_line_width(90); c.stroke()
+                c.move_to(kx, ky); c.line_to(fx_, fy_); c.set_source_rgb(*[v * koyu_ for v in a_[:3]]); c.set_line_width(82); c.stroke()
+            c.save(); c.translate(fx_, fy_ + 10); c.rotate(-yon * (a - b) * 0.6)
+            elips(c, yon * 34, 14, 74, 30); dol(c, K.get("ayakkabi", "#eeeeee"), 4)
+            c.rectangle(yon * 34 - 70, 34, 140, 10); c.set_source_rgba(*hx(K.get("taban", "#bbbbbb"))); c.fill()
+            c.restore()
+        return
     for i, sx in enumerate((-1, 1)):
         kalk = max(0.0, math.sin(faz + i * math.pi)) if mod == "kos" else 0.0
         acik = (70 + 30 * (i == faz % 2)) if mod == "yat" else 0
@@ -819,7 +846,7 @@ def zoom(c, z, fx_=540, fy_=960):
     c.translate(fx_, fy_); c.scale(z, z); c.translate(-fx_, -fy_)
 
 
-POP = {"emre_s": (BASLA["E02"],), "burak": (BASLA["B02"],), "yeniceri": (BASLA["Y02"],)}
+POP = {"emre_s": (BASLA["E02"],), "burak": (BASLA["B02"],), "yeniceri": (BASLA["Y02"], TEL + 0.42)}
 globals()["POP"].update(POP)
 
 
@@ -1095,8 +1122,10 @@ def cekim(t):
         return "YAN"
     if t < ONDEN:
         return "DONUS"
-    if t < FLASH:
+    if t < TEL:
         return "KOSU"
+    if t < FLASH:
+        return "TEL"
     return "FLASH"
 
 
@@ -1421,19 +1450,36 @@ def toz(c, x, y, t0, t, n=7, yon=-1, a=1.0):
         elips(c, xx, yy, r, r * 0.7); c.set_source_rgba(0.9, 0.82, 0.7, a * 0.45 * (1 - ph / 0.6)); c.fill()
 
 
-def kosan(c, x, ayak_y, s, ad, t, faz, egim, ifd, k=None, yon=1, kol_guc=1.0):
-    """Yandan koşan karakter: öne eğik gövde, koşu adımı, pompalayan kollar, zıplama."""
-    f = t * 15 + faz
-    bob = -40 * s * abs(math.sin(f))
+def kosan(c, x, ayak_y, s, ad, t, faz, egim, ifd, k=None, yon=1, kol_guc=1.0, iz=True):
+    """Yandan koşan karakter: adım döngüsü, ters sallanan kollar, öne eğik gövde, iniş sıkışması, hareket izi."""
+    f = t * 13 + faz
+    bob = -34 * s * abs(math.sin(f))
     kol = math.sin(f) * kol_guc
-    d = st(ifd, t, k, ad, bak=(yon * 0.9, 0), oval=True, bob=0,
-           eller={"sol": (-150 + 60 * kol * yon, 200 - 200 * kol), "sag": (150 + 60 * kol * yon, 200 + 200 * kol)},
-           el_sol="yumruk", el_sag="yumruk", bas_aci=yon * 6 + 4 * math.sin(f), bacak=("kos", f))
-    c.save(); c.translate(x, ayak_y + bob); c.rotate(math.radians(egim * yon))
-    kisi(c, 0, -840 * s, s, ad, d, t)
+    ezil = 1 - 0.06 * max(0, 1 - abs(math.sin(f)) * 4)                           # ayak basınca sıkışma
+
+    def ciz(cc, tt):
+        d = st(ifd, tt, k, ad, bak=(yon * 0.9, 0), oval=True, bob=0,
+               eller={"sol": (-50 - yon * 170 * kol, 250 - 90 * abs(kol)), "sag": (50 + yon * 170 * kol, 250 - 90 * abs(kol))},
+               el_sol="yumruk", el_sag="yumruk", bas_aci=yon * 6 + 3 * math.sin(f * 2), bas_dy=-6 * abs(math.cos(f)),
+               bacak=("adim" + ("" if yon > 0 else "-"), f))
+        cc.save(); cc.translate(x, ayak_y + bob); cc.rotate(math.radians(egim * yon)); cc.scale(1, ezil)
+        kisi(cc, 0, -840 * s, s, ad, d, tt)
+        cc.restore()
+    if iz:                                                                         # hız izi (arkada soluk kopyalar)
+        for g_, a_ in ((90, 0.12), (45, 0.22)):
+            c.save(); c.translate(-yon * g_ * s, 0); c.push_group(); ciz(c, t - g_ / 2000)
+            c.pop_group_to_source(); c.paint_with_alpha(a_); c.restore()
+    ciz(c, t)
+    if abs(math.sin(f)) < 0.15:
+        toz(c, x - yon * 40, ayak_y, t - 0.02, t, 5, -yon, 0.7)
+
+
+def telefon_ciz(c, x, y, s=1.0, aci=0.0, isik=0.0):
+    c.save(); c.translate(x, y); c.rotate(aci); c.scale(s, s)
+    yuv(c, -30, -58, 60, 116, 12); dol(c, "#15161a", 4)
+    yuv(c, -24, -50, 48, 100, 7)
+    c.set_source_rgba(0.35 + 0.5 * isik, 0.6 + 0.35 * isik, 1.0, 0.35 + 0.65 * isik); c.fill()
     c.restore()
-    if abs(math.sin(f)) < 0.18:                                                    # her basışta küçük toz
-        toz(c, x - yon * 30, ayak_y, t - 0.02, t, 4, -yon, 0.6)
 
 
 def sahne_yan(c, t):
@@ -1448,6 +1494,15 @@ def sahne_yan(c, t):
         kosan(c, -60 + 110 * i + 30 * math.sin(t * 3 + i), 1640 - 60 * i, 0.62 - 0.07 * i, "yeniceri", t, i * 1.3, 12, "kizgin")
     kosan(c, 470, 1760, 0.82, "emre_s", t, 0.0, 14, "panik", _k(t, "E"))
     kosan(c, 790, 1730, 0.8, "burak", t, 1.7, 12, "endise", _k(t, "B"))
+    if t >= TELDUS:                                                               # Emre'nin cebinden telefon düşer, yerde kalır
+        v = t - TELDUS
+        if v < 0.35:
+            px_, py_ = 470 - 120 * v + 0 * v, 1430 + 330 * (v / 0.35) ** 2
+            telefon_ciz(c, px_, py_, 1.3, v * 14, 0.8)
+        else:
+            px_ = 428 - (v - 0.35) * 1900
+            zip_ = 30 * abs(math.sin((v - 0.35) * 18)) * math.exp(-(v - 0.35) * 8)
+            telefon_ciz(c, px_, 1770 - zip_, 1.3, 1.57, 0.6 + 0.4 * math.sin(t * 20))
     for j in range(7):                                                             # yatay hız çizgileri
         yy = 700 + 140 * j + 30 * math.sin(j * 5)
         x0 = (1400 - ((u * 2600 + j * 410) % 1800))
@@ -1461,11 +1516,51 @@ def sahne_yan(c, t):
     vinyet(c, 0.45)
 
 
+def vazo_govde(c):
+    c.move_to(-40, -300); c.curve_to(-40, -250, -110, -220, -110, -130); c.curve_to(-110, -40, -60, 0, -50, 0)
+    c.line_to(50, 0); c.curve_to(60, 0, 110, -40, 110, -130); c.curve_to(110, -220, 40, -250, 40, -300); c.close_path()
+    dol(c, "#f2f4f6", 5)
+    c.save(); c.move_to(-40, -300); c.curve_to(-40, -250, -110, -220, -110, -130); c.curve_to(-110, -40, -60, 0, -50, 0)
+    c.line_to(50, 0); c.curve_to(60, 0, 110, -40, 110, -130); c.curve_to(110, -220, 40, -250, 40, -300); c.close_path(); c.clip()
+    for k in range(3):
+        c.save(); c.translate(0, -150); c.rotate(k * 2.1)
+        c.move_to(0, 0); c.curve_to(30, -40, 20, -80, 0, -100); c.curve_to(-20, -80, -30, -40, 0, 0)
+        c.set_source_rgb(*hx("#1f5fa8")[:3]); c.fill(); c.restore()
+    c.rectangle(-120, -60, 240, 14); c.set_source_rgb(*hx("#c8312c")[:3]); c.fill()
+    c.rectangle(-120, -250, 240, 10); c.set_source_rgb(*hx("#2aa39a")[:3]); c.fill()
+    c.restore()
+
+
+def vazo(c, t, u):
+    """Köşedeki İznik vazosu: Burak çarpar, sallanır, düşüp kırılır."""
+    x, y = 960, 1480
+    c.rectangle(x - 80, y, 160, 260); dol(c, "#5a3a26", 4)                      # kaide
+    c.rectangle(x - 96, y, 192, 20); dol(c, "#7a5232", 4)
+    carp = DONUS + 0.3
+    if t < carp + 0.5:
+        sal = 0.0 if t < carp else 0.35 * math.sin((t - carp) * 22) * (1 + (t - carp) * 3)
+        c.save(); c.translate(x, y); c.rotate(sal); vazo_govde(c); c.restore()
+    elif t < carp + 0.85:
+        q = ease(ramp(t, carp + 0.5, carp + 0.85))
+        c.save(); c.translate(x - 160 * q, y + 330 * q * q); c.rotate(0.6 + 1.6 * q); vazo_govde(c); c.restore()
+    else:
+        ph = t - (carp + 0.85)                                                     # parçalar saçılır
+        r = np.random.default_rng(11)
+        for k in range(12):
+            a = r.uniform(-3.0, -0.1); v = r.uniform(200, 700)
+            px_ = x - 160 + v * math.cos(a) * min(ph, 0.4)
+            py_ = y + 330 + min(0, v * math.sin(a) * min(ph, 0.4) + 1600 * min(ph, 0.4) ** 2)
+            c.save(); c.translate(px_, min(py_, y + 330)); c.rotate(r.uniform(0, 6) + ph * 4)
+            c.move_to(0, -26); c.line_to(22, 10); c.line_to(-18, 16); c.close_path()
+            dol(c, "#f2f4f6" if k % 3 else "#1f5fa8", 3); c.restore()
+
+
 def sahne_donus(c, t):
     """Koridor köşesi: kankalar sağdan kayarak girer, döner, kameraya doğru fırlar; yeniçeriler köşede çarpışır."""
     u = t - DONUS
     salon(c, t, ox=1040, z=1.12, fx_=540, fy_=1000)
     _kemer(c, 540, 380, ZEMIN + 10, 820); c.set_source_rgba(0.06, 0.04, 0.05, 0.85); c.fill()     # karşıdaki koridor ağzı
+    vazo(c, t, u)
     w = u - 0.55                                                                    # yeniçeriler köşede birbirine çarpar
     if w > 0:
         for i in range(3):
@@ -1506,6 +1601,34 @@ def sahne_donus(c, t):
         p = ramp(u, 0.75, 1.0)
         c.rectangle(0, 0, W, H); c.set_source_rgba(0, 0, 0, 0.35 * p); c.fill()
     vinyet(c, 0.45)
+
+
+def sahne_tel(c, t):
+    """Yeniçeri yerden aldığı telefona bakar; ekran yanar, bildirim çalar, irkilir."""
+    u = t - TEL
+    salon(c, t, ox=880, z=1.45, fx_=540, fy_=760)
+    c.rectangle(0, 0, W, H); c.set_source_rgba(0.04, 0.03, 0.08, 0.35); c.fill()
+    isik = ease(ramp(u, 0.35, 0.45))
+    irk = u >= 0.42
+    d = st("panik" if irk else "saskin", t, None, "yeniceri", bak=(0.1, 0.8), oval=True,
+           eller={"sol": (-60, 120), "sag": (60, 130)}, el_sol="acik", el_sag="acik",
+           bas_dy=-30 * ease(ramp(u, 0.42, 0.5)) * (1 - ramp(u, 0.6, 0.9)))
+    x, y, s_ = 540, 1500, 2.2
+    sx_, sy_ = (_pop_olcek("yeniceri", t))
+    kisi(c, x, y, s_, "yeniceri", d, t)
+    if isik > 0:                                                                  # ekran ışığı yüze vurur
+        g = cairo.RadialGradient(x, y + 120 * s_ - 140, 20, x, y - 160 * s_, 520)
+        g.add_color_stop_rgba(0, 0.6, 0.85, 1, 0.45 * isik); g.add_color_stop_rgba(1, 0.6, 0.85, 1, 0)
+        c.set_source(g); c.paint()
+    titre = 10 * math.sin(t * 50) * ramp(u, 0.42, 0.5) * (1 - ramp(u, 0.5, 0.8))
+    telefon_ciz(c, x + titre, y + 125 * s_ - 120, 2.0, 0.05, isik)
+    if isik > 0.5:                                                                # bildirim balonu
+        c.save(); c.translate(x + 230, y - 40 - 30 * ease(ramp(u, 0.4, 0.55)))
+        yuv(c, -170, -48, 340, 96, 26); c.set_source_rgba(1, 1, 1, 0.95 * isik); c.fill()
+        elips(c, -128, 0, 26, 26); c.set_source_rgba(*hx("#2fbf5a", isik)); c.fill()
+        yazi(c, "1 yeni mesaj", 30, 12, 36, "#222222", 0, isik)
+        c.restore()
+    vinyet(c, 0.55)
 
 
 def caydanlik(c, x, y, s, aci=0.0, ayna=False):
@@ -1649,6 +1772,8 @@ def c_sahne(c, t):
         sahne_donus(c, t)
     elif ad == "KOSU":
         sahne_kosu(c, t)
+    elif ad == "TEL":
+        sahne_tel(c, t)
     else:
         sahne_flash(c, t)
 
@@ -1770,7 +1895,11 @@ def miks(yol):
     sfx(fx("kos_davul"), BASLA["Y02"] - 0.05, 0.85)
     sfx(fx("kalabalik_gel"), BASLA["Y02"] + 0.5, 0.45)
     sfx(fx("crash_zoom"), KOS - 0.05, 0.45)
-    sfx(kes(dongu("kosu_adim", FLASH - KOS), FLASH - KOS, 0.2), KOS, 0.55)
+    sfx(kes(dongu("kosu_adim", TEL - KOS), TEL - KOS, 0.2), KOS, 0.55)
+    sfx(fx("telefon_dus"), TELDUS + 0.33, 0.7, -0.2)
+    sfx(fx("vazo_kir"), DONUS + 0.3, 0.7, 0.5)
+    sfx(fx("bildirim"), TEL + 0.38, 0.85)
+    sfx(fx("saskin_nida"), TEL + 0.45, 0.6)
     sfx(fx("fren_kayma"), DONUS + 0.15, 0.7, 0.3)
     sfx(fx("whoosh_gecis"), DONUS + 0.6, 0.6)
     sfx(fx("carpisma_metal"), DONUS + 0.75, 0.6, 0.4)
@@ -1782,7 +1911,7 @@ def miks(yol):
     # müzik
     muz(kes(dongu("muz_sabah", YENI), YENI, 0.25), 0.0, 0.4)
     muz(kes(dongu("muz_gizem", BASLA["B02"] - YENI), BASLA["B02"] - YENI, 0.2), YENI, 0.26)
-    muz(kes(dongu("muz_kovala", FLASH - BASLA["Y02"]), FLASH - BASLA["Y02"], 0.15), BASLA["Y02"] + 0.4, 0.45)
+    muz(kes(dongu("muz_kovala", TEL - BASLA["Y02"] - 0.4), TEL - BASLA["Y02"] - 0.4, 0.1), BASLA["Y02"] + 0.4, 0.45)
     muz(kes(dongu("muz_gizem", TOPLAM - FLASH), TOPLAM - FLASH, 0.1), FLASH, 0.5)
     for k, t0 in BASLA.items():
         m.ses(vox(k), t0, 1.0)
