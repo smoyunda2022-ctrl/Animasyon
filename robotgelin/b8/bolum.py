@@ -64,9 +64,12 @@ def _plan():
     E["GOZ"] = son("C01") - 0.7
     B["M11"] = son("C01") + 0.25
     B["N38"] = son("M11") + 0.15
-    E["SKOR1"] = son("N38") + 0.05
-    E["PAYLAS"] = son("N38") + 0.2
-    E["DONGU"] = son("N38") + 0.55
+    E["IADE"] = son("N38") + 0.1
+    E["KUTU_KAPA"] = E["IADE"] + 0.95
+    E["DAMGA"] = E["IADE"] + 1.3
+    E["SKOR1"] = E["DAMGA"] + 0.2
+    E["PAYLAS"] = E["DAMGA"] + 0.35
+    E["DONGU"] = E["IADE"] + 2.0
     B["N39"] = E["DONGU"] + 0.25
     E["TAKIP2"] = E["DONGU"] + 0.1
     E["ZIL"] = son("N39") + 0.1
@@ -1306,6 +1309,38 @@ def telefon(c, x, y, s=1.0, isik=1.0):
         c.set_source(g_); c.arc(x, y, 260 * s, 0, 2 * math.pi); c.fill()
 
 
+def kargo_kutu(c, x, y, w, h, kapak=0.0, on=True):
+    """Karton kutu: (x,y) = üst kenar ortası. on=False: sadece arka/iç."""
+    if not on:
+        c.move_to(x - w / 2, y); c.line_to(x - w / 2 + 30, y - 40); c.line_to(x + w / 2 + 30, y - 40); c.line_to(x + w / 2, y)
+        c.close_path(); dol(c, "#8a5a2e", 4)
+        return
+    c.rectangle(x - w / 2, y, w, h); dol(c, "#c98d4e", 5)
+    c.move_to(x - w / 2, y + h * 0.3); c.line_to(x + w / 2, y + h * 0.3); c.set_source_rgba(0.45, 0.28, 0.12, 0.5); c.set_line_width(3); c.stroke()
+    yazi(c, "MADE IN ÇİN", x, y + h * 0.62, 40, "#5a3a1a", 0)
+    for sx in (-1, 1):                                           # kapaklar
+        a = (1 - kapak) * 2.2
+        c.save(); c.translate(x + sx * w / 2, y); c.rotate(-sx * a)
+        c.rectangle(-sx * w / 2 if sx > 0 else 0, -10, w / 2, 20)
+        c.restore()
+        c.save(); c.translate(x + sx * w / 2, y); c.rotate(sx * a)
+        c.move_to(0, 0); c.line_to(-sx * w / 2, 0); c.line_to(-sx * w / 2, -14); c.line_to(0, -14); c.close_path(); dol(c, "#d9a060", 4)
+        c.restore()
+    if kapak >= 1:
+        c.rectangle(x - 26, y - 16, 52, h * 0.32); c.set_source_rgba(0.85, 0.8, 0.6, 0.85); c.fill()   # bant
+
+
+def elektrik(c, x0, y0, x1, y1, t, renk=(1, 1, 0.5)):
+    r = np.random.default_rng(int(t * 30))
+    for kalin, a in ((14, 0.35), (5, 1.0)):
+        c.move_to(x0, y0)
+        for i in range(1, 9):
+            f = i / 9
+            c.line_to(x0 + (x1 - x0) * f + r.normal(0, 22), y0 + (y1 - y0) * f + r.normal(0, 22))
+        c.line_to(x1, y1)
+        c.set_source_rgba(*renk, a); c.set_line_width(kalin); c.set_line_join(1); c.stroke()
+
+
 # Çakma Lina: ucuz kopya — soluk plastik, pembe başörtü, yeşil gözler
 M.KARAKTER["cakma"] = dict(M.KARAKTER["lina"], ten="#efe2c8", ust="#f39ac0", goz="#7be04a", far="#b7f08a",
                            yazma="#ff8fc0", yazma_desen="#ffffff", yanak=0.55)
@@ -1365,7 +1400,7 @@ def lina_st(t):
 def cakma_st(t):
     ck = _k(t, "C")
     if t < BASLA["C01"]:
-        d = st("gulumse_kapali", t, None, "cakma", bak=(0.6, 0.1), eller={"sol": (-70, 250), "sag": (70, 250)})
+        d = st("gulumse", t, None, "cakma", bak=(1.0, 0.1), eller={"sol": (-70, 250), "sag": (70, 250)})
         return d
     u = t - BASLA["C01"]
     d = st("gulumse", t, ck, "cakma", bak=(0, 0), eller={"sol": (-70, 250), "sag": (70, 250)})
@@ -1409,8 +1444,10 @@ def cekim(t):
         return "CAKMA"
     if t < BASLA["N38"]:
         return "M_SOK"
-    if t < DONGU:
+    if t < IADE:
         return "N_UTANC"
+    if t < DONGU:
+        return "IADE"
     if t < SONKAPI:
         return "DONGU"
     return "KAPI_SON"
@@ -1447,11 +1484,14 @@ def kapi_sahnesi(c, t, giris=None, T=None):
     g = ease(ramp(t, 0.0, 0.32)) if giris is None else giris
     mekan(c, "salon", 260)
     zoom(c, 1.0 + 0.05 * ease(ramp(t, 0.3, 2.5)) + 0.06 * (math.exp(-max(0, t - 0.32) * 9) if giris is None and t >= 0.32 else 0), 540, 1000)
-    kisi(c, 700, 960, 0.92, "lina_k", lina_st(T), T)                    # arkada, kırmızı gözlü Lina
-    kirmizi_goz(c, 700, 960, 0.92, t)
-    kisi(c, 200, 1090, 1.2, "nazife", nazife_st(T), T)
+    kisi(c, 930, 990, 0.95, "mehmet", mehmet_st(T), T)                  # arkada Mehmet
+    kisi(c, 190, 1090, 1.2, "nazife", nazife_st(T), T)
+    lx_ = 760
+    dl = lina_st(T); dl["bak"] = (-1.0, 0.1)
+    kisi(c, lx_, 1080, 1.2, "lina_k", dl, T)                            # kırmızı gözlü gerçek Lina
+    kirmizi_goz(c, lx_, 1080, 1.2, t)
     if g > 0:
-        cx = 460 + 760 * (1 - g)
+        cx = 450 + 760 * (1 - g)
         if g < 1:                                                       # hız çizgileri
             for k in range(6):
                 yy = 700 + k * 120
@@ -1459,7 +1499,8 @@ def kapi_sahnesi(c, t, giris=None, T=None):
                 c.set_source_rgba(1, 1, 1, 0.7 * (1 - g)); c.set_line_width(10); c.set_line_cap(1); c.stroke()
         cakma_ciz(c, cx, 1080, 1.2, T)
         tepsi8(c, cx, 1080 + 255 * 1.2, 1.0)
-    kisi(c, 900, 1120, 1.22, "mehmet", mehmet_st(T), T)
+        if g >= 1 and int(t * 6) % 3 != 2:                              # iki robot arasında elektrik
+            elektrik(c, cx + 40 * 1.2, 1080 - 165 * 1.2, lx_ - 40 * 1.2, 1080 - 165 * 1.2, t)
 
 
 def c_sahne(c, t):
@@ -1545,6 +1586,22 @@ def c_sahne(c, t):
         zoom(c, 1.15 + 0.08 * yav, 540, 820)
         kisi(c, 540, 1150, 1.75, "nazife", nazife_st(t), t)
         ter(c, 540 + 150, 1150 - 330, t)
+    elif ad == "IADE":                                       # Lina çakmayı kutuya tıkıp iade ediyor
+        mekan(c, "salon", 300)
+        zoom(c, 1.0 + 0.03 * yav, 540, 1100)
+        bx, by, bw, bh = 420, 1330, 460, 360
+        kargo_kutu(c, bx, by, bw, bh, on=False)
+        bat = ease(ramp(t, IADE + 0.15, IADE + 0.8))                   # çakma kutuya gömülüyor
+        c.save(); c.rectangle(0, 0, W, by + 4); c.clip()
+        dc = st("panik", t, None, "cakma", bak=(0, -0.3), oval=True, eller={"sol": (-200, -150), "sag": (200, -150)})
+        dc["bas_aci"] = 8 * math.sin(t * 30)
+        if bat < 1:
+            kisi(c, bx, 1080 + 560 * bat, 1.15, "cakma", kol_onde(dc, "cakma"), t)
+        c.restore()
+        kargo_kutu(c, bx, by, bw, bh, kapak=ease(ramp(t, KUTU_KAPA - 0.2, KUTU_KAPA)))
+        dl = st("bos", t, None, "lina", bak=(-0.9, 0.2), eller={"sol": (-95, 250), "sag": (95, 250)})
+        kisi(c, 830, 1060, 1.25, "lina", dl, t)
+        damga(c, "İADE", bx, by + 80, DAMGA, t, "#ff2a2a", 120, -0.15)
     else:                                                    # DONGU: köşede gizlice yeni sipariş
         mekan(c, "salon", 40, karart=0.25 * ease(ramp(t, DONGU, DONGU + 0.4)))
         zoom(c, 1.12 + 0.05 * (t - DONGU), 480, 820)
@@ -1556,7 +1613,7 @@ def c_sahne(c, t):
         if t >= ZIL:                                         # kapı zili: kapıda yeni aday
             c.rectangle(0, 0, W, H); c.set_source_rgba(1, 1, 1, 0.25 * (1 - ramp(t, ZIL, ZIL + 0.15))); c.fill()
     sars(c, t, PUSK, 0.3, 18); sars(c, t, BASLA["N37"], 0.25, 12); sars(c, t, GOZ, 0.3, 16)
-    sars(c, t, BASLA["M11"], 0.25, 12)
+    sars(c, t, BASLA["M11"], 0.25, 12); sars(c, t, DAMGA, 0.25, 14)
 
 
 def pusk(c, x, y, t0, t, hiz=1.0, buyuk=1.0):
@@ -1658,6 +1715,7 @@ def miks(yol):
         m.put(m.vox, gum_ses(), g - 0.005, 0.6)
     sfx(fx("mendil_whoosh"), 0.0, 0.6, 0.3)
     sfx(fx("crash_zoom"), 0.3, 0.45)
+    sfx(fx("kivilcim"), 0.4, 0.35)
     sfx(fx("fincan_tabak"), 0.34, 0.55, 0.1)
     sfx(fx("seyirci_ooo"), L("N36") - 0.1, 0.4)
     # kahve
@@ -1683,8 +1741,13 @@ def miks(yol):
     sfx(fx("gulme_buyuk"), GOZ + 0.25, 0.55)
     sfx(fx("crash_zoom"), BASLA["M11"] - 0.05, 0.45)
     # yakalandı
-    sfx(fx("rimshot"), L("N38") - 0.05, 0.6)
-    sfx(fx("seyirci_kahkaha2"), L("N38") + 0.05, 0.55)
+    sfx(fx("rimshot"), L("N38") - 0.05, 0.5)
+    sfx(fx("robot_ariza"), IADE + 0.1, 0.4)
+    sfx(fx("kayma"), IADE + 0.2, 0.5)
+    sfx(fx("kutu_kapak"), KUTU_KAPA - 0.05, 0.7)
+    sfx(fx("bant_yirt"), KUTU_KAPA + 0.1, 0.6)
+    sfx(fx("sus_vurus"), DAMGA, 0.6)
+    sfx(fx("seyirci_kahkaha2"), DAMGA + 0.05, 0.6)
     sfx(S.ding(), SKOR1, 0.45)
     sfx(fx("takip_bip"), TAKIP2 + 0.7, 0.35)
     # döngü
