@@ -1,0 +1,69 @@
+ROBOT GELİN - BÖLÜM 8 "KIZ İSTEME" - SESLENDİRME
+================================================
+Her repliği ayrı üret, dosyayı KOD.mp3 olarak adlandır (ör. N36.mp3).
+Hepsini tek zip yap. Toplam 8 replik.
+Karakterler her bölüm aynı duyulsun diye sesleri ve ayarları DEĞİŞTİRME.
+Model: Eleven v4 · Dil: Turkish
+
+
+################################################
+1) MEHMET - OĞUL (1 replik)
+################################################
+Ses       : Arman Yılmazkurt - Upbeat and Casual
+Voice ID  : qUGjOGoUuQBTUqwY8n0e
+Stability      : %40
+Similarity     : %75
+Clone strength : %50
+Language       : Turkish
+
+M11 — [shocked, disbelieving, loud] Anne?! Robot gelin mi aldın?
+
+
+################################################
+2) NAZİFE - KAYNANA (4 replik)
+################################################
+Ses       : Dilek Iyigun - Emotional Story Voice (önceki bölümlerdeki ses)
+Stability      : %25
+Similarity     : %75
+Clone strength : %50
+Language       : Turkish
+
+N36 — [excited, proud, loud] Oğlum, sana gerçek bir gelin bulma zamanı geldi!
+
+N37 — [defensive, quick, insisting] Gelenek bu oğlum, gelenek!
+
+N38 — [embarrassed, nervous laugh] Şey... kampanyadaydı!
+
+N39 — [sneaky whisper, mischievous] Bu sefer orijinalini sipariş ediyorum...
+
+
+################################################
+3) LİNA - ROBOT GELİN (3 replik)
+################################################
+Ses       : Eda Atlas
+Voice ID  : mBUB5zYuPwfVE6DTcEjf
+Stability      : %90
+Similarity     : %85
+Clone strength : %60
+Language       : Turkish
+Not: Temiz kaydet, robot efektini ben eklerim.
+
+L29 — [flat, robotic, analytical] Kahvede tuz: yüzde dört yüz.
+
+L30 — [flat, slow, slightly offended] Bu bir insan değil. Bu... indirimli ben.
+
+C01 — [overly cheerful, fake sweet, high-pitched] Merhaba kaynanacığım! Ben çok iyi bir gelinim!
+      (Bu ÇAKMA LİNA'nın repliği. Lina'nın aynı sesiyle kaydet;
+       bozuk, takılan robot efektini ben ekleyeceğim.)
+
+
+------------------------------------------------
+İPUÇLARI
+- [köşeli parantez] içindekiler duygu etiketi. Sesli okunuyorsa etiketi sil,
+  duyguyu Stability ile ver (düşük = daha duygulu, yüksek = daha düz).
+- N36 bölümün kancası: coşkulu ve net, "gerçek bir gelin" vurgulu.
+- N38'de "Şey..."den sonra küçük bir duraklama, sonra hızlı ve utangaç.
+- N39 fısıltı ama anlaşılır olsun.
+- C01'i abartılı tatlı, reklam sesi gibi söyle; Stability'yi bu replik için
+  %50'ye indirebilirsin.
+- L30'da "Bu..."dan sonra küçük bir duraklama, "indirimli ben" kırgın ve düz.
