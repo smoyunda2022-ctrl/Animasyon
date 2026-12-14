@@ -733,6 +733,39 @@ def kelime_gum(c, t):
 M.KARAKTER["emre_s"].update(pantolon="#1d2c4e", serit="#ffffff", ayakkabi="#f2f2f2", taban="#c8c8c8")
 M.KARAKTER["burak"].update(pantolon="#3b4150", ayakkabi="#f4f1ea", taban="#e0782c")
 M.KARAKTER["yeniceri"].update(pantolon="#6e1218", ayakkabi="#9a1c22", taban="#5a0f14", cizme=True)
+# kovalayan yeniçeriler: aynı üniforma, farklı yüzler (ten, bıyık biçimi/rengi, sakal)
+M.KARAKTER["yeniceri2"] = dict(M.KARAKTER["yeniceri"], ten="#e6b893", biyik_renk="#6b4424", biyik_tip="pala", ust="#9a1b24", goz="#4a3420")
+M.KARAKTER["yeniceri3"] = dict(M.KARAKTER["yeniceri"], ten="#a8714f", biyik_renk="#14100c", tam_sakal="#14100c", ust="#b0262e")
+M.KARAKTER["yeniceri4"] = dict(M.KARAKTER["yeniceri"], ten="#d49a74", biyik_renk="#2e2018", biyik_tip="kalin", ust="#8a1820")
+M.KARAKTER["yeniceri5"] = dict(M.KARAKTER["yeniceri"], ten="#c9916c", biyik_renk="#8a4e26", biyik_tip="ince", ust="#a3222a", goz="#3a5a3a")
+NOBET = ["yeniceri2", "yeniceri3", "yeniceri4", "yeniceri5"]
+
+_yuz_onceki = M._yuz
+
+
+def _yuz_biyik(c, K, st_, t):
+    _yuz_onceki(c, K, st_, t)
+    tip = K.get("biyik_tip")
+    if not tip:
+        return
+    my = -88; col = K.get("biyik_renk", "#222222")
+    if tip == "pala":                                              # uçları kıvrık pala bıyık
+        c.move_to(0, my - 26); c.curve_to(-30, my - 40, -70, my - 30, -84, my - 56); c.curve_to(-96, my - 70, -76, my - 80, -70, my - 62)
+        c.curve_to(-60, my - 30, -30, my - 12, 0, my - 14)
+        c.curve_to(30, my - 12, 60, my - 30, 70, my - 62); c.curve_to(76, my - 80, 96, my - 70, 84, my - 56)
+        c.curve_to(70, my - 30, 30, my - 40, 0, my - 26); c.close_path(); dol(c, col, 3)
+    elif tip == "kalin":                                           # gür, aşağı sarkan bıyık
+        c.move_to(-56, my - 24); c.curve_to(-30, my - 44, 30, my - 44, 56, my - 24); c.curve_to(64, my + 4, 60, my + 26, 50, my + 34)
+        c.curve_to(36, my + 10, 20, my - 8, 0, my - 6); c.curve_to(-20, my - 8, -36, my + 10, -50, my + 34)
+        c.curve_to(-60, my + 26, -64, my + 4, -56, my - 24); c.close_path(); dol(c, col, 3)
+    elif tip == "ince":                                            # ince, düz bıyık
+        c.move_to(-44, my - 18); c.curve_to(-20, my - 28, 20, my - 28, 44, my - 18)
+        c.set_source_rgb(0.1, 0.07, 0.06); c.set_line_width(12); c.set_line_cap(1); c.stroke()
+        c.move_to(-44, my - 18); c.curve_to(-20, my - 28, 20, my - 28, 44, my - 18)
+        c.set_source_rgba(*hx(col)); c.set_line_width(7); c.stroke()
+
+
+M._yuz = _yuz_biyik
 M.KARAKTER["dede"] = dict(ten="#c99a7c", sac="#e6e2da", sacstil="takke", ust="#3a2c24", ust_tip="hirka",
                           goz="#2a1e16", kadin=False, biyik=True, biyik_renk="#ece8e0", uzun_sakal="#e6e2da", yanak=0.1)
 
@@ -1336,8 +1369,8 @@ def muhafizlar(c, t, t0, a=1.0):
         p = ease(ramp(t, t0 + 0.1 * i, t0 + 0.6 + 0.1 * i))
         x = 540 + sx * (900 - 520 * p - 80 * i)
         c.save(); c.push_group()
-        kisi(c, x, y + 12 * abs(math.sin(t * 12 + i)), 0.42 - 0.04 * i, "yeniceri",
-             st("kizgin", t, None, "yeniceri", bak=(-sx, 0), bacak=("kos", t * 14 + i)), t)
+        kisi(c, x, y + 12 * abs(math.sin(t * 12 + i)), 0.42 - 0.04 * i, NOBET[i],
+             st("kizgin", t, None, NOBET[i], bak=(-sx, 0), bacak=("kos", t * 14 + i)), t)
         c.pop_group_to_source(); c.paint_with_alpha(a * p); c.restore()
 
 
@@ -1413,7 +1446,7 @@ def sahne_kosu(c, t):
     for i, (x, s_) in enumerate(((330, 0.42), (750, 0.4), (540, 0.36))):      # arkadan kovalayan yeniçeriler
         yy = 820 + 36 * abs(math.sin(t * 13 + i))
         mizrak(c, x + 150 * s_, yy + 700 * s_, x + 150 * s_ + 30, yy - 760 * s_, 0)
-        kisi(c, x, yy, s_, "yeniceri", st("kizgin", t, None, "yeniceri", bak=(0, 0), bacak=("kos", t * 15 + i),
+        kisi(c, x, yy, s_, NOBET[i], st("kizgin", t, None, NOBET[i], bak=(0, 0), bacak=("kos", t * 15 + i),
                                           agiz=0.6, oval=True, eller={"sol": (-170, 120), "sag": (150, 230)}, el_sol="acik"), t)
     for ad, x, faz, k in (("emre_s", 290, 0.0, "E"), ("burak", 800, 1.9, "B")):
         f = t * 14 + faz
@@ -1491,7 +1524,7 @@ def sahne_yan(c, t):
     c.set_source_surface(salon_yuzey(2800), -ox, -60); c.paint()
     isik_huzmesi(c, t, ox, 0.8)
     for i in range(3):                                                             # kovalayan yeniçeriler (solda)
-        kosan(c, -60 + 110 * i + 30 * math.sin(t * 3 + i), 1640 - 60 * i, 0.62 - 0.07 * i, "yeniceri", t, i * 1.3, 12, "kizgin")
+        kosan(c, -60 + 110 * i + 30 * math.sin(t * 3 + i), 1640 - 60 * i, 0.62 - 0.07 * i, NOBET[(i + 1) % 4], t, i * 1.3, 12, "kizgin")
     kosan(c, 470, 1760, 0.82, "emre_s", t, 0.0, 14, "panik", _k(t, "E"))
     kosan(c, 790, 1730, 0.8, "burak", t, 1.7, 12, "endise", _k(t, "B"))
     if t >= TELDUS:                                                               # Emre'nin cebinden telefon düşer, yerde kalır
@@ -1567,7 +1600,7 @@ def sahne_donus(c, t):
             q = ease(ramp(w, 0.08 * i, 0.25 + 0.08 * i))
             x = 1150 - 480 * q + 40 * i
             c.save(); c.translate(x, 1420); c.rotate(math.radians(-25 * q + 10 * i))
-            kisi(c, 0, -840 * 0.45, 0.45, "yeniceri", st("panik" if q > 0.9 else "kizgin", t, None, "yeniceri", bak=(-1, 0), oval=True,
+            kisi(c, 0, -840 * 0.45, 0.45, NOBET[(i + 2) % 4], st("panik" if q > 0.9 else "kizgin", t, None, NOBET[(i + 2) % 4], bak=(-1, 0), oval=True,
                                                     bacak=("kos", t * 15 + i), eller={"sol": (-200, 100), "sag": (200, 80)}, el_sol="acik", el_sag="acik"), t)
             c.restore()
         if w > 0.3:
