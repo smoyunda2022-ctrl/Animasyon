@@ -869,6 +869,43 @@ def kisi(c, x, y, s, ad, stt, t):  # noqa: F811
     _kisi_onceki(c, x, y, s, ad, stt, t)
 
 
+_kisi_bacakli = kisi
+ISIK_YON = {"default": 1.0}   # +1: ışık sağ üstten, -1: sol üstten
+
+
+def kisi(c, x, y, s, ad, stt, t):  # noqa: F811
+    """Hacim ve canlılık: nefes alıp verme, ağırlık aktarımı, sahne ışığıyla gölgelendirme ve kenar ışığı."""
+    faz = (sum(map(ord, ad)) % 17) * 0.37
+    nefes = 1 + 0.014 * math.sin(t * 2.3 + faz)                     # göğüs inip kalkar
+    sway = 2.2 * math.sin(t * 0.8 + faz)                             # ağırlık bir ayaktan diğerine
+    stt = dict(stt)
+    stt["bas_aci"] = stt.get("bas_aci", 0) + 0.6 * sway
+    ayak_y = y + 850 * s
+    c.save()
+    c.push_group()
+    c.save()
+    c.translate(x, ayak_y); c.scale(1, nefes); c.rotate(math.radians(0.35 * sway)); c.translate(-x, -ayak_y)
+    _kisi_bacakli(c, x, y, s, ad, stt, t)
+    c.restore()
+    yon = ISIK_YON["default"]
+    c.set_operator(cairo.OPERATOR_ATOP)
+    w = 330 * s
+    g = cairo.LinearGradient(x - yon * w, 0, x + yon * w, 0)          # yan ışık: aydınlık taraf sıcak, karşı taraf gölge
+    g.add_color_stop_rgba(0, 0.12, 0.05, 0.12, 0.34)
+    g.add_color_stop_rgba(0.45, 0.1, 0.05, 0.1, 0.05)
+    g.add_color_stop_rgba(0.82, 1.0, 0.82, 0.55, 0.0)
+    g.add_color_stop_rgba(1, 1.0, 0.85, 0.55, 0.32)
+    c.set_source(g); c.paint()
+    g = cairo.LinearGradient(0, y - 420 * s, 0, ayak_y)                # tepeden ışık, aşağı doğru ortam gölgesi
+    g.add_color_stop_rgba(0, 1, 0.92, 0.75, 0.12)
+    g.add_color_stop_rgba(0.45, 0, 0, 0, 0.0)
+    g.add_color_stop_rgba(1, 0.08, 0.03, 0.06, 0.38)
+    c.set_source(g); c.paint()
+    c.set_operator(cairo.OPERATOR_OVER)
+    c.pop_group_to_source(); c.paint()
+    c.restore()
+
+
 def _uc(k):
     return BASLA[k] + sure(k)
 
