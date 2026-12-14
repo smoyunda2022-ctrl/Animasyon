@@ -2344,12 +2344,39 @@ def gecen_katman(c, t, hiz=1.0):
         elips(c, x, y, 3 / z, 3 / z); c.set_source_rgba(1, 0.9, 0.7, min(0.7, 0.4 / z)); c.fill()
 
 
+@functools.lru_cache(None)
+def son_duvar():
+    """Koridorun sonundaki duvar (1200 x 1650): çini + üstte kemer alınlığı; kapı bunun ortasında."""
+    s_ = cairo.ImageSurface(cairo.FORMAT_ARGB32, 1200, 1650)
+    c = cairo.Context(s_)
+    _cini(c, 0, 0, 1200, 1650, 72)
+    c.rectangle(0, 0, 1200, 1650); c.set_source_rgba(0.12, 0.16, 0.38, 0.55); c.fill()       # koyu mavi ton
+    c.rectangle(0, 1180, 1200, 30); c.set_source_rgb(0.75, 0.55, 0.25); c.fill()             # altın silme
+    c.rectangle(0, 1210, 1200, 440); c.set_source_rgb(0.42, 0.14, 0.12); c.fill()             # alt lambri
+    for x in range(0, 1200, 150):
+        c.rectangle(x + 15, 1240, 120, 380); c.set_source_rgba(0.2, 0.3, 0.2, 0.6); c.fill()
+    g = cairo.LinearGradient(0, 0, 1200, 0)                                                      # kenarlar gölgede
+    g.add_color_stop_rgba(0, 0, 0, 0, 0.6); g.add_color_stop_rgba(0.25, 0, 0, 0, 0)
+    g.add_color_stop_rgba(0.75, 0, 0, 0, 0); g.add_color_stop_rgba(1, 0, 0, 0, 0.6)
+    c.rectangle(0, 0, 1200, 1650); c.set_source(g); c.fill()
+    return s_
+
+
 def kapi_ciz(c, p):
     """Koridorun sonundaki kapı: koştukça büyür (p: 0 -> 1)."""
     Zd = 8 / (1 + 3.6 * p)
     k = 1 / Zd
     w = 470 * k; h = w * 2.15
-    xb, yb = KVP[0], KVP[1] + 600 * k
+    xb, yb = KVP[0], KVP[1] + 945 * k
+    c.save()                                                                   # koridoru kapatan son duvar
+    c.translate(xb - 600 * k, yb - 1650 * k); c.scale(k, k)
+    c.set_source_surface(son_duvar(), 0, 0); c.paint()
+    c.restore()
+    c.save(); c.translate(xb, yb - 1650 * k)                                   # duvarın tepesinde kemer (tavanla birleşir)
+    c.move_to(-600 * k, 0); c.curve_to(-600 * k, -700 * k, 600 * k, -700 * k, 600 * k, 0); c.close_path()
+    c.set_source_rgb(0.18, 0.1, 0.1); c.fill()
+    c.restore()
+    c.rectangle(xb - 640 * k, yb - 6 * k, 1280 * k, 40 * k); c.set_source_rgba(0, 0, 0, 0.35); c.fill()
     pw = w * 1.75; ph = h * 1.25                                               # alacalı kemerli portal
     c.save()
     c.move_to(xb - pw / 2, yb); c.line_to(xb - pw / 2, yb - ph + pw / 2)
