@@ -2279,6 +2279,188 @@ def sahne_cay(c, t):
         c.rectangle(0, 0, W, H); c.set_source_rgba(1, 1, 1, b); c.fill()
 
 
+# ---- derinlik: karakterleri zemine bastır (göz hizası ufuk çizgisi)
+UFUK = {2: 950, 3: 970, 4: 900}
+
+
+def ayakta(c, x, yf, ad, d, t, n=2, golge_a=0.45):
+    """Ayakları zeminde (yf) duran tam boy karakter; ölçek derinlikten gelir."""
+    s_ = max(0.08, (yf - UFUK[n]) / 1045)
+    d = dict(d); d.setdefault("bacak", ("dur", 0))
+    golge(c, x, yf + 6 * s_, 190 * s_, golge_a)
+    kisi(c, x, yf - 850 * s_, s_, ad, d, t)
+    return s_
+
+
+def uzay(c, z=1.0, fx_=540, fy_=960, dx=0.0, dy=0.0, aci=0.0):
+    c.translate(fx_ + dx, fy_ + dy); c.rotate(aci); c.scale(z, z); c.translate(-fx_, -fy_)
+
+
+# ---- koridorda sürekli ileri koşu: çapraz geçişli sonsuz yakınlaşma + yanımızdan geçen lambalar/sütunlar
+KVP = (540, 975)
+
+
+def koridor_ileri(c, t, hiz=1.0, blur=0):
+    P = 0.55 / hiz
+    ph = (t / P) % 1.0
+    r, Z0 = 1.3, 1.3
+    for z, a in ((Z0 * r ** (ph - 1), 1.0), (Z0 * r ** ph, 1 - ph)):
+        c.save(); c.push_group()
+        uzay(c, z, KVP[0], KVP[1])
+        c.set_source_surface(bg(3, blur), 0, 0); c.get_source().set_extend(cairo.EXTEND_PAD); c.paint()
+        c.pop_group_to_source(); c.paint_with_alpha(a); c.restore()
+
+
+def gecen_katman(c, t, hiz=1.0):
+    """Kameranın yanından akan duvar lambaları, sütunlar ve zemin çizgileri (derinliğe göre)."""
+    N = 6.0
+    for i in range(6):
+        z = ((i - t * 3.2 * hiz) % N) + 0.35
+        k = 1 / z
+        for yan in (-1, 1):
+            x = KVP[0] + yan * 520 * k
+            y = KVP[1] - 240 * k
+            if -300 < x < W + 300:                                            # duvar lambası
+                g = cairo.RadialGradient(x, y, 0, x, y, 260 * k)
+                g.add_color_stop_rgba(0, 1, 0.8, 0.45, min(0.75, 0.9 * k)); g.add_color_stop_rgba(1, 1, 0.6, 0.3, 0)
+                c.set_source(g); c.arc(x, y, 260 * k, 0, 2 * math.pi); c.fill()
+                c.rectangle(x - 10 * k, y, 20 * k, 70 * k); c.set_source_rgba(0.25, 0.15, 0.08, 0.9); c.fill()
+                elips(c, x, y - 8 * k, 22 * k, 30 * k); c.set_source_rgba(1, 0.95, 0.75, min(1, 1.2 * k)); c.fill()
+            if z < 1.6:                                                        # yakın geçen sütun (bulanık şerit)
+                xs = KVP[0] + yan * 760 * k
+                w_ = 160 * k
+                g = cairo.LinearGradient(xs - w_, 0, xs + w_, 0)
+                g.add_color_stop_rgba(0, 0.15, 0.08, 0.06, 0); g.add_color_stop_rgba(0.5, 0.22, 0.12, 0.08, min(0.85, 0.7 * k))
+                g.add_color_stop_rgba(1, 0.15, 0.08, 0.06, 0)
+                c.rectangle(xs - w_, 0, 2 * w_, H); c.set_source(g); c.fill()
+        yz = KVP[1] + 950 * k                                                   # zemin derzi
+        if yz < H + 50:
+            c.move_to(KVP[0] - 900 * k, yz); c.line_to(KVP[0] + 900 * k, yz)
+            c.set_source_rgba(0.1, 0.08, 0.08, min(0.5, 0.35 * k)); c.set_line_width(max(1, 8 * k)); c.stroke()
+    for j in range(18):                                                        # uçuşan toz
+        a = j * 2.39996
+        z = ((j * 0.37 - t * 2.5 * hiz) % 3.0) + 0.2
+        x = KVP[0] + 380 * math.cos(a) / z; y = KVP[1] + 300 * math.sin(a) / z
+        elips(c, x, y, 3 / z, 3 / z); c.set_source_rgba(1, 0.9, 0.7, min(0.7, 0.4 / z)); c.fill()
+
+
+def sahne_kos2(c, t):  # noqa: F811
+    """Koridorda ileri koşu: sonsuz yakınlaşma, yanımızdan akan lambalar, pompalayan kollar, yanda Burak."""
+    c.save()
+    kamera_kos(c, t)
+    koridor_ileri(c, t)
+    gecen_katman(c, t)
+    _burak_yan(c, t)
+    c.restore()
+    isik(c, 1.0)
+    _kos_kollar(c, t, (t - TELDUS) if TELDUS <= t < TELDUS + 1.2 else None)
+
+
+def sahne_geri(c, t):  # noqa: F811
+    """Omzunun üstünden geriye: yeniçeriler koridorda tam boy, gittikçe yaklaşarak kovalıyor."""
+    u = t - ONDEN
+    c.save()
+    kamera_kos(c, t, 1.3)
+    uzay(c, 1.1, KVP[0], KVP[1], aci=math.radians(-4))
+    bg_ciz(c, 3, blur=2)
+    sira = []
+    for i, (xw, z0) in enumerate(((-0.45, 3.2), (0.4, 3.0), (0.0, 2.6), (-0.6, 2.2), (0.55, 2.0))):
+        z = z0 - 0.9 * u
+        sira.append((z, i, xw))
+    for z, i, xw in sorted(sira, reverse=True):
+        k = 1 / max(z, 0.6)
+        yf = KVP[1] + 900 * k
+        x = KVP[0] + xw * 700 * k
+        ad = NOBET[i % 4] if i != 2 else "yeniceri"
+        d = st("kizgin", t, None, ad, bak=(0, 0), agiz=0.6, oval=True, bacak=("kos", t * 15 + i),
+               eller={"sol": (-170, 120), "sag": (150, 230)}, el_sol="acik", bob=-24 * abs(math.sin(t * 13 + i)))
+        ayakta(c, x, yf, ad, d, t, n=3)
+    c.restore()
+    isik(c, 1.1)
+    vinyet(c, 0.4, (0.25, 0, 0))
+    pov_el(c, 200, 1640 + 40 * math.sin(t * 13), sag=False, el="yumruk")
+
+
+def sahne_dogrul(c, t):  # noqa: F811
+    """Doğrulurken etrafa bakış: tam boy yeniçeri halkası, yanında horlayan Burak; elleri yere dayalı."""
+    u = t - DAVUL
+    kalk = ease(ramp(u, 0.0, 0.5))
+    bak_ = math.sin(u * 2.4)
+    c.save()
+    uzay(c, 1.08, 540, 1100, dx=-60 * bak_, dy=260 * (1 - kalk), aci=math.radians(-10 * (1 - kalk) + 3 * bak_))
+    bg_ciz(c, 2)
+    for gx, yf, ad in ((220, 1470, NOBET[0]), (540, 1400, NOBET[1]), (860, 1470, NOBET[2])):
+        d = ofke(st("kizgin", t, None, ad, bak=(0, 0.6)), 0.6)
+        d["eller"] = {"sol": (-128, 380), "sag": (140, 200)}
+        s_ = ayakta(c, gx, yf, ad, d, t)
+        ny = yf - 850 * s_
+        mizrak(c, gx + 140 * s_, yf - 10, gx + 140 * s_, ny - 700 * s_, 0)
+    uyku = st("bos", t, None, "burak", kirp=True, bob=0, agiz=0.5 + 0.25 * math.sin(t * 3), oval=True,
+              eller={"sol": (-200, 330), "sag": (160, 380)}, el_sol="acik", el_sag="acik")
+    golge(c, 700, 1790, 420, 0.5)
+    c.save(); c.translate(900, 1700); c.rotate(math.pi / 2 - 0.12)
+    kisi(c, 0, 0, 0.85, "burak", dict(uyku, bacak=("yat", 1)), t)
+    c.restore()
+    zzz(c, 940, 1520, t, 1.0)
+    c.restore()
+    isik(c, 1.0)
+    pov_el(c, 230 - 30 * kalk, 1820 - 60 * kalk, sag=False, el="acik", aci=math.radians(-80))
+    pov_el(c, 830 + 20 * kalk, 1840 - 40 * kalk, sag=True, el="acik", aci=math.radians(-100))
+
+
+def sahne_burak2(c, t):  # noqa: F811
+    """Burak doğrulmuş, esneyip geriniyor; arkada tam boy nöbetçiler. Emre'nin eli onu dürtüyor."""
+    u = t - BASLA["B01"]
+    c.save()
+    uzay(c, 1.06 + 0.012 * u, 540, 1000, dx=-20 * math.sin(u * 0.6))
+    bg_ciz(c, 2)
+    for gx, yf, ad in ((170, 1420, NOBET[1]), (910, 1420, NOBET[0])):
+        d = ofke(st("kizgin", t, None, ad, bak=(0.3 if gx < 540 else -0.3, 0.3)), 0.5)
+        d["eller"] = {"sol": (-128, 380), "sag": (140, 200)}
+        s_ = ayakta(c, gx, yf, ad, d, t)
+        mizrak(c, gx + 140 * s_, yf - 10, gx + 140 * s_, yf - 850 * s_ - 700 * s_, 0)
+    c.restore()
+    ger = ease(ramp(u, 0.15, 0.5)) * (1 - ease(ramp(u, 1.1, 1.5)))
+    kisi(c, 560, 1180 - 30 * ger, 1.45, "burak", burak_st(t), t)
+    isik(c, 0.9)
+    durt = ease(ramp(u, 1.5, 1.8)) * (1 - ease(ramp(u, 2.6, 2.9)))
+    salla = 18 * math.sin(u * 22) * durt
+    if durt > 0.01:
+        pov_el(c, 200 + 160 * durt + salla, 1950 - 420 * durt, sag=False, el="acik")
+
+
+def sahne_figuran2(c, t):  # noqa: F811
+    """Geniş: Burak yeniçerinin yanına yürüyüp el sallıyor, ikisi tam boy; 'Dizi'de Emre'nin avucu ekranı kapatır."""
+    u = t - BASLA["B02"]
+    c.save()
+    uzay(c, 1.04, 540, 1100, dx=8 * u)
+    bg_ciz(c, 2)
+    d = ofke(st("kizgin", t, None, "yeniceri", bak=(0.7, 0.1)), 0.5 + 0.4 * ramp(u, 1, 3))
+    d["eller"] = {"sol": (-128, 380), "sag": (150, 250)}
+    s_ = ayakta(c, 330, 1740, "yeniceri", d, t)
+    mizrak(c, 330 + 150 * s_, 1730, 330 + 150 * s_, 1740 - 850 * s_ - 750 * s_, 0)
+    yur = ease(ramp(u, 0.0, 0.6))
+    bx = 1060 - 300 * yur
+    db = burak_st(t)
+    db["bacak"] = ("kos", u * 12) if yur < 1 else ("dur", 0)
+    ayakta(c, bx, 1760, "burak", db, t)
+    c.restore()
+    isik(c, 0.9)
+    p = ease(ramp(t, FACE0, FACE0 + 0.15)) * (1 - ease(ramp(t, FACE1 + 0.5, FACE1 + 0.75)))
+    if p > 0.01:
+        c.save(); c.translate(540, 1000 + 1100 * (1 - p)); c.rotate(-0.12)
+        c.scale(3.6, 3.6)
+        K = M.KARAKTER["emre_s"]
+        for k in range(4):
+            fx_ = -66 + k * 44
+            yuv(c, fx_ - 17, -230, 34, 170, 17); dol(c, K["ten"], 2)
+        yuv(c, -90, -90, 180, 200, 60); dol(c, K["ten"], 2)
+        yuv(c, 80, -60, 40, 120, 20); dol(c, K["ten"], 2)
+        c.rectangle(-90, 100, 180, 400); dol(c, K["ust"], 2)
+        c.restore()
+        c.rectangle(0, 0, W, H); c.set_source_rgba(0, 0, 0, 0.15 * p); c.fill()
+
+
 def cekim(t):  # noqa: F811
     if t < DAVUL:
         return "POV"
