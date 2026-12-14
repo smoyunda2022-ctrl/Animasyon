@@ -1,0 +1,37 @@
+ROBOT GELİN - BÖLÜM 7 "FABRİKA AYARLARI" - SESLENDİRME
+======================================================
+Her repliği ayrı üret, dosyayı KOD.mp3 olarak adlandır (örn. M10.mp3).
+Model: Eleven v4
+
+------------------------------------------------------
+MEHMET  -  Ses: Arman Yılmazkurt (Upbeat and Casual)
+Stability: 40   Similarity: 75   Style: 50   Speaker boost: açık
+------------------------------------------------------
+M10 (bıkkın, alçak sesle):
+Eyvah... evde iki kaynana oldu.
+
+------------------------------------------------------
+KAYNANA  -  Ses: Dilek Iyigun (Emotional Story Voice)
+Stability: 25   Similarity: 75   Style: 50   Speaker boost: açık
+------------------------------------------------------
+N32 (sinsi fısıltı):
+Şu düğmeye bir basayım... sıfırlanırsın kızım.
+
+N33 (alınmış, yüksek sesle):
+Ne?! Benim çayıma laf mı ediyorsun?
+
+N34 (panik, bağırarak):
+Mehmet! Bu robot bana benzedi!
+
+------------------------------------------------------
+LİNA  -  Ses: Eda Atlas (Smooth, Clear and Balanced)
+Stability: 90   Similarity: 85   Style: 60   Speaker boost: açık
+------------------------------------------------------
+L26 (robotik, yavaş):
+Kaynana modu yüklendi.
+
+L27 (burnundan, söylenerek):
+Bu ne biçim çay? Demlenmemiş!
+
+L28 (tepeden bakarak, ağır ağır):
+Bizim zamanımızda gelinler böyle oturmazdı.
