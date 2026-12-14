@@ -2344,11 +2344,53 @@ def gecen_katman(c, t, hiz=1.0):
         elips(c, x, y, 3 / z, 3 / z); c.set_source_rgba(1, 0.9, 0.7, min(0.7, 0.4 / z)); c.fill()
 
 
+def kapi_ciz(c, p):
+    """Koridorun sonundaki kapı: koştukça büyür (p: 0 -> 1)."""
+    Zd = 8 / (1 + 3.6 * p)
+    k = 1 / Zd
+    w = 470 * k; h = w * 2.15
+    xb, yb = KVP[0], KVP[1] + 600 * k
+    pw = w * 1.75; ph = h * 1.25                                               # alacalı kemerli portal
+    c.save()
+    c.move_to(xb - pw / 2, yb); c.line_to(xb - pw / 2, yb - ph + pw / 2)
+    c.arc(xb, yb - ph + pw / 2, pw / 2, math.pi, 0); c.line_to(xb + pw / 2, yb); c.close_path()
+    c.set_source_rgb(0.12, 0.07, 0.06); c.fill()
+    n = 13
+    for i in range(n):                                                         # kemer taşları
+        a0 = math.pi + i * math.pi / n; a1 = a0 + math.pi / n
+        r0, r1 = pw / 2, pw / 2 * 0.8
+        cx_, cy_ = xb, yb - ph + pw / 2
+        c.move_to(cx_ + r0 * math.cos(a0), cy_ + r0 * math.sin(a0)); c.arc(cx_, cy_, r0, a0, a1)
+        c.line_to(cx_ + r1 * math.cos(a1), cy_ + r1 * math.sin(a1)); c.arc_negative(cx_, cy_, r1, a1, a0); c.close_path()
+        c.set_source_rgb(*((0.62, 0.1, 0.12) if i % 2 else (0.93, 0.86, 0.74))); c.fill()
+    g = cairo.RadialGradient(xb, yb - h / 2, 0, xb, yb - h / 2, h)              # kapı aralığından sızan ışık
+    g.add_color_stop_rgba(0, 1, 0.85, 0.5, 0.55); g.add_color_stop_rgba(1, 1, 0.7, 0.3, 0)
+    c.set_source(g); c.arc(xb, yb - h / 2, h, 0, 2 * math.pi); c.fill()
+    c.new_path()                                                               # çift kanat ahşap kapı
+    c.move_to(xb - w / 2, yb); c.line_to(xb - w / 2, yb - h + w / 2)
+    c.arc(xb, yb - h + w / 2, w / 2, math.pi, 2 * math.pi); c.line_to(xb + w / 2, yb); c.close_path()
+    c.set_source_rgb(0.33, 0.18, 0.09); c.fill_preserve()
+    c.set_source_rgb(0.12, 0.06, 0.03); c.set_line_width(max(2, 0.03 * w)); c.stroke()
+    for yan in (-1, 1):
+        for r_ in range(5):                                                    # pirinç çiviler
+            for q in range(2):
+                elips(c, xb + yan * (0.13 + 0.22 * q) * w, yb - h * (0.15 + 0.15 * r_), 0.022 * w, 0.022 * w)
+                c.set_source_rgb(0.85, 0.66, 0.25); c.fill()
+    c.move_to(xb, yb - h); c.line_to(xb, yb)
+    c.set_source_rgba(1, 0.9, 0.6, 0.9); c.set_line_width(max(2, 0.03 * w)); c.stroke()      # aralıktan ışık çizgisi
+    for yan in (-1, 1):
+        elips(c, xb + yan * 0.08 * w, yb - h * 0.45, 0.035 * w, 0.035 * w); c.set_source_rgb(0.9, 0.7, 0.3); c.fill()
+    golge(c, xb, yb + 4, pw * 0.7, 0.35)
+    c.restore()
+
+
 def sahne_kos2(c, t):  # noqa: F811
     """Koridorda ileri koşu: sonsuz yakınlaşma, yanımızdan akan lambalar, pompalayan kollar, yanda Burak."""
     c.save()
     kamera_kos(c, t)
     koridor_ileri(c, t)
+    t0, t1 = (KOS, DONUS) if t < DONUS else (BASLA["B03"] - 0.15, FLASH)
+    kapi_ciz(c, ease(ramp(t, t0, t1 + 0.4)) * 0.85 + 0.15 * ramp(t, t0, t1))
     gecen_katman(c, t)
     _burak_yan(c, t)
     c.restore()
