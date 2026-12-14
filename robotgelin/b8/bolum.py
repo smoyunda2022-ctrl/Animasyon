@@ -1637,9 +1637,8 @@ def miks(yol):
     # tarama
     sfx(fx("hud_tarama"), BASLA["L30"], 0.45)
     sfx(fx("kayit_bip"), BASLA["L30"] + 0.45, 0.4)
-    sfx(fx("sus_vurus"), BASLA["L30"] + 1.25, 0.5)
-    sfx(fx("seyirci_ooo"), BASLA["L30"] + 1.35, 0.45)
-    sfx(fx("gulme_kisa"), L("L30") - 0.1, 0.45)
+    sfx(fx("sus_vurus"), BASLA["L30"] + 1.25, 0.3)
+    sfx(fx("gulme_kisa"), L("L30") + 0.02, 0.5)
     # çakma bozuluyor
     sfx(fx("cakma_ariza"), BASLA["C01"] + 0.4, 0.45)
     sfx(fx("yay_boing"), YAY1, 0.7, -0.2)
