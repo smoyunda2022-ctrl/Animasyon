@@ -12,7 +12,7 @@ sys.path.insert(0, os.path.join(HERE, "..", "..", "tupludamat"))
 import sesmotor as S  # noqa: E402
 
 VP = os.path.join(HERE, "voices_p")
-SIRA = ["E01", "B01", "Y01", "E02", "B02", "Y02", "E03", "E04", "B03"]
+SIRA = ["E01", "B01", "Y01", "E02", "B02", "B04", "Y03", "E05", "B05", "Y02", "E03", "E04", "B03"]
 TEMPO = {"E": 1.1, "B": 1.1, "Y": 1.03}
 TP = {"B01": 1.16, "E02": 1.12}
 AF = "highpass=f=80,acompressor=threshold=-22dB:ratio=2.6:attack=4:release=70"
@@ -26,7 +26,11 @@ METIN = {"E01": "Kanka, burası neresi?",
          "Y02": "Tutun şunları!",
          "E03": "Koş kanka koş!",
          "E04": "Dün akşam o çayı içmeyecektik!",
-         "B03": "Bence çay bozuktu kanka."}
+         "B03": "Bence çay bozuktu kanka.",
+         "B04": "Abi bir selfie çekilelim, kimse inanmaz!",
+         "Y03": "Gözüm! Büyücü bunlar!",
+         "E05": "Kanka, şimdi kesin idam edileceğiz.",
+         "B05": "Rahat ol kanka, story'de paylaştım."}
 
 
 def aralik(x, sr):
@@ -77,5 +81,16 @@ if __name__ == "__main__":
                               "--form-string", "text=" + METIN[k]], capture_output=True, text=True).stdout
         d = json.loads(out)
         assert "characters" in d, (k, out[:200])
+        if k == "B02":                                  # "Kamera nerede?" çıkarıldı: "Dizi çekiliyor."da biter
+            ws = [w for w in d["words"] if w["text"].strip()]
+            kes_t = [w for w in ws if w["text"].startswith("Kamera")][0]["start"] - 0.04
+            y = S.load(os.path.join(VP, k + ".wav"))[: int(kes_t * S.SR)]
+            n = int(0.05 * S.SR); y[-n:] *= np.linspace(1, 0, n)
+            w = wave.open(os.path.join(VP, k + ".wav"), "wb"); w.setnchannels(1); w.setsampwidth(2); w.setframerate(S.SR)
+            w.writeframes((np.clip(y, -1, 1) * 32767).astype(np.int16).tobytes()); w.close()
+            d["words"] = [w for w in d["words"] if w["start"] < kes_t]
+            bilgi = json.load(open(os.path.join(VP, "bosluk.json")))
+            bilgi[k] = [b for b in bilgi[k] if b[1] < kes_t]
+            json.dump(bilgi, open(os.path.join(VP, "bosluk.json"), "w"))
         json.dump(d, open(os.path.join(VP, k + ".hiza.json"), "w"), ensure_ascii=False)
         print(k, "hiza", [w_["text"] for w_ in d["words"] if w_["text"].strip()])

@@ -32,7 +32,11 @@ LINES = {
     "B01": ["Topkapı... Müze.", "Gezi turunda uyuyakalmışız."],
     "Y01": ["Kimsiniz siz?!", "Sultan Süleyman Han'ın", "sarayına nasıl girdiniz?!"],
     "E02": ["Sultan Süleyman mı?!", "Kanka... biz 1520'deyiz!|4"],
-    "B02": ["Abi rahat ol,", "biz figüranız.", "Dizi çekiliyor.", "Kamera nerede?"],
+    "B02": ["Abi rahat ol,", "biz figüranız.", "Dizi çekiliyor."],
+    "B04": ["Abi bi selfie çekilelim,", "kimse inanmaz!"],
+    "Y03": ["Gözüm!", "Büyücü bunlar!"],
+    "E05": ["Kanka...", "şimdi kesin idam edileceğiz."],
+    "B05": ["Rahat ol kanka,", "story'de paylaştım."],
     "Y02": ["Tutun şunları!"],
     "E03": ["Koş kanka koş!"],
     "E04": ["Dün akşam", "o çayı içmeyecektik!"],
@@ -61,7 +65,12 @@ def _plan():
     B["E02"] = son("Y01") + 0.15
     E["TAKIP"] = B["E02"] + 0.2
     B["B02"] = son("E02") + 0.2
-    E["SEYIR"] = son("B02") + 0.05
+    B["B04"] = son("B02") + 0.1
+    E["SELFIE"] = son("B04") + 0.25
+    B["Y03"] = E["SELFIE"] + 0.35
+    B["E05"] = son("Y03") + 0.15
+    B["B05"] = son("E05") + 0.1
+    E["SEYIR"] = son("B05") + 0.1
     B["Y02"] = E["SEYIR"] + 0.5
     E["KOS"] = son("Y02") + 0.1
     B["E03"] = E["KOS"] + 0.25
@@ -1079,15 +1088,14 @@ def burak_st(t):
         return st("saskin", t, None, "burak", bak=(-0.2, -0.8), oval=True)
     if t < SEYIR:
         u = t - BASLA["B02"]
-        ws = kelimeler("B02")
-        kam = BASLA["B02"] + [w for w in ws if w[1] == "Kamera"][0][2]
-        if t < kam:                                                      # el sallıyor, rahat
+        if t < BASLA["B04"]:                                             # el sallıyor, rahat
             return st("gulumse", t, bk, "burak", bak=(-0.5, 0),
                       eller={"sol": (-128, 380), "sag": (220, -60 + 40 * math.sin(u * 14))}, el_sag="acik")
-        b = math.sin((t - kam) * 7)                                      # eli alnında, kamera arıyor
-        d = st("gulumse", t, bk, "burak", bak=(b, -0.2), bas_aci=10 * b,
-               eller={"sol": (-128, 380), "sag": (40, -170)}, el_sag="acik")
-        return O.kol_onde(d, "burak") if hasattr(O, "kol_onde") else d
+        if t < SELFIE + 0.35:                                            # selfie: sol kol yukarıda, telefon elinde
+            kal = ease(ramp(t, BASLA["B04"], BASLA["B04"] + 0.35))
+            return st("gulumse", t, bk, "burak", bak=(-0.25, -0.15), bas_aci=-12 * kal,
+                      eller={"sol": (-128 - 110 * kal, 380 - 560 * kal), "sag": (128, 380)}, el_sol="yumruk")
+        return st("saskin", t, None, "burak", bak=(-0.5, 0), oval=True)
     return st("endise", t, bk, "burak", bak=(0, 0))
 
 
@@ -2592,9 +2600,24 @@ def sahne_figuran2(c, t):  # noqa: F811
     bx = 1060 - 300 * yur
     db = burak_st(t)
     db["bacak"] = ("kos", u * 12) if yur < 1 else ("dur", 0)
-    ayakta(c, bx, 1760, "burak", db, t)
+    if t >= SELFIE:                                                            # flaş: yeniçeri gözünü sımsıkı kapar, geri sıçrar
+        d["kirp"] = True
+    sb = ayakta(c, bx, 1760, "burak", db, t)
+    if BASLA["B04"] <= t < SELFIE + 0.35:                                      # selfie telefonu Burak'ın kaldırdığı elde
+        e = db["eller"]["sol"]; ny = 1760 - 850 * sb
+        px, py = bx + e[0] * sb, ny + e[1] * sb - 40 * sb
+        fl = ramp(t, SELFIE - 0.5, SELFIE) * (1 - ramp(t, SELFIE + 0.05, SELFIE + 0.3))
+        telefon_ciz(c, px, py, 1.9 * sb / 0.775, -0.25, 0.3 + 0.7 * fl)
+        if t >= SELFIE - 0.5:
+            r = 60 + 900 * ramp(t, SELFIE, SELFIE + 0.12)
+            g = cairo.RadialGradient(px, py, 0, px, py, r)
+            g.add_color_stop_rgba(0, 1, 1, 1, 0.95 * max(fl, 0.4)); g.add_color_stop_rgba(1, 1, 1, 1, 0)
+            c.set_source(g); c.arc(px, py, r, 0, 2 * math.pi); c.fill()
     c.restore()
     isik(c, 0.9)
+    fl2 = ramp(t, SELFIE, SELFIE + 0.03) * (1 - ease(ramp(t, SELFIE + 0.05, SELFIE + 0.35)))
+    if fl2 > 0:
+        c.rectangle(0, 0, W, H); c.set_source_rgba(1, 1, 1, fl2); c.fill()
     p = 0.0   # ekranı kapatan avuç kaldırıldı
     if p > 0.01:
         c.save(); c.translate(540, 1000 + 1100 * (1 - p)); c.rotate(-0.12)
@@ -2610,6 +2633,85 @@ def sahne_figuran2(c, t):  # noqa: F811
         c.rectangle(0, 0, W, H); c.set_source_rgba(0, 0, 0, 0.15 * p); c.fill()
 
 
+def sahne_goz(c, t):
+    """Flaştan sonra: yeniçeri elleriyle gözlerini kapatmış, sendeliyor; 'Gözüm! Büyücü bunlar!'"""
+    u = t - SELFIE - 0.35
+    c.save()
+    sars(c, t, SELFIE + 0.35, 0.5, 16)
+    bg_ciz(c, 2, z=1.5, fy_=700, blur=8)
+    for gx, ad in ((150, NOBET[0]), (930, NOBET[3])):                         # arkadakiler korkuyla geri kaçar
+        geri_ = ease(ramp(t, BASLA["Y03"] + 0.6, BASLA["Y03"] + 1.0))
+        d = st("saskin", t, None, ad, bak=(0.5 if gx < 540 else -0.5, 0), oval=True, agiz=0.5)
+        kisi(c, gx + (-90 if gx < 540 else 90) * geri_, 1150 - 40 * geri_, 1.0 - 0.15 * geri_, ad, d, t)
+    sal = math.sin(u * 6)
+    d = st("saskin", t, _k(t, "Y"), "yeniceri", bak=(0, 0), bas_aci=8 * sal, oval=True, kirp=True,
+           eller={"sol": (-125, -150), "sag": (125, -150)}, el_sol="acik", el_sag="acik")
+    d = kol_onde(ofke(d, 0.4), "yeniceri")
+    kisi(c, 540 + 40 * sal, 1500, 2.6, "yeniceri", d, t)
+    for k in range(6):                                                         # gözde kalan flaş lekeleri
+        a = k * 1.05 + u * 2
+        elips(c, 540 + 300 * math.cos(a), 700 + 160 * math.sin(a), 26, 26)
+        c.set_source_rgba(1, 1, 0.85, 0.5 * (1 - ramp(u, 0.5, 1.4))); c.fill()
+    c.restore()
+    isik(c, 1.0)
+
+
+def sahne_tehdit(c, t):
+    """Gözden: yeniçeriler mızraklarını Emre'ye doğrultup yaklaşıyor; Emre'nin elleri teslim olmuş, titriyor."""
+    u = t - BASLA["E05"]
+    c.save()
+    uzay(c, 1.1 + 0.05 * u, 540, 1100, dx=6 * math.sin(t * 31), dy=4 * math.sin(t * 27))
+    bg_ciz(c, 2)
+    sira = [(1500, 180, NOBET[1], 1), (1460, 900, NOBET[2], -1), (1560, 520, "yeniceri", 0), (1640, 60, NOBET[3], 1), (1660, 1030, NOBET[0], -1)]
+    for yf, gx, ad, yon in sorted(sira):
+        yf2 = yf + 40 * ease(ramp(u, 0, 2.0))
+        d = ofke(st("kizgin", t, None, ad, bak=(-0.4 * yon, 0.5), eller={"sol": (-128, 380), "sag": (150 * (1 if yon >= 0 else -1), 230)}), 0.7)
+        s_ = ayakta(c, gx, yf2, ad, d, t)
+        ny = yf2 - 850 * s_
+        hx_, hy_ = gx + 150 * s_ * (1 if yon >= 0 else -1), ny + 230 * s_
+        uc = (540 + (hx_ - 540) * 0.25, 1380)                                   # mızrak uçları kameraya
+        mizrak(c, hx_ - (uc[0] - hx_) * 0.4, hy_ - (uc[1] - hy_) * 0.4, uc[0], uc[1], 0.4 + 0.4 * math.sin(t * 9 + gx))
+    c.restore()
+    isik(c, 1.0)
+    vinyet(c, 0.5, (0.15, 0, 0))
+    tit = 8 * math.sin(t * 40)
+    pov_el(c, 250 + tit, 1450, sag=False, el="acik", aci=math.radians(-75))
+    pov_el(c, 830 - tit, 1460, sag=True, el="acik", aci=math.radians(-105))
+
+
+def story_ekran(c, x, y, s, t):
+    c.save(); c.translate(x, y); c.scale(s, s); c.rotate(-0.06)
+    yuv(c, -150, -290, 300, 580, 36); dol(c, "#15161a", 5)
+    yuv(c, -136, -270, 272, 540, 26)
+    g = cairo.LinearGradient(0, -270, 0, 270); g.add_color_stop_rgb(0, 0.98, 0.55, 0.25); g.add_color_stop_rgb(1, 0.75, 0.2, 0.55)
+    c.set_source(g); c.fill()
+    elips(c, -30, -40, 70, 70); c.set_source_rgba(1, 1, 1, 0.9); c.fill()                         # selfiedeki flaş
+    kisi(c, -60, -10, 0.2, "burak", st("gulumse", t, None, "burak", bak=(0, 0), kirp=False), t)
+    kisi(c, 55, 0, 0.2, "yeniceri", st("saskin", t, None, "yeniceri", bak=(0, 0), kirp=True, oval=True, agiz=0.8), t)
+    yuv(c, -110, 120, 220, 44, 22); c.set_source_rgba(1, 1, 1, 0.92); c.fill()
+    yazi(c, "Konum: Topkapı Sarayı", 0, 149, 16, "#222222", 0)
+    ok = ramp(t, BASLA["B05"] + 1.0, BASLA["B05"] + 1.15)
+    if ok > 0:
+        yuv(c, -120, 190, 240, 56, 28); c.set_source_rgba(0.12, 0.75, 0.3, ok); c.fill()
+        yazi(c, "PAYLAŞILDI ✓", 0, 228, 26, "#ffffff", 0, ok)
+    c.restore()
+
+
+def sahne_story(c, t):
+    """Burak kendinden emin; telefonunu kameraya gösteriyor: selfie hikâyede, konum Topkapı Sarayı."""
+    u = t - BASLA["B05"]
+    c.save()
+    uzay(c, 1.0 + 0.04 * u, 540, 1000)
+    bg_ciz(c, 2, z=1.3, fy_=760, blur=6)
+    d = st("gulumse", t, _k(t, "B"), "burak", bak=(0.1, 0.1), bas_aci=-6,
+           eller={"sol": (-128, 380), "sag": (160, 200)})
+    kisi(c, 620, 1250, 1.7, "burak", d, t)
+    c.restore()
+    isik(c, 0.9)
+    gel = ease(ramp(u, 0.15, 0.45))
+    story_ekran(c, 330, 1560 + 500 * (1 - gel), 1.25, t)
+
+
 def cekim(t):  # noqa: F811
     if t < DAVUL:
         return "POV"
@@ -2621,8 +2723,14 @@ def cekim(t):  # noqa: F811
         return "YENICERI2"
     if t < BASLA["B02"]:
         return "TELEFON"
-    if t < SEYIR:
+    if t < SELFIE + 0.35:
         return "FIGURAN2"
+    if t < BASLA["E05"]:
+        return "GOZ"
+    if t < BASLA["B05"]:
+        return "TEHDIT"
+    if t < SEYIR:
+        return "STORY"
     if t < BASLA["Y02"]:
         return "SEYIR2"
     if t < KOS:
@@ -2641,7 +2749,7 @@ def cekim(t):  # noqa: F811
 
 
 _SAHNE = {"POV": sahne_pov, "DOGRUL": sahne_dogrul, "BURAK2": sahne_burak2, "YENICERI2": sahne_yeniceri2,
-          "TELEFON": sahne_telefon, "FIGURAN2": sahne_figuran2, "SEYIR2": sahne_seyir2, "TUTUN2": sahne_tutun2,
+          "TELEFON": sahne_telefon, "FIGURAN2": sahne_figuran2, "GOZ": sahne_goz, "TEHDIT": sahne_tehdit, "STORY": sahne_story, "SEYIR2": sahne_seyir2, "TUTUN2": sahne_tutun2,
           "KOS2": sahne_kos2, "KOSE2": sahne_kose2, "GERI": sahne_geri, "FLASH": sahne_cay}
 
 
@@ -2783,6 +2891,13 @@ def miks(yol):
     sfx(fx("sus_vurus"), BASLA["E02"] + w[3] - 0.02, 0.6)
     sfx(fx("takip_bip"), TAKIP + 1.6 + 0.7, 0.35)
     sfx(fx("kayit_cizik"), BASLA["B02"] - 0.08, 0.5)
+    sfx(fx("flas_sarj"), SELFIE - 0.75, 0.5)
+    sfx(fx("kamera_flas"), SELFIE - 0.03, 0.85)
+    sfx(kes(fx("gerilim_vurus"), 1.2, 0.3), SELFIE + 0.3, 0.6)
+    sfx(fx("geri_kacis"), BASLA["Y03"] + 0.6, 0.6)
+    sfx(fx("mizrak_tak"), BASLA["E05"] - 0.05, 0.6)
+    sfx(fx("story_ding"), BASLA["B05"] + 1.0, 0.6)
+    muz(kes(dongu("muz_gizem", BASLA["Y02"] - BASLA["E05"]), BASLA["Y02"] - BASLA["E05"], 0.15), BASLA["E05"], 0.22)
     sfx(fx("kas_seyirme"), SEYIR + 0.02, 0.6)
     sfx(fx("kas_seyirme"), SEYIR + 0.22, 0.5)
     sfx(fx("kos_davul"), BASLA["Y02"] - 0.05, 0.85)
