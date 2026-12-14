@@ -1,0 +1,68 @@
+SARAYA DÜŞTÜK - BÖLÜM 1 "UYANIŞ" - SESLENDİRME
+==============================================
+Her repliği ayrı üret, dosyayı KOD.mp3 olarak adlandır (ör. E01.mp3).
+Hepsini tek zip yap. Toplam 9 replik.
+Karakterler her bölüm aynı duyulsun diye sesleri ve ayarları DEĞİŞTİRME.
+Model: Eleven v4 · Dil: Turkish
+Sesler Robot Gelin'den farklı seçildi, iki kanal birbirine karışmasın.
+
+
+################################################
+1) EMRE - PANİK OLAN (4 replik)
+################################################
+Ses       : Yunus - Charismatic Turkish Male
+Voice ID  : Q5n6GDIjpN0pLOlycRFT
+Stability      : %35
+Similarity     : %75
+Clone strength : %50
+Language       : Turkish
+
+E01 — [groggy, confused, slowly waking up] Kanka... burası neresi?
+
+E02 — [shocked, panicked, voice cracking] Sultan Süleyman mı?! Kanka... biz bin beş yüz yirmideyiz!
+
+E03 — [screaming, panicked, running] Koş kanka koş!
+
+E04 — [out of breath, blaming, angry] Dün akşam o çayı içmeyecektik!
+
+
+################################################
+2) BURAK - RAHAT, FIRSATÇI (3 replik)
+################################################
+Ses       : Can Seçkin - Breathy and Deep
+Voice ID  : rSuyucEH95GpZEfLV0AM
+Stability      : %45
+Similarity     : %75
+Clone strength : %50
+Language       : Turkish
+
+B01 — [yawning, sleepy, relaxed] Topkapı... Müze. Gezi turunda uyuyakalmışız.
+
+B02 — [confident, casual, smiling] Abi rahat ol, biz figüranız. Dizi çekiliyor. Kamera nerede?
+
+B03 — [out of breath, casual, shrugging] Bence çay bozuktu kanka.
+
+
+################################################
+3) YENİÇERİ (2 replik)
+################################################
+Ses       : Cavit Pancar - Epic Powerful Historical
+Voice ID  : Y2T2O1csKPgWgyuKcU0a
+Stability      : %50
+Similarity     : %80
+Clone strength : %50
+Language       : Turkish
+
+Y01 — [stern, loud, commanding] Kimsiniz siz?! Sultan Süleyman Han'ın sarayına nasıl girdiniz?!
+
+Y02 — [furious, shouting] Tutun şunları!
+
+
+------------------------------------------------
+İPUÇLARI
+- [köşeli parantez] içindekiler duygu etiketi. Sesli okunuyorsa etiketi sil,
+  duyguyu Stability ile ver (düşük = daha duygulu, yüksek = daha düz).
+- E02'de "1520" rakamla değil "bin beş yüz yirmi" diye yazılı, böyle bırak.
+- Emre hep bir ton yüksek ve hızlı; Burak hep yavaş ve umursamaz. Zıtlık espriyi taşır.
+- Yeniçeri ağır ve tok; Y02 kısa ve sert bir emir.
+- Bir ses bu hesapta açılmazsa söyle, yerine benzerini bulurum.
