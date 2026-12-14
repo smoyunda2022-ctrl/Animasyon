@@ -2027,9 +2027,9 @@ def miks(yol):
     for g in GUM_T:
         m.put(m.vox, gum_ses(), g - 0.005, 0.55)
     sfx(kes(dongu("saray_ortam", FLASH), FLASH, 0.3), 0.0, 0.5)
-    sfx(fx("uzak_davul"), 0.0, 0.7)
-    sfx(fx("uyanis_ugultu"), 0.2, 0.55)
-    sfx(fx("davul_vurus"), DAVUL - 0.02, 0.95)
+    sfx(kes(fx("uzak_davul"), 1.1, 0.3), 0.0, 0.32)
+    sfx(kes(fx("uyanis_ugultu"), 0.85, 0.2), 0.2, 0.3)
+    sfx(fx("davul_vurus"), DAVUL - 0.02, 0.6)
     sfx(fx("horlama"), BASLA["E01"] + 1.2, 0.3, 0.3)
     sfx(fx("esneme_gerin"), BASLA["B01"] + 0.25, 0.5)
     sfx(kes(fx("gerilim_vurus"), BASLA["Y01"] - YENI + 0.3, 0.3), YENI, 0.8)
