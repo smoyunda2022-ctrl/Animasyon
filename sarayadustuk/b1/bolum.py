@@ -70,12 +70,12 @@ def _plan():
     B["E04"] = E["DONUS"] + 0.45
     E["ONDEN"] = E["DONUS"] + 1.0
     E["TEL"] = son("E04") + 0.05
-    E["FLASH"] = E["TEL"] + 1.05
-    B["B03"] = E["FLASH"] + 0.6
+    B["B03"] = E["TEL"] + 1.05
+    E["FLASH"] = son("B03") + 0.15
     E["PAYLAS"] = E["FLASH"] + 0.3
     E["TAKIP2"] = E["FLASH"] + 0.2
-    E["GOZ"] = son("B03") - 0.3
-    E["GIRDAP"] = son("B03") + 0.25
+    E["GOZ"] = E["FLASH"] + 1.35
+    E["GIRDAP"] = E["FLASH"] + 1.75
     E["BEYAZ"] = E["GIRDAP"] + 0.9
     E["TOPLAM"] = E["BEYAZ"] + 0.22
     return B, E
@@ -1138,14 +1138,12 @@ def cekim(t):
     if t < BASLA["B01"]:
         return "UYANIS"
     if t < YENI:
-        return "BURAK"
+        return "IKILI"
     if t < BASLA["E02"]:
         return "YENICERI"
     if t < BASLA["B02"]:
         return "EMRE"
     if t < SEYIR:
-        if FACE0 <= t < FACE1:
-            return "FACEPALM"
         return "FIGURAN"
     if t < BASLA["Y02"]:
         return "SEYIR"
@@ -1157,8 +1155,10 @@ def cekim(t):
         return "DONUS"
     if t < TEL:
         return "KOSU"
-    if t < FLASH:
+    if t < BASLA["B03"] - 0.15:
         return "TEL"
+    if t < FLASH:
+        return "KOSU"
     return "FLASH"
 
 
@@ -1221,58 +1221,101 @@ def yatan_golge(c, x, y, s):
     c.set_source(g); c.arc(0, 0, 230 * s, 0, 2 * math.pi); c.fill(); c.restore()
 
 
+def nobetci(c, x, y, s, ad, t, hedef, d=None, on=True):
+    """Mızrağını hedefe doğrultmuş yeniçeri."""
+    d = d or ofke(st("kizgin", t, None, ad, bak=(0.4 if hedef[0] > x else -0.4, 0.5)), 0.5)
+    yon = 1 if hedef[0] >= x else -1
+    d.setdefault("eller", {"sol": (-128, 380), "sag": (130, 210)} if yon > 0 else {"sol": (-130, 210), "sag": (128, 380)})
+    d.setdefault("bacak", ("dur", 0))
+    kisi(c, x, y, s, ad, d, t)
+    hx_, hy_ = x + yon * 130 * s, y + 210 * s
+    dx, dy = hedef[0] - hx_, hedef[1] - hy_
+    L = math.hypot(dx, dy) or 1; dx, dy = dx / L, dy / L
+    uz = min(L - 110, 520 * s / 0.5 * 0.5 + 200)
+    mizrak(c, hx_ - dx * 260 * s, hy_ - dy * 260 * s, hx_ + dx * uz, hy_ + dy * uz, 0)
+
+
+def yatan2(c, x, y, s, ad, d, t, bacak):
+    """Yandan görünüm: yerde yatan karakter (baş sağda, ayaklar solda) ve başının altında minder."""
+    hx_ = x + 160 * s
+    c.save(); c.translate(hx_ + 10 * s, y + 70 * s)                       # minder
+    yuv(c, -150 * s, -40 * s, 300 * s, 80 * s, 30 * s); dol(c, "#2f6f5a", 5)
+    for k in range(3):
+        c.move_to(-110 * s + k * 110 * s, -40 * s); c.line_to(-110 * s + k * 110 * s, 40 * s)
+        c.set_source_rgba(*hx("#e8b83a", 0.7)); c.set_line_width(5); c.stroke()
+    c.restore()
+    golge(c, x - 160 * s, y + 130 * s, 520 * s, 0.4)
+    c.save(); c.translate(x, y); c.rotate(math.pi / 2)
+    kisi(c, 0, 0, s, ad, dict(d, bacak=bacak), t)
+    c.restore()
+
+
 def sahne_uyanis(c, t, T=None):
-    """Kuşbakışı: Emre ve Burak halıda yan yana uyuyor; tepeden yeniçerinin gölgesi ve mızrağı."""
+    """Geniş açı: sarayın büyük salonunda eşofmanlı iki kanka yerde uyuyor; arkada mızraklı yeniçeri sırası,
+    sağda dev yeniçeri. Kamera yukarıdan iner; Emre uyanınca mızrak burnunun ucuna iner."""
     T = t if T is None else T
-    u = ease(ramp(t, KALK, BASLA["B01"]))
+    inis = 1 - ease(ramp(t, 0.0, 0.9))
     c.save()
-    zoom(c, 1.0 + 0.04 * t + 0.32 * u, 300, 880)
-    c.translate(540, 960); c.rotate(math.radians(-4 + 4 * u)); c.translate(-540, -960)
-    c.set_source_surface(hali_yuzey(), -160, -190); c.paint()
-    es, bs = 0.72, 0.72
-    for mx_, my_ in ((290, 990 - 170 * es), (810, 970 - 170 * bs)):                 # başların altında minderler
-        c.save(); c.translate(mx_, my_); c.rotate(0.05)
-        yuv(c, -150, -70, 300, 140, 40); dol(c, "#2f6f5a", 5)
-        for k in range(4):
-            c.move_to(-130 + k * 86, -70); c.line_to(-130 + k * 86, 70); c.set_source_rgba(*hx("#e8b83a", 0.7)); c.set_line_width(6); c.stroke()
-        for qx in (-150, 150):
-            for qy in (-70, 70):
-                elips(c, qx, qy, 12, 12); dol(c, "#e8b83a", 3)
-        c.restore()
-    yatan_golge(c, 290, 990, es); yatan_golge(c, 810, 970, bs)
-    de = emre_st(T); de["bob"] = 0
-    if T >= KALK:
-        de.update(eller={"sol": (-250, 330), "sag": (230, 300)}, el_sol="acik", el_sag="acik")
+    c.translate(0, 70 * inis)
+    zoom(c, 1.12 + 0.025 * t, 560, 1480)
+    salon(c, t, ox=700, z=1.0, fx_=540, fy_=1330, huzme=1.3)
+    ex, ey, es = 600, 1650, 0.6                                          # Emre (önde)
+    bx, by, bs = 470, 1480, 0.55                                         # Burak (arkada)
+    eh = (ex + 160 * es, ey); bh = (bx + 160 * bs, by)
+    for i, gx in enumerate((150, 380, 610)):                             # arka sıra: mızraklar eğik, kankalara dönük
+        ad = NOBET[i]
+        d = ofke(st("kizgin", t, None, ad, bak=(0.5, 0.6)), 0.5)
+        d["eller"] = {"sol": (-128, 380), "sag": (140, 200)}; d["bacak"] = ("dur", 0)
+        gy = 1400 - 425 * 0.5
+        kisi(c, gx, gy, 0.5, ad, d, t)
+        hx_, hy_ = gx + 70, gy + 100
+        mizrak(c, hx_ - 60, hy_ - 330, hx_ + 95, hy_ + 120, 0)
+    uyku_b = st("bos", T, None, "burak", kirp=True, bob=0, agiz=0.45 + 0.25 * math.sin(t * 3), oval=True, bak=(-1, 0),
+                eller={"sol": (-200, 330), "sag": (160, 380)}, el_sol="acik", el_sag="acik")
+    yatan2(c, bx, by, bs, "burak", uyku_b, t, ("yat", 1))
+    if T < KALK:
+        de = st("bos", T, None, "emre_s", kirp=True, bob=0, eller={"sol": (-128, 380), "sag": (128, 380)})
     else:
-        de.update(eller={"sol": (-250, 330), "sag": (230, 300)}, el_sol="acik", el_sag="acik", bas_aci=-12)
-    kisi(c, 290, 990, es, "emre_s", dict(de, bacak=("yat", 0)), T)
-    db = burak_st(T); db.update(bob=0, eller={"sol": (-200, -150), "sag": (260, 360)}, el_sol="acik", el_sag="acik",
-                                bas_aci=14, agiz=0.5 + 0.2 * math.sin(t * 3), oval=True)
-    kisi(c, 810, 970, bs, "burak", dict(db, bacak=("yat", 1)), T)
-    zzz(c, 850, 780, t, 1.0)
+        de = st("panik", T, _k(T, "E"), "emre_s", bob=0, oval=True, bak=(-1, 0.2 * math.sin(T * 3)),
+                eller={"sol": (-128, 380), "sag": (128, 380)})
+    yatan2(c, ex, ey, es, "emre_s", de, t, ("dur", 0))
+    if T >= KALK + 0.6:
+        M.ter(c, eh[0] + 40, eh[1] - 110, 1.2, 0)
+    zzz(c, bh[0] + 40, bh[1] - 100, t, 1.0)
+    if T < KALK + 0.2:
+        zzz(c, eh[0] + 40, eh[1] - 110, t + 0.5, 0.8)
+    ana = ofke(st("kizgin", t, None, "yeniceri", bak=(-0.6, 0.6)), 0.7)     # sağda dev yeniçeri
+    ana["eller"] = {"sol": (-130, 160), "sag": (128, 380)}; ana["bacak"] = ("dur", 0)
+    gx_, gy_ = 1010, 1120
+    kisi(c, gx_, gy_, 0.85, "yeniceri", ana, t)
+    inme = ease(ramp(T, KALK + 0.1, KALK + 0.8))                       # mızrak Emre'nin burnuna iner
+    titre = 4 * math.sin(t * 23) * inme
+    tip = (eh[0] + 150 + titre - 60 * inme, eh[1] - 260 + 140 * inme)
+    el = (gx_ - 130 * 0.85, gy_ + 160 * 0.85)
+    dx, dy = tip[0] - el[0], tip[1] - el[1]; L = math.hypot(dx, dy); dx, dy = dx / L, dy / L
+    mizrak(c, el[0] - dx * 200, el[1] - dy * 200, tip[0] - dx * 110, tip[1] - dy * 110, inme * (0.5 + 0.5 * math.sin(t * 5)))
     c.restore()
-    # tepeden yeniçeri: gölgesi, kırmızı çizmeleri ve aşağı uzanan mızrak
-    c.save()
-    g = cairo.LinearGradient(0, 0, 0, 900)
-    g.add_color_stop_rgba(0, 0, 0, 0, 0.7); g.add_color_stop_rgba(1, 0, 0, 0, 0)
-    c.move_to(120, 0); c.curve_to(160, 700, 700, 720, 820, 0); c.close_path(); c.set_source(g); c.fill()
-    for bx, ry in ((390, 1.0), (560, 0.95)):                                       # kırmızı çizmeler (tepeden)
-        c.save(); c.translate(bx, 150); c.scale(1, 1.7 * ry)
-        elips(c, 0, 0, 64, 52); dol(c, "#9a1c22", 6)
-        elips(c, 0, -10, 40, 26); c.set_source_rgba(1, 1, 1, 0.18); c.fill(); c.restore()
-    titre = 3 * math.sin(t * 2)
-    c.save(); c.scale(1.4, 1.4)
-    mizrak(c, 560 / 1.4, -100, (330 + titre) / 1.4, 560 / 1.4, 0.7 * (0.5 + 0.5 * math.sin(t * 3)))
-    c.restore()
-    c.restore()
-    vinyet(c, 0.45)
+    vinyet(c, 0.5)
 
 
-def sahne_burak(c, t):
+def sahne_ikili(c, t):
+    """Aynı karede: Burak esneyip geriniyor, yanında panik Emre yeniçerileri gösteriyor, arkada nöbetçiler."""
     u = t - BASLA["B01"]
-    salon(c, t, ox=1180, z=1.15 + 0.03 * u, fx_=540, fy_=1100)
+    salon(c, t, ox=1180, z=1.12 + 0.02 * u, fx_=540, fy_=1100)
+    for gx, ad in ((330, NOBET[1]), (820, NOBET[0])):                     # arkada dik dik bakan nöbetçiler
+        d = ofke(st("kizgin", t, None, ad, bak=(0.3 if gx < 540 else -0.3, 0.3)), 0.5)
+        d["eller"] = {"sol": (-128, 380), "sag": (140, 200)}
+        kisi(c, gx, 900, 0.62, ad, d, t)
+        mizrak(c, gx + 140 * 0.62, 900 + 520, gx + 140 * 0.62, 900 - 520, 0)
     ger = ease(ramp(u, 0.15, 0.5)) * (1 - ease(ramp(u, 1.1, 1.5)))
-    kisi(c, 560, 1250 - 30 * ger, 1.25, "burak", burak_st(t), t)
+    gost = ease(ramp(u, 1.3, 1.6))                                        # Emre yeniçerileri gösteriyor
+    d = st("panik", t, None, "emre_s", bak=(0.8 - 1.4 * gost, -0.3 * gost), oval=True,
+           eller={"sol": (-128, 380), "sag": (128 + 60 * gost, 380 - 520 * gost)}, el_sag="acik",
+           bas_aci=-6 * gost)
+    kisi(c, 230, 1310, 1.02, "emre_s", d, t)
+    if u > 0.8:
+        M.ter(c, 230 + 120, 1310 - 260, 1.2, 0)
+    kisi(c, 690, 1250 - 30 * ger, 1.15, "burak", burak_st(t), t)
     vinyet(c, 0.4)
 
 
@@ -1324,8 +1367,11 @@ def sahne_emre(c, t):
         r0 = 560 + 60 * math.sin(t * 20 + i)
         c.move_to(540 + r0 * math.cos(a), 960 + r0 * math.sin(a)); c.line_to(540 + 1400 * math.cos(a), 960 + 1400 * math.sin(a))
         c.set_source_rgba(1, 1, 1, 0.14 * min(1, u * 3)); c.set_line_width(10); c.stroke()
+    db = st("sakin", t, None, "burak", bak=(-0.9, 0), agiz=0.25 * abs(math.sin(t * 9)),        # sakız çiğneyip kafa kaşıyor
+            eller={"sol": (-128, 380), "sag": (40, -200 + 14 * math.sin(t * 16))}, el_sag="acik")
+    kisi(c, 960, 1300, 1.25, "burak", kol_onde(db, "burak"), t)
     titre = 6 * math.sin(t * 60) * ramp(u, 0.6, 0.7)
-    kisi(c, 540 + titre, 1430, 2.3, "emre_s", emre_st(t), t)
+    kisi(c, 470 + titre, 1430, 2.3, "emre_s", emre_st(t), t)
     vinyet(c, 0.5)
     sayac(c, t)
 
@@ -1333,6 +1379,14 @@ def sahne_emre(c, t):
 def sahne_figuran(c, t):
     u = t - BASLA["B02"]
     salon(c, t, ox=980 + 20 * u, z=1.1)
+    p = ease(ramp(t, FACE0, FACE0 + 0.18))
+    sall = math.sin((t - FACE0) * 9) * ramp(t, FACE1, FACE1 + 0.2)
+    de = st("bos" if p > 0.5 else "panik", t, None, "emre_s", bak=(-0.8, 0), kirp=p > 0.5, oval=p <= 0.5,
+            eller={"sol": (-128, 380), "sag": (128 - 110 * p, 380 - 540 * p)}, el_sag="acik",
+            bas_aci=-6 * p + 8 * sall, bas_dy=8 * p)
+    kisi(c, 930, 1270, 1.05, "emre_s", kol_onde(de, "emre_s"), t)
+    if p <= 0.5:
+        M.ter(c, 930 - 130, 1270 - 250, 1.1, 0)
     kisi(c, 600, 1230, 1.25, "burak", dict(burak_st(t), bacak=("dur", 0)), t)
     c.save(); c.push_group()                                              # solda kızgın yeniçeri (yarı gölgede)
     kisi(c, 110, 1100, 1.25, "yeniceri", ofke(st("kizgin", t, None, "yeniceri", bak=(1, 0.1)), 0.7), t)
@@ -1611,12 +1665,12 @@ def sahne_donus(c, t):
         v = u - gec
         if v < 0:
             continue
-        kay = ease(ramp(v, 0.0, 0.32))                                             # sağdan kayarak gelir
+        kay = ease(ramp(v, 0.0, 0.26))                                             # sağdan kayarak gelir
         don = ease(ramp(v, 0.3, 0.45))                                             # döner
         gel = ease(ramp(v, 0.42, 0.85)) ** 1.6                                     # kameraya fırlar
         hedef = 600 if ad == "emre_s" else 760
         son_x = 270 if ad == "emre_s" else 820
-        x = 1300 - (1300 - hedef) * kay
+        x = 920 - (920 - hedef) * kay
         x = x + (son_x - hedef) * ease(ramp(v, 0.3, 0.6))
         s_ = 0.62 + 1.3 * gel
         ayak = 1520 + dy + 520 * gel
@@ -1740,6 +1794,18 @@ def sahne_flash(c, t):
     c.set_source_rgb(*hx("#1c1410")[:3]); c.set_line_width(34 * ds); c.stroke()            # kapüşon kenarı
     hx_, hy_ = dx + 200 * ds, dy + (60 - 160 * dok) * ds - 30                              # demlik elde
     caydanlik(c, hx_ + 40, hy_ - 40, 0.9, -0.75 * dok, ayna=True)
+    ic = ease(ramp(u, 0.85, 1.1)) * (1 - ease(ramp(u, 1.35, 1.55)))       # kankalar dedenin çayını içiyor
+    sars_ = t >= GOZ
+    for ad, x, ifd, yon in (("emre_s", 150, "gulumse", 1), ("burak", 940, "gulumse", -1)):
+        hxl, hyl = 150 - 110 * ic, 260 - 330 * ic
+        el = {"sol": (-128, 380), "sag": (yon * hxl, hyl)} if yon > 0 else {"sol": (yon * hxl, hyl), "sag": (128, 380)}
+        d = st("saskin" if sars_ else ifd, t, None, ad, bak=(-0.7 * yon * 0 + 0.6 * yon, 0.1), oval=sars_, kirp=0.2 < ic,
+               eller=el, el_sag="yumruk", el_sol="yumruk", bas_aci=(-10 * yon * ic) + (7 * math.sin(t * 11) if sars_ else 0))
+        kisi(c, x, 1180, 1.0, ad, d, t)
+        gx, gy = x + yon * hxl, 1180 + hyl - 10
+        c.save(); c.translate(gx, gy); c.rotate(-yon * 1.1 * ic)
+        ince_belli(c, 0, 0, 1.15, 0.8 * (1 - ic * 0.9))
+        c.restore()
     c.rectangle(0, 1420, W, 520); dol(c, "#4a2e1c")                       # masa
     for k in range(6):
         c.move_to(0, 1450 + k * 70); c.line_to(W, 1440 + k * 72); c.set_source_rgba(0.2, 0.12, 0.06, 0.5); c.set_line_width(3); c.stroke()
@@ -1785,8 +1851,8 @@ def c_sahne(c, t):
     ad = cekim(t)
     if ad == "UYANIS":
         sahne_uyanis(c, t)
-    elif ad == "BURAK":
-        sahne_burak(c, t)
+    elif ad == "IKILI":
+        sahne_ikili(c, t)
     elif ad == "YENICERI":
         sahne_yeniceri(c, t)
     elif ad == "EMRE":
@@ -1872,13 +1938,13 @@ def kare(t, hook=False, altsiz=False):
     if not altsiz:
         altyazi(c, t)
     ad = cekim(t)
-    if t >= 0.1 and cekim(t - 0.1) != ad and ad != "FLASH":             # çekim geçişi: savrulma
+    if t >= 0.06 and cekim(t - 0.06) != ad and ad != "FLASH":             # çekim geçişi: savrulma
         import cv2
-        t0 = _cekim_bas(t); p = min(1, (t - t0) / 0.1)
+        t0 = _cekim_bas(t); p = min(1, (t - t0) / 0.06)
         a = np.ndarray((H, W, 4), np.uint8, s.get_data(), strides=(s.get_stride(), 4, 1))
-        w_ = int(100 * (1 - p) ** 1.5) * 2 + 1
+        w_ = int(40 * (1 - p) ** 1.5) * 2 + 1
         b = cv2.blur(a, (w_, 1))
-        b = np.roll(b, int((1 if int(t0 * 10) % 2 else -1) * 120 * (1 - p) ** 2), axis=1)
+        b = np.roll(b, int((1 if int(t0 * 10) % 2 else -1) * 50 * (1 - p) ** 2), axis=1)
         a[:] = b; s.mark_dirty()
     if FLASH <= t < FLASH + 0.12:                                         # geçmişe flaş
         c = cairo.Context(s); c.rectangle(0, 0, W, H); c.set_source_rgba(1, 1, 1, 1 - (t - FLASH) / 0.12); c.fill()
@@ -1928,7 +1994,7 @@ def miks(yol):
     sfx(fx("kos_davul"), BASLA["Y02"] - 0.05, 0.85)
     sfx(fx("kalabalik_gel"), BASLA["Y02"] + 0.5, 0.45)
     sfx(fx("crash_zoom"), KOS - 0.05, 0.45)
-    sfx(kes(dongu("kosu_adim", TEL - KOS), TEL - KOS, 0.2), KOS, 0.55)
+    sfx(kes(dongu("kosu_adim", FLASH - KOS), FLASH - KOS, 0.2), KOS, 0.55)
     sfx(fx("telefon_dus"), TELDUS + 0.33, 0.7, -0.2)
     sfx(fx("vazo_kir"), DONUS + 0.3, 0.7, 0.5)
     sfx(fx("bildirim"), TEL + 0.38, 0.85)
@@ -1939,12 +2005,13 @@ def miks(yol):
     # geçmiş
     sfx(fx("sihir_girdap"), FLASH - 0.1, 0.35)
     sfx(fx("cay_dok"), FLASH + 0.6, 0.6)
+    sfx(fx("yudum_glup") if os.path.exists(os.path.join(SFX_RG, "yudum_glup.mp3")) else fx("cay_dok"), FLASH + 1.0, 0.6)
     sfx(fx("takip_bip"), TAKIP2 + 0.9 + 0.7, 0.35)
     sfx(fx("sihir_girdap"), GIRDAP - 0.1, 0.75)
     # müzik
     muz(kes(dongu("muz_sabah", YENI), YENI, 0.25), 0.0, 0.4)
     muz(kes(dongu("muz_gizem", BASLA["B02"] - YENI), BASLA["B02"] - YENI, 0.2), YENI, 0.26)
-    muz(kes(dongu("muz_kovala", TEL - BASLA["Y02"] - 0.4), TEL - BASLA["Y02"] - 0.4, 0.1), BASLA["Y02"] + 0.4, 0.45)
+    muz(kes(dongu("muz_kovala", FLASH - BASLA["Y02"] - 0.4), FLASH - BASLA["Y02"] - 0.4, 0.1), BASLA["Y02"] + 0.4, 0.45)
     muz(kes(dongu("muz_gizem", TOPLAM - FLASH), TOPLAM - FLASH, 0.1), FLASH, 0.5)
     for k, t0 in BASLA.items():
         m.ses(vox(k), t0, 1.0)
