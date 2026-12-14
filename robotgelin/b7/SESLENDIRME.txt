@@ -1,37 +1,62 @@
 ROBOT GELİN - BÖLÜM 7 "FABRİKA AYARLARI" - SESLENDİRME
 ======================================================
-Her repliği ayrı üret, dosyayı KOD.mp3 olarak adlandır (örn. M10.mp3).
-Model: Eleven v4
+Her repliği ayrı üret, dosyayı KOD.mp3 olarak adlandır (ör. N32.mp3).
+Hepsini tek zip yap. Toplam 7 replik.
+Karakterler her bölüm aynı duyulsun diye sesleri ve ayarları DEĞİŞTİRME.
+Model: Eleven v4 · Dil: Turkish
 
-------------------------------------------------------
-MEHMET  -  Ses: Arman Yılmazkurt (Upbeat and Casual)
-Stability: 40   Similarity: 75   Style: 50   Speaker boost: açık
-------------------------------------------------------
-M10 (bıkkın, alçak sesle):
-Eyvah... evde iki kaynana oldu.
 
-------------------------------------------------------
-KAYNANA  -  Ses: Dilek Iyigun (Emotional Story Voice)
-Stability: 25   Similarity: 75   Style: 50   Speaker boost: açık
-------------------------------------------------------
-N32 (sinsi fısıltı):
-Şu düğmeye bir basayım... sıfırlanırsın kızım.
+################################################
+1) MEHMET - OĞUL (1 replik)
+################################################
+Ses       : Arman Yılmazkurt - Upbeat and Casual
+Voice ID  : qUGjOGoUuQBTUqwY8n0e
+Stability      : %40
+Similarity     : %75
+Clone strength : %50
+Language       : Turkish
 
-N33 (alınmış, yüksek sesle):
-Ne?! Benim çayıma laf mı ediyorsun?
+M10 — [tired, sighing, deadpan] Eyvah... evde iki kaynana oldu.
 
-N34 (panik, bağırarak):
-Mehmet! Bu robot bana benzedi!
 
-------------------------------------------------------
-LİNA  -  Ses: Eda Atlas (Smooth, Clear and Balanced)
-Stability: 90   Similarity: 85   Style: 60   Speaker boost: açık
-------------------------------------------------------
-L26 (robotik, yavaş):
-Kaynana modu yüklendi.
+################################################
+2) NAZİFE - KAYNANA (3 replik)
+################################################
+Ses       : Dilek Iyigun - Emotional Story Voice (önceki bölümlerdeki ses)
+Stability      : %25
+Similarity     : %75
+Clone strength : %50
+Language       : Turkish
 
-L27 (burnundan, söylenerek):
-Bu ne biçim çay? Demlenmemiş!
+N32 — [sneaky whisper, mischievous] Şu düğmeye bir basayım... sıfırlanırsın kızım.
 
-L28 (tepeden bakarak, ağır ağır):
-Bizim zamanımızda gelinler böyle oturmazdı.
+N33 — [offended, outraged, loud] Ne?! Benim çayıma laf mı ediyorsun?
+
+N34 — [panicked, shouting] Mehmet! Bu robot bana benzedi!
+
+
+################################################
+3) LİNA - ROBOT GELİN (3 replik)
+################################################
+Ses       : Eda Atlas
+Voice ID  : mBUB5zYuPwfVE6DTcEjf
+Stability      : %90
+Similarity     : %85
+Clone strength : %60
+Language       : Turkish
+Not: Temiz kaydet, robot efektini ben eklerim.
+
+L26 — [flat, slow, robotic] Kaynana modu yüklendi.
+
+L27 — [grumpy, nagging, disapproving] Bu ne biçim çay? Demlenmemiş!
+
+L28 — [condescending, slow, judgmental] Bizim zamanımızda gelinler böyle oturmazdı.
+
+
+------------------------------------------------
+İPUÇLARI
+- [köşeli parantez] içindekiler duygu etiketi. Sesli okunuyorsa etiketi sil,
+  duyguyu Stability ile ver (düşük = daha duygulu, yüksek = daha düz).
+- N32 fısıltı ama anlaşılır olsun; "kızım" kısmı tatlı-sinsi.
+- L27 ve L28'de Lina kaynana gibi söyleniyor: burundan, söylene söylene.
+- M10 bıkkın ve kısa; "Eyvah"tan sonra küçük bir duraklama.
