@@ -81,6 +81,9 @@ def _plan():
 
 BASLA, _E = _plan()
 globals().update(_E)
+_ws = [x for x in json.load(open(os.path.join(VP, "B02.hiza.json")))["words"] if x["text"].strip()]
+FACE0 = BASLA["B02"] + _ws[5]["start"] - 0.05            # "Dizi"
+FACE1 = BASLA["B02"] + _ws[6]["end"] + 0.1               # "çekiliyor."
 
 
 
@@ -1027,13 +1030,47 @@ def burak_st(t):
     return st("endise", t, bk, "burak", bak=(0, 0))
 
 
+def ofke(d, guc=1.0):
+    """Öfke: alında koyu kızıl gölge (pembe yanak değil) + kaş arası kırışık."""
+    onceki = d.get("on_ciz")
+
+    def ciz(cc):
+        g = cairo.LinearGradient(0, -280, 0, -130)
+        g.add_color_stop_rgba(0, 0.45, 0.05, 0.02, 0.55 * guc); g.add_color_stop_rgba(1, 0.45, 0.05, 0.02, 0)
+        cc.save(); elips(cc, 0, -160, 112, 118); cc.clip()
+        cc.rectangle(-130, -290, 260, 160); cc.set_source(g); cc.fill(); cc.restore()
+        if onceki:
+            onceki(cc)
+    d["on_ciz"] = ciz
+    d["burus"] = 0.75 * guc
+    return d
+
+
+def kol_onde(d, ad):
+    """Elleri yüzün önüne çiz."""
+    K = M.KARAKTER[ad]; e = d.get("eller", {})
+    sol = e.get("sol", (-128, 380)); sag = e.get("sag", (128, 380))
+    onceki = d.get("on_ciz")
+
+    def ciz(cc):
+        if sol[1] < 150:
+            M._kol(cc, K, -M.SHOULDER + 8, 34, sol[0], sol[1], 1, d.get("el_sol", "yumruk"))
+        if sag[1] < 150:
+            M._kol(cc, K, M.SHOULDER - 8, 34, sag[0], sag[1], -1, d.get("el_sag", "yumruk"))
+        if onceki:
+            onceki(cc)
+    d["on_ciz"] = ciz
+    return d
+
+
 def yeniceri_st(t):
     yk = _k(t, "Y")
     if t < YENI:
         return st("sakin", t, None, "yeniceri", bak=(-0.3, 0.6), eller={"sol": (-128, 380), "sag": (150, 250)})
     if t < BASLA["Y02"]:
-        return st("kizgin", t, yk, "yeniceri", bak=(0, 0.5), eller={"sol": (-128, 380), "sag": (150, 250)})
-    return st("kizgin", t, yk, "yeniceri", bak=(0, 0.2), eller={"sol": (-200, 120), "sag": (150, 120)}, el_sol="acik", kizar=0.4)
+        return ofke(st("kizgin", t, yk, "yeniceri", bak=(0, 0.5), eller={"sol": (-128, 380), "sag": (150, 250)}), 0.6)
+    return ofke(st("kizgin", t, yk, "yeniceri", bak=(0, 0.1), eller={"sol": (-200, 120), "sag": (150, 120)}, el_sol="acik",
+                   bas_dy=-8 * abs(math.sin(t * 18))), 1.0)
 
 
 # ---------------------------------------------------------------- çekimler
@@ -1047,6 +1084,8 @@ def cekim(t):
     if t < BASLA["B02"]:
         return "EMRE"
     if t < SEYIR:
+        if FACE0 <= t < FACE1:
+            return "FACEPALM"
         return "FIGURAN"
     if t < BASLA["Y02"]:
         return "SEYIR"
@@ -1234,11 +1273,22 @@ def sahne_figuran(c, t):
     salon(c, t, ox=980 + 20 * u, z=1.1)
     kisi(c, 600, 1230, 1.25, "burak", dict(burak_st(t), bacak=("dur", 0)), t)
     c.save(); c.push_group()                                              # solda kızgın yeniçeri (yarı gölgede)
-    kisi(c, 110, 1100, 1.25, "yeniceri", st("kizgin", t, None, "yeniceri", bak=(1, 0.1)), t)
+    kisi(c, 110, 1100, 1.25, "yeniceri", ofke(st("kizgin", t, None, "yeniceri", bak=(1, 0.1)), 0.7), t)
     c.pop_group_to_source(); c.paint_with_alpha(0.97); c.restore()
     c.rectangle(0, 0, 330, H); g = cairo.LinearGradient(0, 0, 330, 0)
     g.add_color_stop_rgba(0, 0, 0, 0, 0.35); g.add_color_stop_rgba(1, 0, 0, 0, 0); c.set_source(g); c.fill()
     vinyet(c, 0.4)
+
+
+def sahne_facepalm(c, t):
+    """Emre, Burak'ın 'dizi çekiliyor' yalanına elini yüzüne kapatır."""
+    u = t - FACE0
+    salon(c, t, ox=640, z=1.3, fx_=540, fy_=800)
+    p = ease(ramp(u, 0.0, 0.18))
+    d = st("bos", t, None, "emre_s", bak=(0, 0.3), kirp=True,
+           eller={"sol": (-128, 380), "sag": (128 - 110 * p, 380 - 540 * p)}, el_sag="acik", bas_aci=-6 * p, bas_dy=8 * p)
+    kisi(c, 540, 1450 + 10 * math.sin(u * 3), 2.0, "emre_s", kol_onde(d, "emre_s"), t)
+    vinyet(c, 0.5)
 
 
 def sahne_seyir(c, t):
@@ -1246,7 +1296,7 @@ def sahne_seyir(c, t):
     u = t - SEYIR
     salon(c, t, ox=420, z=1.6, fx_=540, fy_=700)
     sey = int(u * 16) % 3 == 0 and u < 0.4
-    d = st("kizgin" if sey else "sakin", t, None, "yeniceri", bak=(0, 0), bas_aci=3 if sey else 0)
+    d = ofke(st("kizgin" if sey else "sakin", t, None, "yeniceri", bak=(0, 0), bas_aci=3 if sey else 0), 0.5 + 0.5 * sey)
     kisi(c, 540, 1500, 2.6, "yeniceri", d, t)
     vinyet(c, 0.55)
 
@@ -1587,6 +1637,8 @@ def c_sahne(c, t):
         sahne_emre(c, t)
     elif ad == "FIGURAN":
         sahne_figuran(c, t)
+    elif ad == "FACEPALM":
+        sahne_facepalm(c, t)
     elif ad == "SEYIR":
         sahne_seyir(c, t)
     elif ad == "TUTUN":
@@ -1712,6 +1764,7 @@ def miks(yol):
     sfx(fx("sus_vurus"), BASLA["E02"] + w[3] - 0.02, 0.6)
     sfx(fx("takip_bip"), TAKIP + 1.6 + 0.7, 0.35)
     sfx(fx("kayit_cizik"), BASLA["B02"] - 0.08, 0.5)
+    sfx(fx("facepalm"), FACE0 + 0.15, 0.7)
     sfx(fx("kas_seyirme"), SEYIR + 0.02, 0.6)
     sfx(fx("kas_seyirme"), SEYIR + 0.22, 0.5)
     sfx(fx("kos_davul"), BASLA["Y02"] - 0.05, 0.85)

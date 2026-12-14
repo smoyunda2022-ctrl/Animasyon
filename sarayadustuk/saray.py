@@ -19,7 +19,7 @@ M.KARAKTER["emre_s"] = dict(ten="#f1c39e", sac="#2a1d17", sacstil="emre", ust="#
 M.KARAKTER["burak"] = dict(ten="#e2a982", sac="#151110", sacstil="burak", kapuson=True, ust="#e0782c", ust_tip="kapsonlu",
                            goz="#3a2618", kadin=False, tam_sakal="#1f1612", biyik=True, biyik_renk="#1f1612")
 M.KARAKTER["yeniceri"] = dict(ten="#d49d78", sac="#2b1e16", sacstil="bork", ust="#a51f28", ust_tip="toren",
-                              goz="#3a2618", kadin=False, biyik=True, biyik_renk="#2b1e16", yanak=0.15)
+                              goz="#3a2618", kadin=False, biyik=True, biyik_renk="#2b1e16", yanak=0.0)
 M.KARAKTER["pasa"] = dict(ten="#dcab8a", sac="#9a948c", sacstil="kavuk", ust="#7d828c", ust_tip="pasa_kaftan",
                           goz="#3a2a20", kadin=False, biyik=True, biyik_renk="#b8b2aa", uzun_sakal="#c9c3bb", yanak=0.2)
 
