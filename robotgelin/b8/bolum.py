@@ -1317,7 +1317,7 @@ def kargo_kutu(c, x, y, w, h, kapak=0.0, on=True):
         return
     c.rectangle(x - w / 2, y, w, h); dol(c, "#c98d4e", 5)
     c.move_to(x - w / 2, y + h * 0.3); c.line_to(x + w / 2, y + h * 0.3); c.set_source_rgba(0.45, 0.28, 0.12, 0.5); c.set_line_width(3); c.stroke()
-    yazi(c, "MADE IN ÇİN", x, y + h * 0.62, 40, "#5a3a1a", 0)
+    yazi(c, "MADE IN CHINA", x, y + h * 0.62, 40, "#5a3a1a", 0)
     for sx in (-1, 1):                                           # kapaklar
         a = (1 - kapak) * 2.2
         c.save(); c.translate(x + sx * w / 2, y); c.rotate(-sx * a)
