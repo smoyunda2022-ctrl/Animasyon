@@ -43,3 +43,8 @@ Bugünün iki sıradan gencinin 1500'lerin sarayında hayatta kalmaya çalışma
 - Bir büyük görsel espri, döngülü son, karanlık kart yok.
 - Altyazı kelime zamanlamasıyla, sesler ElevenLabs etiketli txt ile.
 - Her bölüme özel yeni efekt ve müzik (ney, kanun, mehter esintileri).
+
+## Divan kadrosu (ilerleyen bölümler)
+- Her paşa ayrı tipleme: kaftan rengi (gri, siyah, kahve, bej), kürk yaka, sakal, kavuk boyu farklı.
+- Şeyhülislam: beyaz geniş örfi kavuk, beyaz/açık cübbe, uzun beyaz sakal, ağırbaşlı.
+- Mizah hep Emre ile Burak'ın divandaki gaflarından çıkar; devlet büyükleri ciddiyetini korur.
