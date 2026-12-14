@@ -2142,7 +2142,7 @@ def _burak_yan(c, t, x=930, y=1250, s=1.35):
     f = t * 13 + 1.9
     kol = math.sin(f)
     d = st("endise", t, _k(t, "B"), "burak", bak=(-0.6, 0), oval=True, bob=-30 * abs(math.sin(f)),
-           eller={"sol": (-150 - 30 * kol, 150 - 230 * kol), "sag": (150 - 30 * kol, 150 + 230 * kol)},
+           eller={"sol": (-170 - 20 * kol, 260 - 90 * kol), "sag": (170 - 20 * kol, 260 + 90 * kol)},
            el_sol="yumruk", el_sag="yumruk", bas_aci=-5)
     kisi(c, x, y, s, "burak", d, t)
     for j in range(2):
@@ -2311,21 +2311,26 @@ def koridor_ileri(c, t, hiz=1.0, blur=0):
         c.pop_group_to_source(); c.paint_with_alpha(a); c.restore()
 
 
-def gecen_katman(c, t, hiz=1.0):
+def gecen_katman(c, t, hiz=1.0, zmax=99.0):
     """Kameranın yanından akan duvar lambaları, sütunlar ve zemin çizgileri (derinliğe göre)."""
     N = 6.0
+    la = max(0.0, min(1.0, (zmax - 3.7) / 1.3))   # son duvar ekranı kaplayınca yan duvar lambaları görünmez
     for i in range(6):
         z = ((i - t * 3.2 * hiz) % N) + 0.35
+        if z > zmax - 0.05:                                                    # son duvarın arkasında kalanı çizme
+            continue
         k = 1 / z
         for yan in (-1, 1):
             x = KVP[0] + yan * 520 * k
             y = KVP[1] - 240 * k
-            if -300 < x < W + 300:                                            # duvar lambası
+            if la > 0.01 and -300 < x < W + 300:                              # duvar lambası
+                c.push_group()
                 g = cairo.RadialGradient(x, y, 0, x, y, 260 * k)
                 g.add_color_stop_rgba(0, 1, 0.8, 0.45, min(0.75, 0.9 * k)); g.add_color_stop_rgba(1, 1, 0.6, 0.3, 0)
                 c.set_source(g); c.arc(x, y, 260 * k, 0, 2 * math.pi); c.fill()
                 c.rectangle(x - 10 * k, y, 20 * k, 70 * k); c.set_source_rgba(0.25, 0.15, 0.08, 0.9); c.fill()
                 elips(c, x, y - 8 * k, 22 * k, 30 * k); c.set_source_rgba(1, 0.95, 0.75, min(1, 1.2 * k)); c.fill()
+                c.pop_group_to_source(); c.paint_with_alpha(la)
             if z < 1.6:                                                        # yakın geçen sütun (bulanık şerit)
                 xs = KVP[0] + yan * 760 * k
                 w_ = 160 * k
@@ -2340,25 +2345,19 @@ def gecen_katman(c, t, hiz=1.0):
     for j in range(18):                                                        # uçuşan toz
         a = j * 2.39996
         z = ((j * 0.37 - t * 2.5 * hiz) % 3.0) + 0.2
+        if z > zmax:
+            continue
         x = KVP[0] + 380 * math.cos(a) / z; y = KVP[1] + 300 * math.sin(a) / z
         elips(c, x, y, 3 / z, 3 / z); c.set_source_rgba(1, 0.9, 0.7, min(0.7, 0.4 / z)); c.fill()
 
 
 @functools.lru_cache(None)
 def son_duvar():
-    """Koridorun sonundaki duvar (1200 x 1650): çini + üstte kemer alınlığı; kapı bunun ortasında."""
-    s_ = cairo.ImageSurface(cairo.FORMAT_ARGB32, 1200, 1650)
+    """Son duvarın tekrar eden çini hücresi (288 x 288)."""
+    s_ = cairo.ImageSurface(cairo.FORMAT_ARGB32, 288, 288)
     c = cairo.Context(s_)
-    _cini(c, 0, 0, 1200, 1650, 72)
-    c.rectangle(0, 0, 1200, 1650); c.set_source_rgba(0.12, 0.16, 0.38, 0.55); c.fill()       # koyu mavi ton
-    c.rectangle(0, 1180, 1200, 30); c.set_source_rgb(0.75, 0.55, 0.25); c.fill()             # altın silme
-    c.rectangle(0, 1210, 1200, 440); c.set_source_rgb(0.42, 0.14, 0.12); c.fill()             # alt lambri
-    for x in range(0, 1200, 150):
-        c.rectangle(x + 15, 1240, 120, 380); c.set_source_rgba(0.2, 0.3, 0.2, 0.6); c.fill()
-    g = cairo.LinearGradient(0, 0, 1200, 0)                                                      # kenarlar gölgede
-    g.add_color_stop_rgba(0, 0, 0, 0, 0.6); g.add_color_stop_rgba(0.25, 0, 0, 0, 0)
-    g.add_color_stop_rgba(0.75, 0, 0, 0, 0); g.add_color_stop_rgba(1, 0, 0, 0, 0.6)
-    c.rectangle(0, 0, 1200, 1650); c.set_source(g); c.fill()
+    _cini(c, 0, 0, 288, 288, 72)
+    c.rectangle(0, 0, 288, 288); c.set_source_rgba(0.12, 0.16, 0.38, 0.55); c.fill()
     return s_
 
 
@@ -2366,17 +2365,32 @@ def kapi_ciz(c, p):
     """Koridorun sonundaki kapı: koştukça büyür (p: 0 -> 1)."""
     Zd = 8 / (1 + 3.6 * p)
     k = 1 / Zd
-    w = 470 * k; h = w * 2.15
+    w = 640 * k; h = w * 2.15
     xb, yb = KVP[0], KVP[1] + 945 * k
-    c.save()                                                                   # koridoru kapatan son duvar
-    c.translate(xb - 600 * k, yb - 1650 * k); c.scale(k, k)
-    c.set_source_surface(son_duvar(), 0, 0); c.paint()
+    YW = 2.13 * 945 * k                                                        # koridorun o derinlikteki yarı genişliği (görselden ölçüldü)
+    yk = yb - 3.1 * 945 * k                                                    # kemerin başladığı yükseklik
+    def kesit():                                                               # koridorun o derinlikteki kesiti (sivri kemerli)
+        c.move_to(xb - YW, yb); c.line_to(xb - YW, yk)
+        c.curve_to(xb - YW, yk - 0.75 * YW, xb - 0.35 * YW, yk - 1.05 * YW, xb, yk - 1.15 * YW)
+        c.curve_to(xb + 0.35 * YW, yk - 1.05 * YW, xb + YW, yk - 0.75 * YW, xb + YW, yk)
+        c.line_to(xb + YW, yb); c.close_path()
+    c.save()                                                                   # koridoru duvardan duvara kapatan son duvar
+    kesit(); c.clip()
+    c.translate(xb - YW, yb); c.scale(k, k)
+    pat = cairo.SurfacePattern(son_duvar()); pat.set_extend(cairo.EXTEND_REPEAT)
+    c.set_source(pat); c.paint()
     c.restore()
-    c.save(); c.translate(xb, yb - 1650 * k)                                   # duvarın tepesinde kemer (tavanla birleşir)
-    c.move_to(-600 * k, 0); c.curve_to(-600 * k, -700 * k, 600 * k, -700 * k, 600 * k, 0); c.close_path()
-    c.set_source_rgb(0.18, 0.1, 0.1); c.fill()
-    c.restore()
-    c.rectangle(xb - 640 * k, yb - 6 * k, 1280 * k, 40 * k); c.set_source_rgba(0, 0, 0, 0.35); c.fill()
+    lh = 420 * k                                                               # alt lambri + altın silme
+    c.rectangle(xb - YW, yb - lh, 2 * YW, lh); c.set_source_rgb(0.42, 0.14, 0.12); c.fill()
+    for q in range(-8, 9):
+        c.rectangle(xb + q * 150 * k + 14 * k, yb - lh + 30 * k, 120 * k, lh - 60 * k); c.set_source_rgba(0.2, 0.3, 0.2, 0.55); c.fill()
+    c.rectangle(xb - YW, yb - lh - 28 * k, 2 * YW, 28 * k); c.set_source_rgb(0.75, 0.55, 0.25); c.fill()
+    g = cairo.LinearGradient(xb - YW, 0, xb + YW, 0)                           # köşeler gölgede
+    g.add_color_stop_rgba(0, 0, 0, 0, 0.55); g.add_color_stop_rgba(0.2, 0, 0, 0, 0)
+    g.add_color_stop_rgba(0.8, 0, 0, 0, 0); g.add_color_stop_rgba(1, 0, 0, 0, 0.55)
+    kesit(); c.set_source(g); c.fill()
+    kesit(); c.set_source_rgba(0.1, 0.05, 0.04, 0.9); c.set_line_width(max(2, 30 * k)); c.stroke()
+    c.rectangle(xb - YW, yb - 4 * k, 2 * YW, 36 * k); c.set_source_rgba(0, 0, 0, 0.4); c.fill()      # zemin birleşim gölgesi
     pw = w * 1.75; ph = h * 1.25                                               # alacalı kemerli portal
     c.save()
     c.move_to(xb - pw / 2, yb); c.line_to(xb - pw / 2, yb - ph + pw / 2)
@@ -2417,8 +2431,9 @@ def sahne_kos2(c, t):  # noqa: F811
     kamera_kos(c, t)
     koridor_ileri(c, t)
     t0, t1 = (KOS, DONUS) if t < DONUS else (BASLA["B03"] - 0.15, FLASH)
-    kapi_ciz(c, ease(ramp(t, t0, t1 + 0.4)) * 0.85 + 0.15 * ramp(t, t0, t1))
-    gecen_katman(c, t)
+    pk = ease(ramp(t, t0, t1 + 0.4)) * 0.85 + 0.15 * ramp(t, t0, t1)
+    kapi_ciz(c, pk)
+    gecen_katman(c, t, zmax=8 / (1 + 3.6 * pk))
     _burak_yan(c, t)
     c.restore()
     isik(c, 1.0)
