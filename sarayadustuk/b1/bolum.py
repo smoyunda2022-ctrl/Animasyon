@@ -83,6 +83,7 @@ def _plan():
 
 BASLA, _E = _plan()
 globals().update(_E)
+POV_AC, POV_NET, DAVUL = 0.3, 1.05, 1.5          # göz aralanır / netleşir / davulla geri çekilme
 _ws = [x for x in json.load(open(os.path.join(VP, "B02.hiza.json")))["words"] if x["text"].strip()]
 FACE0 = BASLA["B02"] + _ws[5]["start"] - 0.05            # "Dizi"
 FACE1 = BASLA["B02"] + _ws[6]["end"] + 0.1               # "çekiliyor."
@@ -1250,13 +1251,44 @@ def yatan2(c, x, y, s, ad, d, t, bacak):
     c.restore()
 
 
+def atmosfer(c, guc=1.0):
+    """Loş sabah: koyu sıcak ton, pencereden soğuk ışık, köşeler karanlık."""
+    c.rectangle(0, 0, W, H); c.set_source_rgba(0.06, 0.03, 0.04, 0.38 * guc); c.fill()
+    g = cairo.RadialGradient(420, 420, 40, 420, 420, 900)
+    g.add_color_stop_rgba(0, 1, 0.78, 0.45, 0.22 * guc); g.add_color_stop_rgba(1, 1, 0.7, 0.4, 0)
+    c.set_source(g); c.paint()
+    vinyet(c, 0.75 * guc)
+
+
+def sahne_pov(c, t):
+    """Emre'nin gözünden: tepesine eğilmiş dev yeniçeri, mızrağın ucu kameraya dayanmış."""
+    u = t - POV_AC
+    c.save()
+    zoom(c, 1.0 + 0.05 * u, 540, 900)
+    c.translate(540, 960); c.rotate(math.radians(-6 + 3 * math.sin(t * 1.3))); c.translate(-540, -960)
+    salon(c, t, ox=760, z=1.7, fx_=540, fy_=300, huzme=1.6)            # alttan yukarı: tavan, kemerler
+    egil = ease(ramp(u, 0.0, 1.0))
+    d = ofke(st("kizgin", t, None, "yeniceri", bak=(0, 1), bas_aci=-8 * egil, bas_dy=20 * egil), 0.8)
+    d["eller"] = {"sol": (-128, 380), "sag": (60, 120)}
+    kisi(c, 540, 1180 + 60 * egil, 2.5 + 0.3 * egil, "yeniceri", d, t)
+    c.restore()
+    atmosfer(c, 1.1)
+    c.save(); c.translate(600, 1520); c.scale(3.2, 3.2)                 # kameraya dayanmış mızrak ucu
+    mizrak(c, 120, 140, -10, -10, 0)
+    c.restore()
+    M.parilti(c, 470, 1360, 2.2, 0.6 + 0.4 * math.sin(t * 7))
+
+
 def sahne_uyanis(c, t, T=None):
     """Geniş açı: sarayın büyük salonunda eşofmanlı iki kanka yerde uyuyor; arkada mızraklı yeniçeri sırası,
     sağda dev yeniçeri. Kamera yukarıdan iner; Emre uyanınca mızrak burnunun ucuna iner."""
     T = t if T is None else T
-    inis = 1 - ease(ramp(t, 0.0, 0.9))
+    if t < DAVUL:
+        sahne_pov(c, t)
+        return
+    geri = 1 - ease(ramp(t, DAVUL, DAVUL + 0.4))                       # davulla ani geri çekilme
     c.save()
-    c.translate(0, 70 * inis)
+    zoom(c, 1.0 + 1.4 * geri, 760, 1640)
     zoom(c, 1.12 + 0.025 * t, 560, 1480)
     salon(c, t, ox=700, z=1.0, fx_=540, fy_=1330, huzme=1.3)
     ex, ey, es = 600, 1650, 0.6                                          # Emre (önde)
@@ -1295,7 +1327,7 @@ def sahne_uyanis(c, t, T=None):
     dx, dy = tip[0] - el[0], tip[1] - el[1]; L = math.hypot(dx, dy); dx, dy = dx / L, dy / L
     mizrak(c, el[0] - dx * 200, el[1] - dy * 200, tip[0] - dx * 110, tip[1] - dy * 110, inme * (0.5 + 0.5 * math.sin(t * 5)))
     c.restore()
-    vinyet(c, 0.5)
+    atmosfer(c, 0.9)
 
 
 def sahne_ikili(c, t):
@@ -1917,7 +1949,7 @@ def c_ust(c, t):
 
 GUM_Y = 440
 GUM_KEL = [("KANKAMLA", 0, "#ffffff"), ("KANUNİ", 0, "#ffd34a"), ("DÖNEMİNDE", 1, "#ffffff"), ("UYANDIK!", 1, "#ff4a4a")]
-GUM_T = [0.03 + 0.14 * i for i in range(len(GUM_KEL))]
+GUM_T = [0.0 + 0.08 * i for i in range(len(GUM_KEL))]
 GUM_BIT = _uc("E01") + 0.05
 
 
@@ -1931,6 +1963,23 @@ def kare(t, hook=False, altsiz=False):
     c.restore()
     if cekim(t) == "FLASH":
         gren(s, 16); c = cairo.Context(s)
+    if t < POV_NET:                                                       # uyanış: bulanık, çift görüntü
+        import cv2
+        b_ = 1 - ease(ramp(t, POV_AC, POV_NET))
+        a = np.ndarray((H, W, 4), np.uint8, s.get_data(), strides=(s.get_stride(), 4, 1))
+        k = int(45 * b_) * 2 + 1
+        bl = cv2.GaussianBlur(a, (k, k), 0)
+        cift = np.roll(bl, int(60 * b_), axis=1)
+        a[:] = (bl * (1 - 0.4 * b_) + cift * 0.4 * b_).astype(np.uint8); s.mark_dirty()
+        c = cairo.Context(s)
+    if t < POV_NET + 0.3:                                                 # göz kapakları (kırpıştırarak açılır)
+        ac = ease(ramp(t, POV_AC, POV_AC + 0.4)) * (1 - 0.6 * math.sin(math.pi * ramp(t, 0.78, 0.98)))
+        if ac < 0.99:
+            c.save(); c.rectangle(0, 0, W, H)
+            if ac > 0.01:
+                c.translate(540, 960); c.scale(1, max(0.001, ac)); c.arc(0, 0, 1150, 0, 2 * math.pi)
+            c.restore(); c.set_fill_rule(cairo.FILL_RULE_EVEN_ODD); c.set_source_rgb(0, 0, 0); c.fill()
+            c.set_fill_rule(cairo.FILL_RULE_WINDING)
     c_ust(c, t)
     if t < GUM_BIT:
         a_ = 1 - ramp(t, GUM_BIT - 0.25, GUM_BIT)
@@ -1978,7 +2027,9 @@ def miks(yol):
     for g in GUM_T:
         m.put(m.vox, gum_ses(), g - 0.005, 0.55)
     sfx(kes(dongu("saray_ortam", FLASH), FLASH, 0.3), 0.0, 0.5)
-    sfx(fx("horlama"), 0.05, 0.45, 0.3)
+    sfx(fx("uzak_davul"), 0.0, 0.7)
+    sfx(fx("uyanis_ugultu"), 0.2, 0.55)
+    sfx(fx("davul_vurus"), DAVUL - 0.02, 0.95)
     sfx(fx("horlama"), BASLA["E01"] + 1.2, 0.3, 0.3)
     sfx(fx("esneme_gerin"), BASLA["B01"] + 0.25, 0.5)
     sfx(kes(fx("gerilim_vurus"), BASLA["Y01"] - YENI + 0.3, 0.3), YENI, 0.8)
