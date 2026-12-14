@@ -66,6 +66,8 @@ def _plan():
     E["KOS"] = son("Y02") + 0.1
     B["E03"] = E["KOS"] + 0.25
     B["E04"] = son("E03") + 0.45
+    E["DONUS"] = son("E03") + 0.25
+    E["ONDEN"] = E["DONUS"] + 1.0
     E["FLASH"] = son("E04") + 0.1
     B["B03"] = E["FLASH"] + 0.6
     E["PAYLAS"] = E["FLASH"] + 0.3
@@ -1050,6 +1052,10 @@ def cekim(t):
         return "SEYIR"
     if t < KOS:
         return "TUTUN"
+    if t < DONUS:
+        return "YAN"
+    if t < ONDEN:
+        return "DONUS"
     if t < FLASH:
         return "KOSU"
     return "FLASH"
@@ -1353,6 +1359,105 @@ def sahne_kosu(c, t):
     vinyet(c, 0.5)
 
 
+def toz(c, x, y, t0, t, n=7, yon=-1, a=1.0):
+    """Ayak altından kalkan toz bulutu."""
+    ph = t - t0
+    if not 0 <= ph < 0.6:
+        return
+    for k in range(n):
+        r = 18 + 70 * ph + 8 * k
+        xx = x + yon * (20 + 140 * ph) * (0.4 + k / n) + 10 * math.sin(k * 3)
+        yy = y - 30 * ph * (k % 3) - 6 * k
+        elips(c, xx, yy, r, r * 0.7); c.set_source_rgba(0.9, 0.82, 0.7, a * 0.45 * (1 - ph / 0.6)); c.fill()
+
+
+def kosan(c, x, ayak_y, s, ad, t, faz, egim, ifd, k=None, yon=1, kol_guc=1.0):
+    """Yandan koşan karakter: öne eğik gövde, koşu adımı, pompalayan kollar, zıplama."""
+    f = t * 15 + faz
+    bob = -40 * s * abs(math.sin(f))
+    kol = math.sin(f) * kol_guc
+    d = st(ifd, t, k, ad, bak=(yon * 0.9, 0), oval=True, bob=0,
+           eller={"sol": (-150 + 60 * kol * yon, 200 - 200 * kol), "sag": (150 + 60 * kol * yon, 200 + 200 * kol)},
+           el_sol="yumruk", el_sag="yumruk", bas_aci=yon * 6 + 4 * math.sin(f), bacak=("kos", f))
+    c.save(); c.translate(x, ayak_y + bob); c.rotate(math.radians(egim * yon))
+    kisi(c, 0, -840 * s, s, ad, d, t)
+    c.restore()
+    if abs(math.sin(f)) < 0.18:                                                    # her basışta küçük toz
+        toz(c, x - yon * 30, ayak_y, t - 0.02, t, 4, -yon, 0.6)
+
+
+def sahne_yan(c, t):
+    """Yandan takip: salon akıyor, öndeki sütunlar hızla geçiyor, arkadan yeniçeriler."""
+    u = t - KOS
+    ox = (u * 1900) % 1560 + 150
+    c.save()
+    c.translate(5 * math.sin(t * 29), 4 * math.sin(t * 23))
+    c.set_source_surface(salon_yuzey(2800), -ox, -60); c.paint()
+    isik_huzmesi(c, t, ox, 0.8)
+    for i in range(3):                                                             # kovalayan yeniçeriler (solda)
+        kosan(c, -60 + 110 * i + 30 * math.sin(t * 3 + i), 1640 - 60 * i, 0.62 - 0.07 * i, "yeniceri", t, i * 1.3, 12, "kizgin")
+    kosan(c, 470, 1760, 0.82, "emre_s", t, 0.0, 14, "panik", _k(t, "E"))
+    kosan(c, 790, 1730, 0.8, "burak", t, 1.7, 12, "endise", _k(t, "B"))
+    for j in range(7):                                                             # yatay hız çizgileri
+        yy = 700 + 140 * j + 30 * math.sin(j * 5)
+        x0 = (1400 - ((u * 2600 + j * 410) % 1800))
+        c.move_to(x0, yy); c.line_to(x0 + 260, yy); c.set_source_rgba(1, 1, 1, 0.35); c.set_line_width(7); c.set_line_cap(1); c.stroke()
+    for i in range(2):                                                             # ön planda hızla geçen sütunlar
+        x = 1300 - ((u * 3400 + i * 1350) % 2700)
+        g = cairo.LinearGradient(x, 0, x + 110, 0)
+        g.add_color_stop_rgb(0, 0.12, 0.07, 0.06); g.add_color_stop_rgb(0.5, 0.35, 0.18, 0.12); g.add_color_stop_rgb(1, 0.1, 0.06, 0.05)
+        c.rectangle(x, 0, 110, H); c.set_source(g); c.fill()
+    c.restore()
+    vinyet(c, 0.45)
+
+
+def sahne_donus(c, t):
+    """Koridor köşesi: kankalar sağdan kayarak girer, döner, kameraya doğru fırlar; yeniçeriler köşede çarpışır."""
+    u = t - DONUS
+    salon(c, t, ox=1040, z=1.12, fx_=540, fy_=1000)
+    _kemer(c, 540, 380, ZEMIN + 10, 820); c.set_source_rgba(0.06, 0.04, 0.05, 0.85); c.fill()     # karşıdaki koridor ağzı
+    w = u - 0.55                                                                    # yeniçeriler köşede birbirine çarpar
+    if w > 0:
+        for i in range(3):
+            q = ease(ramp(w, 0.08 * i, 0.25 + 0.08 * i))
+            x = 1150 - 480 * q + 40 * i
+            c.save(); c.translate(x, 1420); c.rotate(math.radians(-25 * q + 10 * i))
+            kisi(c, 0, -840 * 0.45, 0.45, "yeniceri", st("panik" if q > 0.9 else "kizgin", t, None, "yeniceri", bak=(-1, 0), oval=True,
+                                                    bacak=("kos", t * 15 + i), eller={"sol": (-200, 100), "sag": (200, 80)}, el_sol="acik", el_sag="acik"), t)
+            c.restore()
+        if w > 0.3:
+            for k in range(5):
+                a = t * 6 + k * 1.25
+                M.parilti(c, 700 + 90 * math.cos(a), 1000 + 30 * math.sin(a), 0.6, 0.9)
+    for ad, faz, gec, dy in (("emre_s", 0.0, 0.0, 0), ("burak", 1.7, 0.12, 30)):
+        v = u - gec
+        if v < 0:
+            continue
+        kay = ease(ramp(v, 0.0, 0.32))                                             # sağdan kayarak gelir
+        don = ease(ramp(v, 0.3, 0.45))                                             # döner
+        gel = ease(ramp(v, 0.42, 0.85)) ** 1.6                                     # kameraya fırlar
+        hedef = 600 if ad == "emre_s" else 760
+        son_x = 270 if ad == "emre_s" else 820
+        x = 1300 - (1300 - hedef) * kay
+        x = x + (son_x - hedef) * ease(ramp(v, 0.3, 0.6))
+        s_ = 0.62 + 1.3 * gel
+        ayak = 1520 + dy + 520 * gel
+        egim = -18 * (1 - don) if kay < 1 else -18 * (1 - don)
+        yon = -1 if don < 0.5 else 0
+        if gel < 0.98:
+            kosan(c, x, ayak, s_ * (0.92 if ad == "burak" else 1.0), ad, t, faz, egim if yon else 8 * math.sin(t * 9),
+                  "panik" if ad == "emre_s" else "endise", None, yon if yon else 1, 1.0)
+        if 0.18 < v < 0.5:
+            toz(c, x + 60, ayak, gec + DONUS + 0.18, t, 9, 1, 1.0)
+            for k in range(3):                                                     # fren izi çizgileri
+                c.move_to(x + 40, ayak - 10 + 12 * k); c.line_to(x + 260 * (1 - kay) + 120, ayak - 10 + 12 * k)
+                c.set_source_rgba(0.2, 0.1, 0.08, 0.5); c.set_line_width(6); c.stroke()
+    if u > 0.75:                                                                    # kameranın yanından geçiş: savrulma
+        p = ramp(u, 0.75, 1.0)
+        c.rectangle(0, 0, W, H); c.set_source_rgba(0, 0, 0, 0.35 * p); c.fill()
+    vinyet(c, 0.45)
+
+
 def caydanlik(c, x, y, s, aci=0.0, ayna=False):
     """Demlik (porselen, kırmızı lale desenli). ayna: emzik sola bakar."""
     c.save(); c.translate(x, y); c.rotate(aci); c.scale(-s if ayna else s, s)
@@ -1486,6 +1591,10 @@ def c_sahne(c, t):
         sahne_seyir(c, t)
     elif ad == "TUTUN":
         sahne_tutun(c, t)
+    elif ad == "YAN":
+        sahne_yan(c, t)
+    elif ad == "DONUS":
+        sahne_donus(c, t)
     elif ad == "KOSU":
         sahne_kosu(c, t)
     else:
@@ -1513,7 +1622,16 @@ def c_ust(c, t):
     if cekim(t) != "EMRE":
         takip_kutu(c, t, TAKIP + 1.6)
     takip_kutu(c, t, TAKIP2 + 0.9)
-    p = ease(ramp(t, PAYLAS, PAYLAS + 0.25)) * (1 - ramp(t, BEYAZ - 0.4, BEYAZ - 0.2))
+    q = ease(ramp(t, GIRDAP - 0.35, GIRDAP - 0.1)) * (1 - ramp(t, BEYAZ - 0.05, BEYAZ + 0.05))
+    if q > 0:                                                                     # bitiş: devamı için takipte kal
+        c.save(); c.translate(540, 760); sc = 0.7 + 0.3 * q + 0.05 * math.sin(t * 8)
+        c.scale(sc, sc)
+        yuv(c, -420, -120, 840, 240, 40); c.set_source_rgba(0.05, 0.03, 0.08, 0.88 * q); c.fill()
+        yuv(c, -420, -120, 840, 240, 40); c.set_source_rgba(*hx("#e8b83a", q)); c.set_line_width(6); c.stroke()
+        yazi(c, "DEVAMI İÇİN", 0, -25, 70, "#ffffff", 0, q)
+        yazi(c, "TAKİPTE KAL!", 0, 70, 86, "#ffe14a", 0, q)
+        c.restore()
+    p = ease(ramp(t, PAYLAS, PAYLAS + 0.25)) * (1 - ramp(t, GIRDAP - 0.4, GIRDAP - 0.2))
     if p > 0:
         c.save(); c.translate(540, 1600 + 40 * (1 - p))
         yuv(c, -380, -46, 760, 92, 30); c.set_source_rgba(0, 0, 0, 0.6 * p); c.fill()
@@ -1600,6 +1718,9 @@ def miks(yol):
     sfx(fx("kalabalik_gel"), BASLA["Y02"] + 0.5, 0.45)
     sfx(fx("crash_zoom"), KOS - 0.05, 0.45)
     sfx(kes(dongu("kosu_adim", FLASH - KOS), FLASH - KOS, 0.2), KOS, 0.55)
+    sfx(fx("fren_kayma"), DONUS + 0.15, 0.7, 0.3)
+    sfx(fx("whoosh_gecis"), DONUS + 0.6, 0.6)
+    sfx(fx("carpisma_metal"), DONUS + 0.75, 0.6, 0.4)
     # geçmiş
     sfx(fx("sihir_girdap"), FLASH - 0.1, 0.35)
     sfx(fx("cay_dok"), FLASH + 0.6, 0.6)
