@@ -1424,7 +1424,8 @@ def el_konum(x, y, s, el):
 
 
 BARDAK_EL = (105, -215)
-LINA_BARDAK = (-60, 330)       # Lina bardağı yerdeki kaynanaya uzatır        # bardağı kapıya dayadığı el (kulağının yanı)
+LINA_BARDAK = (-60, 330)       # Lina bardağı yerdeki kaynanaya uzatır
+LINA_YAKALA = (70, -30)        # havada yakaladığı yer        # bardağı kapıya dayadığı el (kulağının yanı)
 
 
 def nazife_st(t):
@@ -1449,11 +1450,15 @@ def nazife_st(t):
 def lina_st(t):
     lk = _k(t, "L")
     if BASLA["L39"] <= t < BASLA["M14"]:                      # abartılı tiyatro
-        return st("gulumse", t, lk, "lina", bak=(0.2, 0), eller={"sol": (-230, -20), "sag": (230, -20)},
+        a = ease(ramp(t, BASLA["L39"], BASLA["L39"] + 0.3))
+        return st("gulumse", t, lk, "lina", bak=(0.2, 0), eller={"sol": (-95 - 135 * a, 250 - 270 * a), "sag": (95 + 135 * a, 250 - 270 * a)},
                   el_sol="acik", el_sag="acik")
     if BASLA["N44"] - 0.3 <= t < ACIL + 0.25:                 # kapı kolunu tutar, sonra çeker
         u = ease(ramp(t, ACIL, ACIL + 0.2))
         d = st("bos", t, lk, "lina", bak=(-0.8, 0), eller={"sol": (-120 + 60 * u, -40 + 260 * u), "sag": (95, 250)})
+        return kol_onde(d, "lina_k")
+    if ACIL + 0.6 <= t < BASLA["L40"]:                        # bardağı havada yakalar, tutar
+        d = st("bos", t, lk, "lina", bak=(0.5, -0.2), eller={"sol": (-95, 250), "sag": LINA_YAKALA}, el_sag="acik")
         return kol_onde(d, "lina_k")
     if BASLA["L40"] <= t < DONGU:                             # bardağı uzatır
         d = st("bos", t, lk, "lina", bak=(0.3, 0.6), eller={"sol": (-95, 250), "sag": LINA_BARDAK})
@@ -1836,6 +1841,19 @@ def gol_yazi(c, t, t0):
         c.restore()
 
 
+def ciz(c, ad, x, y, s, d, t, rot=0.0, sx=1.0, sy=1.0, dy=0.0, golge=True, bardak_el=None):
+    """Karakteri ayak noktası etrafında döndürüp ezerek çiz (squash & stretch)."""
+    ay = y + 520 * s
+    if golge:
+        elips(c, x, ay + 10, 150 * s * sx, 22 * s); c.set_source_rgba(0, 0, 0, 0.22 * max(0.3, 1 - abs(dy) / 120)); c.fill()
+    c.save(); c.translate(x, ay + dy); c.rotate(rot); c.scale(sx, sy); c.translate(-x, -ay)
+    kisi(c, x, y, s, ad, d, t)
+    if bardak_el is not None:
+        bx, by = el_konum(x, y, s, bardak_el)
+        bardak(c, bx + 34, by - 20, 1.1 / max(0.5, s / 1.35) * (s / 1.35), 0.0)
+    c.restore()
+
+
 def bardak(c, x, y, s=1.0, aci=0.0):
     """Şeffaf su bardağı (ağzı +x yönüne bakar)."""
     c.save(); c.translate(x, y); c.rotate(aci); c.scale(s, s)
@@ -1855,7 +1873,7 @@ def termal(c, t):
     c.set_source(g); c.paint()
     nx, ny, ns = 560, 1180, 1.45
     c.push_group()
-    kisi(c, nx, ny, ns, "nazife", nazife_st(t), t)
+    ciz(c, "nazife", nx, ny, ns, nazife_st(t), t, rot=0.08 + 0.02 * math.sin(t * 4), golge=False)
     maske = c.pop_group()
     sc = cairo.LinearGradient(0, ny - 420 * ns, 0, ny + 500 * ns)
     sc.add_color_stop_rgb(0, 1, 0.95, 0.35); sc.add_color_stop_rgb(0.35, 1, 0.45, 0.08)
@@ -1888,29 +1906,45 @@ def c_sahne(c, t):
     if ad in ("KORIDOR", "DONGU"):                                 # koridor: kaynana bardakla kapıyı dinler
         mekan(c, "koridor", 260)
         zoom(c, 1.05 + 0.04 * yav, 520, 1000)
-        if ad == "KORIDOR":
-            nx = -180 + 720 * ease(ramp(t, 0.0, CAM - 0.3))
-        else:
-            nx = 540
         ny, ns = 1220, 1.35
-        kisi(c, nx, ny, ns, "nazife", nazife_st(t), t)
-        el = nazife_st(t)["eller"]["sag"]
-        bx, by = el_konum(nx, ny, ns, el)
-        bardak(c, bx + 34, by - 20, 1.1, 0.0)
+        d = nazife_st(t)
+        if ad == "KORIDOR" and t < CAM - 0.3:                     # 4 parmak ucu adımı
+            u = ramp(t, 0.0, CAM - 0.3) * 4
+            i, f = int(min(u, 3.999)), u - int(min(u, 3.999))
+            nx = -180 + 720 * (i + ease(f)) / 4
+            kalk = math.sin(math.pi * f)
+            d["bak"] = (0.9 if i % 2 == 0 else -0.6, -0.1)       # sağa sola bakınır
+            ciz(c, "nazife", nx, ny, ns, d, t, rot=0.05 + 0.04 * kalk, sx=1 - 0.03 * kalk, sy=1 + 0.05 * kalk - 0.06 * (1 - kalk),
+                dy=-45 * kalk, bardak_el=d["eller"]["sag"])
+        else:                                                     # kapıya yaslanır
+            v = ease(ramp(t, CAM - 0.3, CAM)) if ad == "KORIDOR" else ease(ramp(t, DONGU + 0.2, DONGU + 0.5))
+            nx = 540 if ad == "DONGU" else -180 + 720
+            ciz(c, "nazife", nx, ny, ns, d, t, rot=0.09 * v + 0.012 * math.sin(t * 5), sy=1 - 0.03 * v,
+                bardak_el=d["eller"]["sag"])
         if ad == "DONGU":
-            x, y, w, h = KAPI
             sars(c, t, DONGU, 0.3, 14)
     elif ad == "TERMAL":
         termal(c, t)
     elif ad in ("ODA", "LINA_Y", "MEHMET_Y"):                      # oda: Lina ve Mehmet
         mekan(c, "salon", 300)
         z, fx_ = {"ODA": (1.04 + 0.03 * yav, 600), "LINA_Y": (1.3 + 0.05 * yav, 470),
-                  "MEHMET_Y": (1.6 + 0.05 * yav, 900)}[ad]
+                  "MEHMET_Y": (1.6 + 0.05 * yav, 880)}[ad]
+        z += 0.12 * (1 - ease(ramp(t, ALTIN, ALTIN + 0.3))) * (t >= ALTIN) * (ad == "LINA_Y")     # "altın" vuruşu
         zoom(c, z, fx_, 900)
         kapi_cerceve(c, 40, 380, 300, 980); kapi_panel(c, 40, 380, 300, 980)
-        kisi(c, 880, 1150, 1.3, "mehmet", mehmet_st(t), t)
-        kisi(c, 520, 1120, 1.3, "lina_k", lina_st(t), t)
-        kirmizi_goz(c, 520, 1120, 1.3, t)
+        if ad == "LINA_Y":                                          # spot ışığı
+            q = ease(ramp(t, BASLA["L39"], BASLA["L39"] + 0.3))
+            g = cairo.LinearGradient(520, 0, 520, 1700)
+            g.add_color_stop_rgba(0, 1, 0.97, 0.8, 0.55 * q); g.add_color_stop_rgba(1, 1, 0.97, 0.8, 0.05 * q)
+            c.move_to(430, 0); c.line_to(610, 0); c.line_to(820, 1750); c.line_to(220, 1750); c.close_path(); c.set_source(g); c.fill()
+        egil = ease(ramp(t, BASLA["L38"], BASLA["L38"] + 0.4)) * (1 - ease(ramp(t, BASLA["L39"] - 0.2, BASLA["L39"])))
+        mm = -0.08 * egil
+        if ad == "MEHMET_Y":
+            mm = -0.07 * ease(ramp(t, BASLA["M14"], BASLA["M14"] + 0.3))
+        ciz(c, "mehmet", 840, 1150, 1.3, mehmet_st(t), t, rot=mm)
+        hop = abs(math.sin(math.pi * ramp(t, BASLA["L39"], BASLA["L39"] + 0.35))) if ad == "LINA_Y" else 0
+        ciz(c, "lina_k", 520, 1120, 1.3, lina_st(t), t, rot=0.05 * egil, dy=-50 * hop, sy=1 + 0.04 * hop)
+        c.save(); c.translate(0, -50 * hop); kirmizi_goz(c, 520, 1120, 1.3, t); c.restore()
         if ad == "LINA_Y" and t >= ALTIN:                          # altın bilezik ışıltısı
             q = ease(ramp(t, ALTIN, ALTIN + 0.25))
             for i in range(3):
@@ -1921,9 +1955,13 @@ def c_sahne(c, t):
         mekan(c, "koridor", 260)
         zoom(c, 1.75 + 0.06 * yav, 640, 880)
         nx, ny, ns = 540, 1220, 1.35
-        kisi(c, nx, ny, ns, "nazife", nazife_st(t), t)
-        bx, by = el_konum(nx, ny, ns, BARDAK_EL)
-        bardak(c, bx + 34, by - 20, 1.1, 0.0)
+        v = ease(ramp(t, BASLA["N44"] - 0.05, BASLA["N44"] + 0.35))
+        ezil = 0.04 * abs(math.sin(t * 9)) * v                        # heyecandan kapıya sürtünür
+        d = nazife_st(t)
+        ciz(c, "nazife", nx, ny, ns, d, t, rot=0.09 + 0.06 * v, sx=1 - 0.05 * v - ezil, sy=1 + 0.02 * v, bardak_el=d["eller"]["sag"])
+        g = cairo.RadialGradient(nx + 120, ny - 330, 20, nx + 120, ny - 330, 420)      # altın parıltısı yüzünde
+        g.add_color_stop_rgba(0, 1, 0.85, 0.3, 0.35 * v); g.add_color_stop_rgba(1, 1, 0.85, 0.3, 0)
+        c.arc(nx + 120, ny - 330, 420, 0, 2 * math.pi); c.set_source(g); c.fill()
         for i in range(5):                                         # gözünün önünde bilezikler uçuşur
             f = (t * 0.7 + i / 5) % 1
             cx, cy = 470 + 70 * math.sin(i * 2.3 + t * 3), 880 - 380 * f
@@ -1942,28 +1980,41 @@ def c_sahne(c, t):
         nx, ns = dx + dw * 0.5, 0.82
         ay = 1560; ny = ay - 520 * ns
         lx, ly, ls = 880, 1080, 1.1
+        dn = nazife_st(t)
+        if ACIL <= t < ACIL + 0.5:                                 # kollarını savurur
+            w_ = (t - ACIL) * 40
+            dn["eller"] = {"sol": (-150 + 70 * math.cos(w_), -80 + 90 * math.sin(w_)), "sag": (150 - 70 * math.cos(w_ + 1), -80 + 90 * math.sin(w_ + 1))}
+            dn["el_sol"] = dn["el_sag"] = "acik"; dn["ifade"] = "panik"; dn["oval"] = True; dn["agiz"] = 0.9
+            dn = kol_onde(dn, "nazife")
+        carp = ramp(t, ACIL + 0.5, ACIL + 0.75)                    # yere çarpınca ezilip seker
+        sq = 1 - 0.14 * math.sin(math.pi * carp) if 0 < carp < 1 else 1
+        sek = -40 * math.sin(math.pi * ramp(t, ACIL + 0.55, ACIL + 0.75))
+        kayma = 60 * ease(ramp(t, ACIL, ACIL + 0.5))
         if t < ACIL + 0.3:                                         # devrilmeden önce kapının içinde
-            c.save(); c.translate(nx, ay); c.rotate(1.42 * u); c.translate(-nx, -ay)
-            kisi(c, nx, ny, ns, "nazife", nazife_st(t), t)
-            c.restore()
+            ciz(c, "nazife", nx + kayma, ny, ns, dn, t, rot=1.42 * u, golge=False)
             kapi_panel(c, dx, dy, dw, dh, ac)
         else:
             kapi_panel(c, dx, dy, dw, dh, ac)
-        kisi(c, lx, ly, ls, "lina_k", lina_st(t), t)
+        if t >= BASLA["N45"] - 0.2:                                # Mehmet gülerek gelir
+            mx = 1250 - 260 * ease(ramp(t, BASLA["N45"] - 0.2, BASLA["N45"] + 0.3))
+            dm = st("gulumse", t, None, "m", bak=(-0.6, 0.4), kirp=True, agiz=0.6 + 0.3 * abs(math.sin(t * 14)),
+                    eller={"sol": (-60, 300), "sag": (60, 300)}, el_sol="yumruk", el_sag="yumruk")
+            ciz(c, "mehmet", mx, 1150, 1.2, dm, t, rot=-0.06 + 0.04 * math.sin(t * 16), dy=-12 * abs(math.sin(t * 14)))
+        ciz(c, "lina_k", lx, ly, ls, lina_st(t), t)
         kirmizi_goz(c, lx, ly, ls, t)
         if t >= ACIL + 0.3:                                        # Lina'nın önüne yığılır
-            c.save(); c.translate(nx, ay); c.rotate(1.42 * u); c.translate(-nx, -ay)
-            kisi(c, nx, ny, ns, "nazife", nazife_st(t), t)
-            c.restore()
-        if t < ACIL + 0.5:                                         # bardak elinden uçar
-            v = ramp(t, ACIL + 0.05, ACIL + 0.5)
-            bardak(c, nx + 120 + 280 * v, ny + 80 + 700 * v * v - 420 * v, 1.0, 9 * v)
-        elif t < BASLA["L40"] - 0.1:                               # halıda yuvarlanır
-            v = min(1, (t - ACIL - 0.5) / 0.8)
-            bardak(c, nx + 330 + 120 * ease(v), ay + 130, 1.0, 9 + 5 * ease(v))
-        if BASLA["L40"] - 0.1 <= t:                                # Lina bardağı uzatır
-            ex, ey = el_konum(lx, ly, ls, LINA_BARDAK)
-            bardak(c, ex - 20, ey + 10, 1.1, math.pi * 0.85)
+            ciz(c, "nazife", nx + kayma, ny, ns, dn, t, rot=1.42 * u, sy=sq, dy=sek * (u >= 1), golge=False)
+        yk = el_konum(lx, ly, ls, LINA_YAKALA)
+        if ACIL + 0.05 <= t < ACIL + 0.85:                         # bardak havada dönerek uçar
+            v = ramp(t, ACIL + 0.05, ACIL + 0.85)
+            x0, y0 = nx + 120, ny + 60
+            bardak(c, x0 + (yk[0] - x0) * v, y0 + (yk[1] - y0) * v - 520 * math.sin(math.pi * v), 1.0, 14 * v)
+        elif t >= ACIL + 0.85:                                     # Lina tek eliyle yakaladı / uzatır
+            el = LINA_BARDAK if t >= BASLA["L40"] - 0.1 else LINA_YAKALA
+            ex, ey = el_konum(lx, ly, ls, el)
+            bardak(c, ex - 20, ey + 10, 1.1, math.pi * 0.85 if el is LINA_BARDAK else -0.3)
+            if t < ACIL + 1.0:
+                yildizlar(c, ex, ey, t, 1.0, r=60)
         if ACIL + 0.5 <= t < BASLA["L40"]:
             sis(c, nx + 330, ay - 40, 230, 0.9 * (1 - ramp(t, ACIL + 0.5, ACIL + 1.1)))
             yildizlar(c, nx + 480, ay - 120, t, 1 - ramp(t, BASLA["N45"] + 0.4, BASLA["N45"] + 0.9), r=100)
