@@ -213,7 +213,7 @@ def altyazi(c, t):
     for j, w in enumerate(satir):
         if dt >= w[2] - 0.02:
             aktif = j
-    y = 1300
+    y = 1690 if cekim(t) == "SELFIE" else 1300
     c.save()
     telefonda = False
     c.select_font_face("DejaVu Sans", 0, 1); boy = 50 if telefonda else 62; c.set_font_size(boy)
@@ -2672,6 +2672,89 @@ def sahne_figuran2(c, t):  # noqa: F811
         c.rectangle(0, 0, W, H); c.set_source_rgba(0, 0, 0, 0.15 * p); c.fill()
 
 
+
+def _selfie_ekran(c, t, x0, y0, w, h, cekildi):
+    """Telefonun ön kamera önizlemesi: Burak sırıtıyor, yanında öfkeli yeniçeri; kamera arayüzü."""
+    c.save()
+    yuv(c, x0, y0, w, h, 46); c.clip()
+    bg_ciz(c, 2, z=1.9, fx_=540, fy_=760, blur=3)
+    c.rectangle(x0, y0, w, h); c.set_source_rgba(1.0, 0.6, 0.3, 0.08); c.fill()
+    cx = x0 + w / 2
+    u = t - BASLA["B04"]
+    don = ease(ramp(u, 1.05, 1.45))                                   # "kimse inanmaz": yeniçeri kameraya döner
+    dy = ofke(st("kizgin", t, None, "yeniceri", bak=(-0.8 + 0.8 * don, 0.05), bas_aci=-6 + 10 * don,
+                 kirp=cekildi), 0.45 + 0.5 * don)
+    dy["eller"] = {"sol": (-128, 380), "sag": (128, 380)}
+    kisi(c, cx + 150, y0 + h * 0.80, 1.55, "yeniceri", dy, t)
+    db = st("gulumse", t, None if cekildi else _k(t, "B"), "burak", bak=(0.05, 0.05), bas_aci=9,
+            eller={"sol": (-128, 380), "sag": (60, -150)}, el_sag="acik")
+    if cekildi:
+        db["agiz"] = 0.55; db["vis"] = "E"
+    kisi(c, cx - 140, y0 + h * 0.86, 1.75, "burak", db, t)
+    c.rectangle(x0, y0 + h - 300, w, 300); c.set_source_rgba(0, 0, 0, 0.35); c.fill()
+    c.rectangle(x0, y0, w, 120); c.set_source_rgba(0, 0, 0, 0.35); c.fill()
+    c.select_font_face("DejaVu Sans", 0, 1)
+    for i, (yz, al) in enumerate((("VİDEO", 0.55), ("FOTOĞRAF", 1.0), ("PORTRE", 0.55))):
+        c.set_font_size(30); e = c.text_extents(yz)
+        c.move_to(cx + (i - 1) * 190 - e.x_advance / 2, y0 + h - 230)
+        c.set_source_rgba(1, 0.85 if i == 1 else 1, 0.2 if i == 1 else 1, al); c.show_text(yz)
+    c.set_font_size(30); c.move_to(x0 + 40, y0 + 78); c.set_source_rgba(1, 1, 1, 0.9); c.show_text("⚡")
+    c.set_font_size(26); e = c.text_extents("1x"); c.move_to(cx - e.x_advance / 2, y0 + 78); c.show_text("1x")
+    bas = ramp(t, SELFIE - 0.12, SELFIE - 0.04) * (1 - ramp(t, SELFIE + 0.02, SELFIE + 0.12))
+    r = 64 * (1 - 0.15 * bas)
+    c.new_path()
+    c.arc(cx, y0 + h - 115, 78, 0, 2 * math.pi); c.set_source_rgba(1, 1, 1, 0.95); c.set_line_width(8); c.stroke()
+    c.arc(cx, y0 + h - 115, r, 0, 2 * math.pi); c.set_source_rgba(1, 1, 1, 0.95); c.fill()
+    yuv(c, x0 + 60, y0 + h - 160, 90, 90, 18); c.set_source_rgba(0.3, 0.2, 0.15, 0.9); c.fill()
+    c.new_path(); c.arc(x0 + w - 105, y0 + h - 115, 44, 0, 2 * math.pi); c.set_source_rgba(1, 1, 1, 0.25); c.fill()
+    c.restore()
+
+
+def sahne_selfie(c, t):
+    """Burak'ın telefonu kameraya dönük: ön kamera önizlemesinde yan yana Burak ve öfkeli yeniçeri; deklanşör, flaş."""
+    u = t - BASLA["B04"] - 0.55
+    cekildi = t >= SELFIE
+    c.save()
+    sars(c, t, SELFIE, 0.3, 10)
+    bg_ciz(c, 2, z=1.35, fy_=820, blur=12)
+    c.rectangle(0, 0, W, H); c.set_source_rgba(0.05, 0.02, 0.02, 0.35); c.fill()
+    gir = ease(ramp(u, 0.0, 0.35))
+    sal = 6 * math.sin(t * 2.3) + 3 * math.sin(t * 5.1)
+    px, py = 540 + sal, 930 + 900 * (1 - gir) + 4 * math.sin(t * 3.1)
+    pw, ph = 660, 1260
+    c.save(); c.translate(px, py); c.rotate(math.radians(-3 + 0.6 * math.sin(t * 1.7)))
+    yuv(c, -pw / 2 - 10, -ph / 2 + 18, pw + 20, ph, 70); c.set_source_rgba(0, 0, 0, 0.45); c.fill()
+    yuv(c, -pw / 2, -ph / 2, pw, ph, 70); dol(c, "#17181d", 6)
+    yuv(c, -pw / 2 + 8, -ph / 2 + 8, pw - 16, ph - 16, 64); c.set_source_rgba(1, 1, 1, 0.08); c.set_line_width(3); c.stroke()
+    _selfie_ekran(c, t, -pw / 2 + 22, -ph / 2 + 22, pw - 44, ph - 44, cekildi)
+    yuv(c, -70, -ph / 2 + 34, 140, 38, 19); c.set_source_rgb(0, 0, 0); c.fill()        # çentik + ön kamera
+    c.arc(30, -ph / 2 + 53, 9, 0, 2 * math.pi); c.set_source_rgb(0.12, 0.14, 0.22); c.fill()
+    fl = ramp(t, SELFIE, SELFIE + 0.02) * (1 - ease(ramp(t, SELFIE + 0.04, SELFIE + 0.3)))
+    if fl > 0:                                                         # ekran flaşı
+        yuv(c, -pw / 2 + 22, -ph / 2 + 22, pw - 44, ph - 44, 46); c.set_source_rgba(1, 1, 1, fl); c.fill()
+    K = M.KARAKTER["burak"]                                           # Burak'ın eli telefonu tutuyor (alt sol)
+    c.move_to(-pw / 2 - 420, ph / 2 + 520); c.line_to(-pw / 2 + 40, ph / 2 - 120)
+    c.set_source_rgb(0.1, 0.06, 0.04); c.set_line_width(210); c.set_line_cap(1); c.stroke()
+    c.move_to(-pw / 2 - 420, ph / 2 + 520); c.line_to(-pw / 2 + 40, ph / 2 - 120)
+    c.set_source_rgba(*hx(K["ust"])); c.set_line_width(194); c.stroke()
+    yuv(c, -pw / 2 - 70, ph / 2 - 300, 150, 230, 60); dol(c, K["ten"], 5)
+    for k in range(3):
+        yuv(c, -pw / 2 + 30, ph / 2 - 290 + k * 62, 62, 48, 24); dol(c, K["ten"], 4)
+    bas = ramp(t, SELFIE - 0.22, SELFIE - 0.05) * (1 - ramp(t, SELFIE + 0.05, SELFIE + 0.25))
+    if bas > 0.01:                                                     # başparmak ekranın altından deklanşöre uzanır
+        tx, ty = -30 + 30 * bas, ph / 2 - 30 - 85 * bas
+        c.new_path(); c.move_to(-pw / 2 + 10, ph / 2 + 10); c.line_to(tx - 30, ty + 25)
+        c.set_source_rgb(0.1, 0.06, 0.04); c.set_line_width(62); c.set_line_cap(1); c.stroke()
+        c.move_to(-pw / 2 + 10, ph / 2 + 10); c.line_to(tx - 30, ty + 25)
+        c.set_source_rgba(*hx(K["ten"])); c.set_line_width(54); c.stroke()
+        yuv(c, tx - 38, ty - 22, 70, 52, 26); c.set_source_rgba(*koyu(K["ten"], 0.85)); c.fill()
+    c.restore()
+    c.restore()
+    isik(c, 0.7)
+    fl2 = ramp(t, SELFIE + 0.02, SELFIE + 0.05) * (1 - ease(ramp(t, SELFIE + 0.08, SELFIE + 0.35)))
+    if fl2 > 0:
+        c.rectangle(0, 0, W, H); c.set_source_rgba(1, 1, 1, fl2); c.fill()
+
 def sahne_goz(c, t):
     """Flaştan sonra: yeniçeri elleriyle gözlerini kapatmış, sendeliyor; 'Gözüm! Büyücü bunlar!'"""
     u = t - SELFIE - 0.35
@@ -2762,8 +2845,10 @@ def cekim(t):  # noqa: F811
         return "YENICERI2"
     if t < BASLA["B02"]:
         return "TELEFON"
-    if t < SELFIE + 0.35:
+    if t < BASLA["B04"] + 0.55:
         return "FIGURAN2"
+    if t < SELFIE + 0.35:
+        return "SELFIE"
     if t < BASLA["E05"]:
         return "GOZ"
     if t < BASLA["B05"]:
@@ -2789,7 +2874,7 @@ def cekim(t):  # noqa: F811
 
 _SAHNE = {"POV": sahne_pov, "DOGRUL": sahne_dogrul, "BURAK2": sahne_burak2, "YENICERI2": sahne_yeniceri2,
           "TELEFON": sahne_telefon, "FIGURAN2": sahne_figuran2, "GOZ": sahne_goz, "TEHDIT": sahne_tehdit, "STORY": sahne_story, "SEYIR2": sahne_seyir2, "TUTUN2": sahne_tutun2,
-          "KOS2": sahne_kos2, "KOSE2": sahne_kose2, "GERI": sahne_geri, "FLASH": sahne_cay}
+          "KOS2": sahne_kos2, "KOSE2": sahne_kose2, "GERI": sahne_geri, "FLASH": sahne_cay, "SELFIE": sahne_selfie}
 
 
 def c_sahne(c, t):  # noqa: F811
