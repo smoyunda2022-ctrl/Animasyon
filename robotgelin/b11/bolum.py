@@ -1916,6 +1916,41 @@ def termal(c, t):
 KAPI_Z, KAPI_FX = 1.28, 480                       # kanca ve döngü sonu aynı kadraj
 
 
+def kor_yakin(c, t, ac=0.0, dus=0.0, kirmizi=1.0):
+    """Koridordan yakın plan: kaynana bardakla kapıyı dinler. Kanca ilk karesi = videonun son karesi."""
+    mekan(c, "koridor", 260)
+    zoom(c, 1.22, 680, 900)
+    x, y, w, h = KAPI
+    x -= 260                                                     # mekan 260 sola kaydırılı
+    if ac > 0:                                                   # kapı içeri açılır: odanın ışığı
+        c.rectangle(x, y, w, h); c.set_source_rgb(*hx("#f3e3bf")[:3]); c.fill()
+        c.rectangle(x, y + h - 120, w, 120); c.set_source_rgb(*hx("#9b2335")[:3]); c.fill()
+        kapi_panel(c, x, y, w, h, ac)
+    if kirmizi > 0 and ac <= 0:                                  # kapının altından Lina'nın kırmızı ışığı
+        g = cairo.LinearGradient(0, y + h, 0, y + h + 90)
+        a_ = kirmizi * (0.75 + 0.25 * math.sin(t * 8))
+        g.add_color_stop_rgba(0, 1, 0.1, 0.1, 0.8 * a_); g.add_color_stop_rgba(1, 1, 0.1, 0.1, 0)
+        c.move_to(x - 30, y + h); c.line_to(x + w + 30, y + h); c.line_to(x + w + 120, y + h + 90); c.line_to(x - 120, y + h + 90)
+        c.close_path(); c.set_source(g); c.fill()
+        c.rectangle(x, y + h - 8, w, 10); c.set_source_rgba(1, 0.15, 0.1, 0.9 * a_); c.fill()
+    nx, ny, ns = 470, 1220, 1.35
+    if dus <= 0:
+        d = st("sinsi", t, None, "n", bak=(0.95, -0.05), kizar=0.35, bas_aci=-9,
+               eller={"sol": (-110, 200), "sag": BARDAK_EL}, el_sol="acik", el_sag="yumruk")
+        d = kol_onde(d, "nazife")
+        ciz(c, "nazife", nx, ny, ns, d, t, rot=0.09 + 0.012 * math.sin(t * 5), sy=0.97, bardak_el=d["eller"]["sag"])
+    else:                                                        # kapı açılır: içeri kapaklanır, uzaklaşır
+        w_ = t * 40
+        d = st("panik", t, None, "n", bak=(-0.6, -0.3), oval=True, agiz=0.95,
+               eller={"sol": (-150 + 70 * math.cos(w_), -80 + 90 * math.sin(w_)), "sag": (150 - 70 * math.cos(w_ + 1), -80 + 90 * math.sin(w_ + 1))},
+               el_sol="acik", el_sag="acik")
+        d = kol_onde(d, "nazife")
+        k = dus * dus
+        ciz(c, "nazife", nx + 300 * k, ny - 120 * k, ns * (1 - 0.35 * k), d, t, rot=0.09 + 0.95 * k, golge=False)
+        bx, by = el_konum(nx, ny, ns, BARDAK_EL)
+        bardak(c, bx + 120 * dus, by - 520 * math.sin(math.pi * min(1, dus * 1.3)) + 200 * dus, 1.2, 9 * dus)
+
+
 def son_oda(c, t):
     """Döngü sonu: oda, kapı kapalı. Mehmet çıkar, kapıdan 'tık' gelir, Lina kola uzanır = kancanın ilk karesi."""
     mekan(c, "salon", 300)
@@ -1945,7 +1980,7 @@ def c_sahne(c, t):
     t0 = _cekim_bas(t)
     yav = t - t0
     if ad == "DONGU":
-        son_oda(c, t)
+        kor_yakin(c, t, kirmizi=ease(ramp(t, DONGU + 0.4, DONGU + 0.7)))
         return
     if ad in ("KORIDOR", "DONGU"):                                 # koridor: kaynana bardakla kapıyı dinler
         mekan(c, "koridor", 260)
@@ -2443,7 +2478,6 @@ def miks(yol):
     # döngü: kapı çarpar, kaynana yine dinler
     sfx(fx("bardak_tak"), TIK_T, 0.85, -0.3)
     sfx(fx("goz_kirp"), TIK_T + 0.1, 0.4)
-    sfx(fx("robot_servo"), TOPLAM - 0.45, 0.35)
     muz(kes(dongu("sinsi_muzik", TOPLAM - DONGU + 0.5), TOPLAM - DONGU + 0.5, 0.2), DONGU + 0.2, 0.45)
     # müzik
     muz(kes(dongu("muzik_sitcom", ACIL - BASLA["L38"] - 0.3), ACIL - BASLA["L38"] - 0.3, 0.3), BASLA["L38"] + 0.3, 0.22)
@@ -2453,20 +2487,37 @@ def miks(yol):
 
 
 GUM_Y = 440
-GUM_KEL = [("KAYNANA", 0, "#ffffff"), ("KAPIYI", 0, "#ffffff"), ("DİNLERKEN", 1, "#ffffff"), ("YAKALANDI!", 2, "#ffffff")]
-GUM_T = [0.05 + 0.12 * i for i in range(len(GUM_KEL))]
+GUM_KEL = [("KAYNANAN", 0, "#ffffff"), ("DA", 0, "#ffffff"), ("KAPI", 1, "#ffffff"), ("DİNLİYOR", 1, "#ffffff"), ("MU?", 2, "#ffffff")]
+GUM_T = [0.06 + 0.1 * i for i in range(len(GUM_KEL))]
 GUM_BIT = -1.0
 H_T0 = ACIL - 0.03                                   # soğuk açılış = videonun son karesinin devamı: bayılma
 H_SON = BASLA["N45"] + _sure0("N45") + 0.15
-SOGUK = H_SON - H_T0
+KK = 0.9                                             # kanca 1. kısım: koridorda dinleyen kaynana, kapı açılır
+H_B2 = ACIL + 0.45                                   # 2. kısım: odada yere çakılış
+SOGUK = KK + H_SON - H_B2
 SARMA = 0.5
 GOVDE_T0 = 0.0
 TOPLAM2 = SOGUK + SARMA + TOPLAM - GOVDE_T0
 
 
 def kare_final(t):
+    if t < KK:
+        tw = TOPLAM + t
+        s = M.yuzey(); c = cairo.Context(s); c.save()
+        c.translate(W / 2, H / 2); c.scale(1.025, 1.025)
+        c.translate(-W / 2 + 5 * math.sin(tw * 1.13) + 2 * math.sin(tw * 3.7), -H / 2 + 4 * math.sin(tw * 1.71 + 1))
+        ac = ease(ramp(t, 0.5, 0.62))
+        kor_yakin(c, tw, ac, 0.85 * ramp(t, 0.52, 0.9), kirmizi=1.0)
+        c.restore()
+        filigran(c)
+        sars(c, t, 0.5, 0.25, 14)
+        if any(g <= t < g + 0.08 for g in GUM_T):
+            g = max(g for g in GUM_T if g <= t)
+            c.rectangle(0, 0, W, H); c.set_source_rgba(1, 1, 1, 0.2 * (1 - (t - g) / 0.08)); c.fill()
+        kelime_gum(c, t)
+        return s
     if t < SOGUK:
-        T = H_T0 + t
+        T = H_B2 + (t - KK)
         s = kare(T, hook=True, altsiz=False)
         if False:                                                         # (B10: tüplü TV açılır): nokta -> çizgi -> görüntü
             u = t / 0.2
@@ -2512,11 +2563,17 @@ def miks_final(yol, tam_wav):
         w.writeframes(np.clip(tam, -32767, 32767).astype(np.int16).tobytes()); w.close()
         return
     f = int(0.02 * sr)
-    p1 = tam[int(H_T0 * sr):int(H_SON * sr)].copy()
+    p1 = tam[int(H_B2 * sr):int(H_SON * sr)].copy()
     p1[-f:] *= np.linspace(1, 0, f)[:, None]
-    bas = np.vstack([p1[:int(SOGUK * sr)], np.zeros((int(SARMA * sr), 2), np.float32)])
+    p1[:f] *= np.linspace(0, 1, f)[:, None]
+    bas = np.vstack([np.zeros((int(KK * sr), 2), np.float32), p1, np.zeros((int(SARMA * sr), 2), np.float32)])[:int((SOGUK + SARMA) * sr)]
+    if len(bas) < int((SOGUK + SARMA) * sr):
+        bas = np.vstack([bas, np.zeros((int((SOGUK + SARMA) * sr) - len(bas), 2), np.float32)])
     m = Miks2(SOGUK + SARMA)
     on = lambda x, t0, g: m.put(m.vox, x, t0, g)  # noqa: E731
+    on(kes(dongu("sinsi_muzik", 0.6), 0.6, 0.1), 0.0, 0.7)       # 1. kısım: dinleme, kapı açılır
+    on(fx("bardak_tak"), 0.02, 0.9)
+    on(fx("kayma"), 0.46, 1.0); on(fx("crash_zoom"), 0.48, 0.7); on(fx("seyirci_gasp"), 0.55, 0.9)
     for g in GUM_T:
         on(gum_ses(), g - 0.005, 0.75)
     on(fx("kayit_cizik"), SOGUK - 0.02, 0.45); on(fx("geri_sar"), SOGUK, 0.55)
