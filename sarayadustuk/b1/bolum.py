@@ -21,7 +21,7 @@ sys.path.insert(0, os.path.join(HERE, "..", "..", "tupludamat"))
 import sesmotor as S  # noqa: E402
 from motor import W, H, FPS, hx, dol, kont, elips, yuv, koyu  # noqa: E402
 
-FILIGRAN = ""
+FILIGRAN = "@1520deuyandik"
 VP = os.path.join(HERE, "voices_p")
 RENDER = os.path.join(HERE, "render")
 rng = np.random.default_rng(7)
@@ -2870,6 +2870,7 @@ def kare(t, hook=False, altsiz=False):
             c.restore(); c.set_fill_rule(cairo.FILL_RULE_EVEN_ODD); c.set_source_rgb(0, 0, 0); c.fill()
             c.set_fill_rule(cairo.FILL_RULE_WINDING)
     c_ust(c, t)
+    filigran(c)
     if t < GUM_BIT:
         a_ = 1 - ramp(t, GUM_BIT - 0.25, GUM_BIT)
         c.push_group(); kelime_gum(c, t); c.pop_group_to_source(); c.paint_with_alpha(a_)
@@ -2978,7 +2979,7 @@ if __name__ == "__main__":
         ses = os.path.join(RENDER, "ses.wav"); miks(ses)
         ham = os.path.join(RENDER, "_ham.mp4")
         M.render(kare_final, TOPLAM, ham, None, is_say=4)
-        cik = os.path.join(RENDER, "SARAYA_DUSTUK_B1.mp4")
+        cik = os.path.join(RENDER, "1520DE_UYANDIK_B1.mp4")
         o = subprocess.run(["ffmpeg", "-hide_banner", "-i", ses, "-af", "ebur128", "-f", "null", "-"], capture_output=True, text=True).stderr
         olc_I = float([ln for ln in o.splitlines() if ln.strip().startswith("I:")][-1].split()[1])
         kaz = -13.8 - olc_I

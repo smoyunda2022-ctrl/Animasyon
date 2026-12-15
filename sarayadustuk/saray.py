@@ -12,7 +12,7 @@ M = O.M
 kisi = O.kisi
 from motor import W, H, hx, dol, kont, elips, yuv, koyu  # noqa: E402,F401
 
-FILIGRAN = "@sarayadustuk"
+FILIGRAN = "@1520deuyandik"
 
 M.KARAKTER["emre_s"] = dict(ten="#f1c39e", sac="#2a1d17", sacstil="emre", ust="#24365e", ust_tip="esofman",
                             goz="#5a3a22", kadin=False, gozluk=True)
