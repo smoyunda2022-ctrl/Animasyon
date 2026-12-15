@@ -27,7 +27,7 @@ rng = np.random.default_rng(7)
 
 # ---------------------------------------------------------------- replikler ve zamanlama
 LINES = {
-    "L38": ["Kapının arkasında", "otuz altı buçuk derece.", "Kaynana tespit edildi."],
+    "L38": ["Kapının arkasında", "36,5 derece.", "Kaynana tespit edildi."],
     "L39": ["Mehmet!", "Annene doğum günü için", "altın bilezik aldım!"],
     "M14": ["Şşş!", "Sakın duymasın,", "sürpriz bozulur!"],
     "N44": ["Altın bilezik...", "maşallah gelinime!"],
@@ -163,6 +163,9 @@ def yazi(c, metin, x, y, boy, renk="#ffffff", kontur=10, a=1.0, font="DejaVu San
     return e.x_advance
 
 
+KELIME_SAY = {"36,5": 3}
+
+
 @functools.lru_cache(None)
 def kelimeler(k):
     """Repliğin kelimeleri: (parça no, kelime, başlangıç, bitiş) — ElevenLabs hizalamasından."""
@@ -170,7 +173,8 @@ def kelimeler(k):
     out, i = [], 0
     for pi, ph in enumerate(LINES[k]):
         for tok in ph.split():
-            out.append((pi, tok, w[i]["start"], w[i]["end"])); i += 1
+            n_ = KELIME_SAY.get(tok, 1)                              # "36,5" = otuz altı buçuk (3 kelime)
+            out.append((pi, tok, w[i]["start"], w[i + n_ - 1]["end"])); i += n_
     return out
 
 
@@ -1487,6 +1491,8 @@ def cekim(t):
         return "TERMAL"
     if t < BASLA["L39"] - 0.05:
         return "ODA"
+    if ALTIN - 0.05 <= t < ALTIN + 0.9:
+        return "TEPKI"
     if t < BASLA["M14"] - 0.05:
         return "LINA_Y"
     if t < BASLA["N44"] - 0.05:
@@ -1923,6 +1929,40 @@ def c_sahne(c, t):
                 bardak_el=d["eller"]["sag"])
         if ad == "DONGU":
             sars(c, t, DONGU, 0.3, 14)
+    elif ad == "TEPKI":                                            # "altın bilezik" duyulur: gözlük fırlar, gözler altın
+        u = t - (ALTIN - 0.05)
+        mekan(c, "koridor", 260)
+        zoom(c, 1.85 + 0.25 * ease(min(1, u / 0.2)), 600, 860)
+        nx, ny, ns = 540, 1220, 1.35
+        d = st("saskin", t, None, "n", oval=True, agiz=0.85, bak=(0, -0.2), bas_aci=0, kizar=0.8,
+               eller={"sol": (-110, 200), "sag": (130, 120) if u > 0.25 else BARDAK_EL}, el_sol="acik", el_sag="acik")
+        d = kol_onde(d, "nazife")
+        K = M.KARAKTER["nazife"]; eski = K.get("gozluk"); K["gozluk"] = False
+        c.save(); c.translate(nx, ny + 520 * ns); c.rotate(0.06); c.translate(-nx, -ny - 520 * ns)
+        kisi(c, nx, ny, ns, "nazife", d, t)
+        gx, gy = nx, ny - 165 * ns
+        p_ = 1 + 0.15 * math.sin(u * 30)
+        for sx in (-1, 1):                                          # altın halka gözler
+            elips(c, gx + sx * 42 * ns, gy, 34 * ns * p_, 30 * ns * p_); c.set_source_rgba(1, 0.78, 0.12, 1); c.set_line_width(14); c.stroke()
+            elips(c, gx + sx * 42 * ns, gy, 14 * ns, 12 * ns); c.set_source_rgba(1, 0.95, 0.5, 1); c.fill()
+        c.restore()
+        K["gozluk"] = eski
+        v = min(1, u / 0.6)                                         # gözlük havaya fırlar
+        c.save(); c.translate(gx + 520 * v, gy - 800 * v + 250 * v * v); c.rotate(5 * v); c.scale(ns, ns)
+        for sx in (-1, 1):
+            elips(c, sx * 42, 0, 34, 28); c.set_source_rgba(0.8, 0.9, 1, 0.3); c.fill_preserve(); c.set_source_rgb(0.15, 0.1, 0.1); c.set_line_width(5); c.stroke()
+        c.move_to(-8, -3); c.line_to(8, -3); c.stroke()
+        c.restore()
+        w_ = ramp(u, 0.25, 0.6)                                     # bardak kayar, kapıya çarpar
+        bx, by = el_konum(nx, ny, ns, BARDAK_EL)
+        bardak(c, bx + 40 + 120 * w_, by - 20 + 380 * w_ * w_, 1.1, 2.5 * w_)
+        if 0.55 < u < 0.85:
+            yazi(c, "TAK!", bx - 40, by + 330, 90, "#ffe14a", 12)
+        for i in range(8):                                          # altın parıltılar
+            a_ = i * math.pi / 4 + u * 2
+            r_ = 150 + 260 * min(1, u / 0.4)
+            yildiz_patlama(c, gx + math.cos(a_) * r_, gy + math.sin(a_) * r_ * 0.7, 26, "", t) if False else None
+            elips(c, gx + math.cos(a_) * r_, gy + math.sin(a_) * r_ * 0.7, 10, 10); c.set_source_rgba(1, 0.85, 0.2, 1 - min(1, u / 0.9)); c.fill()
     elif ad == "TERMAL":
         termal(c, t)
     elif ad in ("ODA", "LINA_Y", "MEHMET_Y"):                      # oda: Lina ve Mehmet
@@ -2284,6 +2324,9 @@ def miks(yol):
     # tuzak
     sfx(fx("altin_ting"), ALTIN, 0.5)
     sfx(fx("bilezik_sikirti"), ALTIN + 0.3, 0.45)
+    sfx(fx("goz_firla"), ALTIN - 0.03, 0.6)
+    sfx(fx("gozluk_ucus"), ALTIN + 0.02, 0.55)
+    sfx(fx("bardak_tak"), ALTIN + 0.55, 0.8)
     sfx(fx("seyirci_ooo"), L("L39") - 0.1, 0.35)
     sfx(fx("goz_kirp"), BASLA["M14"] + 0.5, 0.5)
     sfx(fx("seyirci_kahkaha2"), L("M14") - 0.1, 0.35)
