@@ -67,6 +67,7 @@ def _plan():
     E["DONGU"] = son("L40") + 0.45                   # koridor: kaynana yine kapıyı dinler
     E["TOPLAM"] = E["DONGU"] + 1.75
     E["TAKIP"] = B["M14"] + 0.3
+    E["BARDAKK"] = B["L40"] + _hiza_kel("L40", "bardağ")["start"]
     E["SKOR1"] = B["L40"] + 0.8
     E["SONKAPI"] = E["TOPLAM"]
     for k_ in ("BEGEN", "KAFA"):
@@ -1437,13 +1438,19 @@ def nazife_st(t):
     if t < CAM - 0.35:                                        # parmak uçlarında geliyor
         return st("sinsi", t, None, "n", bak=(0.9, 0), bob=10 * abs(math.sin(t * 7)),
                   eller={"sol": (-110, 170), "sag": (120, 160)}, el_sol="acik", el_sag="yumruk")
+    if BASLA["N44"] - 0.05 <= t < ACIL:                       # elleri ovuşturur, sırıtır
+        w_ = math.sin(t * 22) * 18
+        d = st("sinsi", t, nk, "n", bak=(0.3, -0.2), kizar=0.8, bas_aci=-4,
+               eller={"sol": (-38 + w_, -30), "sag": (38 + w_, -40)}, el_sol="acik", el_sag="acik")
+        return kol_onde(d, "nazife")
     if t < ACIL:                                              # bardakla kapıyı dinliyor
         n44 = BASLA["N44"] <= t
         d = st("gulumse" if n44 else "sinsi", t, nk, "n", bak=(0.95, -0.05), kizar=0.7 if n44 else 0.2,
                bas_aci=-9, eller={"sol": (-110, 200), "sag": BARDAK_EL}, el_sol="acik", el_sag="yumruk")
         return kol_onde(d, "nazife")
     if t < DONGU:                                             # yere düştü
-        d = st("saskin" if t < BASLA["N45"] else "kizgin", t, nk, "n", bak=(-0.2, -0.6), oval=t < BASLA["N45"],
+        sk = t < BASLA["N45"] or BASLA["L40"] <= t < BARDAKK + 0.3
+        d = st("saskin" if sk else "kizgin", t, nk, "n", bak=(-0.2, -0.6), oval=sk,
                kirp=t < BASLA["N45"] - 0.2, eller={"sol": (-200, 60), "sag": (200, 60)}, el_sol="acik", el_sag="acik")
         return d
     d = st("sinsi", t, None, "n", bak=(0.95, -0.05), bas_aci=-9,                     # döngü: yine dinliyor
@@ -1477,7 +1484,7 @@ def mehmet_st(t):
     if t < TERMAL_SON + 0.3:
         return st("bos", t, None, "m", bak=(-0.6, 0), eller={"sol": (-128, 380), "sag": (128, 380)})
     if BASLA["M14"] <= t < BASLA["N44"]:                      # parmağı dudağında, göz kırpar
-        d = st("sinsi", t, mk, "m", bak=(-0.3, 0), kirp=int(t * 2) % 3 == 0,
+        d = st("sinsi", t, mk, "m", bak=(-1.0, 0), kirp=int(t * 2) % 3 == 0,
                eller={"sol": (-128, 380), "sag": (25, -40)}, el_sag="yumruk")
         return kol_onde(d, "mehmet")
     return st("sinsi", t, mk, "m", bak=(-0.6, 0), eller={"sol": (-128, 380), "sag": (128, 380)})
@@ -1968,7 +1975,7 @@ def c_sahne(c, t):
     elif ad in ("ODA", "LINA_Y", "MEHMET_Y"):                      # oda: Lina ve Mehmet
         mekan(c, "salon", 300)
         z, fx_ = {"ODA": (1.04 + 0.03 * yav, 600), "LINA_Y": (1.3 + 0.05 * yav, 470),
-                  "MEHMET_Y": (1.6 + 0.05 * yav, 880)}[ad]
+                  "MEHMET_Y": (1.22 + 0.05 * yav, 620)}[ad]
         z += 0.12 * (1 - ease(ramp(t, ALTIN, ALTIN + 0.3))) * (t >= ALTIN) * (ad == "LINA_Y")     # "altın" vuruşu
         zoom(c, z, fx_, 900)
         kapi_cerceve(c, 40, 380, 300, 980); kapi_panel(c, 40, 380, 300, 980)
@@ -1998,18 +2005,24 @@ def c_sahne(c, t):
         v = ease(ramp(t, BASLA["N44"] - 0.05, BASLA["N44"] + 0.35))
         ezil = 0.04 * abs(math.sin(t * 9)) * v                        # heyecandan kapıya sürtünür
         d = nazife_st(t)
-        ciz(c, "nazife", nx, ny, ns, d, t, rot=0.09 + 0.06 * v, sx=1 - 0.05 * v - ezil, sy=1 + 0.02 * v, bardak_el=d["eller"]["sag"])
-        g = cairo.RadialGradient(nx + 120, ny - 330, 20, nx + 120, ny - 330, 420)      # altın parıltısı yüzünde
-        g.add_color_stop_rgba(0, 1, 0.85, 0.3, 0.35 * v); g.add_color_stop_rgba(1, 1, 0.85, 0.3, 0)
-        c.arc(nx + 120, ny - 330, 420, 0, 2 * math.pi); c.set_source(g); c.fill()
-        for i in range(5):                                         # gözünün önünde bilezikler uçuşur
-            f = (t * 0.7 + i / 5) % 1
-            cx, cy = 470 + 70 * math.sin(i * 2.3 + t * 3), 880 - 380 * f
-            elips(c, cx, cy, 34, 22); c.set_source_rgba(1, 0.8, 0.2, 0.9 * (1 - f)); c.set_line_width(9); c.stroke()
+        ovus = t >= BASLA["N44"] - 0.05
+        ciz(c, "nazife", nx, ny, ns, d, t, rot=(0.02 if ovus else 0.09) + 0.02 * math.sin(t * 6), sx=1 - 0.02 * v - ezil * (not ovus),
+            sy=1 + 0.02 * v, dy=-14 * abs(math.sin(t * 11)) * ovus, bardak_el=None if ovus else d["eller"]["sag"])
+        if ovus:                                                    # bardak kapının dibinde, el ovuşturmadan kıvılcım
+            bardak(c, nx + 330, ny + 300, 1.1, 1.4)
+            for i in range(4):
+                a_ = t * 9 + i * 1.6
+                ex, ey = el_konum(nx, ny, ns, (0, -35))
+                yazi(c, "✦", ex + 90 * math.cos(a_), ey - 40 + 60 * math.sin(a_), 40, "#ffd23f", 4, 0.8)
     elif ad == "DUSUS":                                            # kapı açılır, kaynana içeri yuvarlanır
         mekan(c, "salon", 300)
         q = ease(ramp(t, BASLA["L40"] - 0.2, BASLA["L40"] + 0.3))
-        zoom(c, 1.0 + 0.04 * min(1, (t - ACIL + 0.25) / 2) + 0.15 * q, 560 + 160 * q, 1300)
+        yok = BASLA["L40"] - 0.05 <= t < BARDAKK - 0.05             # "Bilezik yok": kaynananın yüzüne vurur
+        if yok:
+            zz = 1.7 + 0.08 * (t - BASLA["L40"])
+            c.translate(540, 1050); c.scale(zz, zz); c.translate(-905, -1500)
+        else:
+            zoom(c, 1.0 + 0.04 * min(1, (t - ACIL + 0.25) / 2) + 0.15 * q, 560 + 160 * q, 1300)
         dx, dy, dw, dh = 150, 420, 360, 1140
         c.rectangle(dx - 30, dy - 30, dw + 60, dh + 30); dol(c, "#5a361d", 5)
         c.rectangle(dx, dy, dw, dh); c.set_source_rgb(*hx("#e2d1ad")[:3]); c.fill()          # koridor görünür
@@ -2053,7 +2066,7 @@ def c_sahne(c, t):
             x0, y0 = nx + 120, ny + 60
             bardak(c, x0 + (yk[0] - x0) * v, y0 + (yk[1] - y0) * v - 520 * math.sin(math.pi * v), 1.0, 14 * v)
         elif t >= ACIL + 0.85:                                     # Lina tek eliyle yakaladı / uzatır
-            el = LINA_BARDAK if t >= BASLA["L40"] - 0.1 else LINA_YAKALA
+            el = LINA_BARDAK if t >= BARDAKK - 0.1 else LINA_YAKALA
             ex, ey = el_konum(lx, ly, ls, el)
             bardak(c, ex - 20, ey + 10, 1.1, math.pi * 0.85 if el is LINA_BARDAK else -0.3)
             if t < ACIL + 1.0:
@@ -2062,6 +2075,14 @@ def c_sahne(c, t):
             sis(c, nx + 330, ay - 40, 230, 0.9 * (1 - ramp(t, ACIL + 0.5, ACIL + 1.1)))
             yildizlar(c, nx + 480, ay - 120, t, 1 - ramp(t, BASLA["N45"] + 0.4, BASLA["N45"] + 0.9), r=100)
         sars(c, t, ACIL + 0.5, 0.35, 18)
+        if yok:                                                    # şok çizgileri
+            c.save(); c.identity_matrix()
+            for i in range(14):
+                a_ = i * math.pi / 7 + 0.2
+                r0 = 620 + 40 * math.sin(t * 30 + i)
+                c.move_to(540 + r0 * math.cos(a_), 1100 + r0 * math.sin(a_)); c.line_to(540 + 900 * math.cos(a_), 1100 + 900 * math.sin(a_))
+            c.set_source_rgba(1, 1, 1, 0.55); c.set_line_width(10); c.stroke()
+            c.restore()
 
 
 # ---------------------------------------------------------------- ekran üstü katmanlar
@@ -2351,6 +2372,10 @@ def miks(yol):
     sfx(fx("alarm_robot"), BASLA["L38"] + 0.6, 0.18)
     sfx(fx("korku_sting"), TERMAL_SON - 0.05, 0.35)
     sfx(fx("gulme_kisa"), TERMAL_SON + 0.6, 0.35)
+    sfx(fx("kasa_ching"), BASLA["N44"] + 0.05, 0.45)
+    sfx(fx("crash_zoom"), BASLA["L40"] - 0.08, 0.5)
+    sfx(fx("korku_sting"), BASLA["L40"] - 0.02, 0.3)
+    sfx(fx("kart_gecis"), BARDAKK - 0.08, 0.3)
     # takip çağrıları
     sfx(fx("kart_gecis"), TAKIP, 0.35)
     sfx(fx("takip_bip"), TAKIP + 0.75, 0.55)
