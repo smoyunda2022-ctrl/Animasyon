@@ -63,7 +63,7 @@ def _plan():
     E["KANAL_HABER"] = E["TIK1"] + 0.12
     B["L34"] = E["KANAL_HABER"] + 0.08
     E["R1"] = son("L34") + 0.02                     # tepki 1: kumandayı avucuna vurur
-    E["TIK2"] = E["R1"] + 0.5
+    E["TIK2"] = E["R1"] + 0.75
     E["KANAL_REKLAM"] = E["TIK2"] + 0.12
     B["L35"] = E["KANAL_REKLAM"] + 0.08
     E["R2"] = son("L35") + 0.02                     # tepki 2: kıpkırmızı, kulaklardan buhar, seri basış
