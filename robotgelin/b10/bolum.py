@@ -59,13 +59,13 @@ def _plan():
     E["MENDIL"] = son("L33") - 0.05
     B["N42"] = son("L33") + 0.35
     E["TIK1"] = son("N42") + 0.05
-    E["KANAL_HABER"] = E["TIK1"] + 0.3
+    E["KANAL_HABER"] = E["TIK1"] + 0.12
     B["L34"] = E["KANAL_HABER"] + 0.15
     E["TIK2"] = son("L34") + 0.1
-    E["KANAL_REKLAM"] = E["TIK2"] + 0.3
+    E["KANAL_REKLAM"] = E["TIK2"] + 0.12
     B["L35"] = E["KANAL_REKLAM"] + 0.15
     E["TIK3"] = son("L35") + 0.1
-    E["KANAL_MAC"] = E["TIK3"] + 0.3
+    E["KANAL_MAC"] = E["TIK3"] + 0.12
     B["L36"] = E["KANAL_MAC"] + 0.1
     E["FIRLAT"] = B["L36"] + _hiza_kel("L36", "fırlat")["start"] - 0.1
     E["GOL"] = B["L36"] + _hiza_kel("L36", "goo")["start"]
@@ -73,13 +73,16 @@ def _plan():
     B["M13"] = son("L36") + 0.25
     E["TAKIP"] = B["M13"] + 0.1
     B["L37"] = son("M13") + 0.25
-    E["BAYIL"] = son("L37") + 0.05
-    E["GENIS"] = B["L37"] + _hiza_kel("L37", "gelecek")["start"] - 0.1
-    E["SKOR1"] = E["BAYIL"] - 0.75
-    E["BEGEN"] = E["BAYIL"] - 1.25
+    E["SOK"] = son("L37") + 0.05                     # kaynananın donmuş yüzü
+    E["KAM"] = E["SOK"] + 0.8                        # Lina kumandayı izleyiciye doğrultur
+    E["KAPAT"] = E["KAM"] + 0.6                      # tüplü TV gibi kapanır
+    E["KART"] = E["KAPAT"] + 0.35                    # bitiş kartı
+    E["TOPLAM"] = E["KAPAT"] + 2.1
+    E["BAYIL"] = E["TOPLAM"] + 3.0                   # sanal: bayılma yalnız kancada (video açılınca) görünür
+    E["SKOR1"] = E["SOK"] + 0.15
+    E["BEGEN"] = -99.0
     E["ATIS"] = 9999.0
-    E["TOPLAM"] = E["BAYIL"] - 0.02                  # döngü: son kare = kancanın ilk karesi (düşüşün başı)
-    E["SONKAPI"] = E["TOPLAM"]
+    E["SONKAPI"] = E["KAPAT"]
     E["PAYLAS"] = 9999.0
     return B, E
 
@@ -1428,10 +1431,10 @@ def mehmet_st(t):
         return st("gulumse", t, None, "m", bak=(0.5, 0), eller={"sol": (-128, 380), "sag": (128, 380)})
     bas_tut = {"sol": (-70, -290), "sag": (70, -290)}                     # iki eliyle başını tutar
     if t < BASLA["M13"]:
-        d = st("endise", t, None, "m", bak=(0, 0.2), burus=0.9, kizar=0.6, agiz=0.55, kirp=True,
+        d = st("endise", t, None, "m", bak=(0, 0.2), burus=0.45, kizar=0.6, agiz=0.3, kirp=True,
                eller=bas_tut, el_sol="acik", el_sag="acik", bas_aci=8 * math.sin(t * 14) * (1 - ramp(t, KAFA + 0.12, KAFA + 0.8)))
         return kol_onde(d, "mehmet")
-    d = st("endise", t, mk, "m", bak=(-0.4, 0.1), burus=0.7, kizar=0.4, kirp=int(t * 2.5) % 3 == 0,
+    d = st("endise", t, mk, "m", bak=(-0.4, 0.1), burus=0.15, kizar=0.4, kirp=int(t * 2.5) % 3 == 0,
            eller=bas_tut, el_sol="acik", el_sag="acik")
     return kol_onde(d, "mehmet")
 
@@ -1460,7 +1463,15 @@ def cekim(t):
         return "KAFA"
     if t < BASLA["L37"] - 0.05:
         return "MEHMET"
-    return "SON"
+    if t < SOK:
+        return "SON"
+    if t < KAM:
+        return "SOK"
+    if t < KART:
+        return "KAM"
+    if t < BAYIL - 0.5:
+        return "KART"
+    return "DUSUS"
 
 
 def _cekim_bas(t):
@@ -1819,20 +1830,21 @@ def c_sahne(c, t):
             yildizlar(c, nx, ny - 160 * ns, t, 1 - ramp(t, MENDIL + 0.2, MENDIL + 0.5), r=150)
         tv_cihaz(c, 120, 1500, 0.95, t)
         tv_isik(c, 150, 1300, t)
-    elif ad == "KUMANDA":                                        # "Sus! Sus!": kumandayı Lina'ya doğrultuyor
+    elif ad == "KUMANDA":                                        # "Sus! Sus!": önde kaynana ve kumanda, arkada küçük Lina
         mekan(c, "salon", 420)
-        zoom(c, 1.05 + 0.03 * yav, 540, 960)
+        zoom(c, 1.05 + 0.04 * yav, 560, 1000)
         karanlik_salon(c, 0.3)
-        kisi(c, 960, 1050, 1.2, "lina_k", lina_st(t), t)
-        kirmizi_goz(c, 960, 1050, 1.2, t)
-        nx, ny, ns = 300, 1160, 1.55
+        kisi(c, 880, 990, 0.85, "lina_k", lina_st(t), t)
+        kirmizi_goz(c, 880, 990, 0.85, t)
+        c.rectangle(-200, -200, 1500, 2400); c.set_source_rgba(0.05, 0.03, 0.12, 0.18); c.fill()   # arka plan geride kalsın
+        nx, ny, ns = 360, 1260, 1.9
         kisi(c, nx, ny, ns, "nazife", nazife_st(t), t)
         kx, ky = el_konum(nx, ny, ns, KUM_EL)
         bas_ = [w[2] for w in kelimeler("N42")]
         ates = max((1 - ramp(t, BASLA["N42"] + b, BASLA["N42"] + b + 0.25) for b in bas_[:2] if t >= BASLA["N42"] + b), default=0)
         ates = max(ates, ramp(t, TIK1 - 0.2, TIK1))
-        kumanda(c, kx + 10, ky - 20, 1.5, 1.35, ates)
-        ir_isin(c, kx + 110, ky - 40, 900, 860, ates)
+        kumanda(c, kx + 10, ky - 20, 1.8, 1.2, ates)
+        ir_isin(c, kx + 130, ky - 60, 880, 850, ates)
         tv_isik(c, 0, 1400, t, 0.5)
     elif ad == "STATIK":
         k_ = {TIK1: (2, "HABER"), TIK2: (3, "REKLAM"), TIK3: (4, "SPOR")}[max(x for x in (TIK1, TIK2, TIK3) if x <= t)]
@@ -1871,9 +1883,10 @@ def c_sahne(c, t):
         sars(c, t, KANAL_MAC + 0.3, 1.2, 4)
     elif ad == "FIRLAT":                                         # kaynana kumandayı fırlatıyor
         mekan(c, "salon", 300)
-        zoom(c, 1.1 + 0.05 * yav, 420, 960)
+        c.translate(540, 1500); c.rotate(-0.07); c.translate(-540, -1500)          # alttan, eğik (dutch) açı
+        zoom(c, 1.12 + 0.06 * yav, 420, 1450)
         karanlik_salon(c, 0.25)
-        nx, ny, ns = 360, 1160, 1.55
+        nx, ny, ns = 380, 1240, 1.75
         kisi(c, nx, ny, ns, "nazife", nazife_st(t), t)
         u = ramp(t, FIRLAT + 0.25, KAFA - 0.25)
         if u <= 0:
@@ -1908,28 +1921,48 @@ def c_sahne(c, t):
         kisi(c, mx, my, ms, "mehmet", mehmet_st(t), t)
         sislik(c, mx + 30 * ms, my - 280 * ms, ms, 1.0)
         yildizlar(c, mx, my - 290 * ms, t, 1 - ramp(t, BASLA["M13"] + 0.8, BASLA["M13"] + 1.3), r=140)
-    elif t < GENIS:                                              # SON: ikinci spoiler
+    elif ad == "SON":                                            # ikinci spoiler
         mekan(c, "salon", 300)
-        zoom(c, 1.04 + 0.02 * yav + 0.1 * ease(ramp(t, BASLA["L37"] + 1.0, BAYIL)), 420, 1000)
+        zoom(c, 1.04 + 0.03 * yav, 420, 1000)
         kisi(c, 860, 1080, 1.2, "lina_k", lina_st(t), t)
         kirmizi_goz(c, 860, 1080, 1.2, t)
         kisi(c, 330, 1170, 1.45, "nazife", nazife_st(t), t)
-    else:                                                        # geniş plan: kaynana dimdik devriliyor
+    elif ad == "SOK":                                            # kaynananın donmuş yüzü
+        mekan(c, "salon", 260)
+        zoom(c, 1.0 + 0.08 * ease(yav / 0.8), 540, 760)
+        d = st("saskin", t, None, "n", bak=(0.3, 0), oval=True, agiz=0.9, kizar=0.7, kirp=int(t * 12) % 4 == 0)
+        kisi(c, 540, 1420, 2.4, "nazife", d, t)
+        ter(c, 540 + 150, 1420 - 250 * 2.4, t, 1.0)
+    elif ad in ("KAM", "KART"):                                   # Lina kumandayı izleyiciye doğrultur
         mekan(c, "salon", 300)
-        zoom(c, 1.0 + 0.02 * (t - BAYIL), 540, 1300)
+        zoom(c, 1.0 + 0.05 * ease(ramp(t, KAM, KAPAT)), 540, 900)
+        kisi(c, 540, 1300, 2.0, "lina_k", st("bos", t, None, "lina", bak=(0, 0.05), eller={"sol": (-95, 250), "sag": (95, 250)}), t)
+        kirmizi_goz(c, 540, 1300, 2.0, t)
+        p = ease(ramp(t, KAM, KAM + 0.3))
+        isik = ramp(t, KAPAT - 0.15, KAPAT)
+        c.save(); c.translate(600, 1900 - 420 * p)                       # önde dev kumanda ve robot el
+        kumanda(c, 0, 0, 4.2, 0.0, isik)
+        elips(c, 0, 210, 150, 120); dol(c, "#e9edf2", 5)
+        for k in range(4):
+            yuv(c, -120 + k * 62, 100, 50, 120, 25); dol(c, "#e9edf2", 4)
+        c.restore()
+    else:                                                        # DUSUS (kanca): yakın plandan geriye çekilerek devrilme
+        mekan(c, "salon", 300)
+        q = ease(ramp(t, BAYIL + 0.05, BAYIL + 0.55))
+        zoom(c, 2.2 - 1.2 * q, 760 - 220 * q, 1030 + 270 * q)
         kisi(c, 250, 1130, 0.85, "lina_k", lina_st(t), t)
         kirmizi_goz(c, 250, 1130, 0.85, t)
         nx, ns = 760, 0.9
         ay = 1640; ny = ay - 520 * ns
-        u = ramp(t, BAYIL, BAYIL + 0.4) ** 2                              # yerçekimiyle hızlanan düşüş
+        u = ramp(t, BAYIL + 0.1, BAYIL + 0.5) ** 2                        # yerçekimiyle hızlanan düşüş
         c.save(); c.translate(nx, ay); c.rotate(-1.5 * u); c.translate(-nx, -ay)
         kisi(c, nx, ny, ns, "nazife", nazife_st(t), t)
         c.restore()
-        if t >= BAYIL + 0.4:
-            sis(c, nx - 330, ay - 40, 230, 0.9 * (1 - ramp(t, BAYIL + 0.4, BAYIL + 1.0)))
+        if t >= BAYIL + 0.5:
+            sis(c, nx - 330, ay - 40, 230, 0.9 * (1 - ramp(t, BAYIL + 0.5, BAYIL + 1.1)))
             yildizlar(c, nx - 600, ay - 120, t, 1.0, r=110)
     sars(c, t, MENDIL, 0.25, 12)
-    sars(c, t, BAYIL + 0.4, 0.35, 18)
+    sars(c, t, BAYIL + 0.5, 0.35, 18)
 
 
 # ---------------------------------------------------------------- ekran üstü katmanlar
@@ -1982,7 +2015,88 @@ def c_son(c, t):
 
 
 # ---------------------------------------------------------------- kare
+def logo(c):
+    """ROBOT GELİN logosu (kapaklardaki ile aynı)."""
+    c.select_font_face("DejaVu Sans", 0, 1)
+    for metin, y, boy, ust, alt in (("ROBOT", 500, 176, "#ffffff", "#bfe9ff"), ("GELİN", 668, 176, "#fff3a6", "#ffc531")):
+        c.set_font_size(boy); e = c.text_extents(metin); x = 540 - e.x_advance / 2
+        for d in range(16, 0, -2):
+            c.move_to(x + d * 0.5, y + d); c.text_path(metin)
+            c.set_source_rgba(*hx("#7a0f22")); c.fill()
+        c.move_to(x, y); c.text_path(metin)
+        c.set_source_rgba(*hx("#2a0610")); c.set_line_width(30); c.set_line_join(1); c.stroke_preserve()
+        g = cairo.LinearGradient(0, y - boy * 0.75, 0, y)
+        g.add_color_stop_rgba(0, *hx(ust)); g.add_color_stop_rgba(1, *hx(alt))
+        c.set_source(g); c.fill()
+
+
+def kart(t):
+    """Bitiş kartı: kapanan TV'nin karanlığında logo, bölüm adı, beğen-yorum-gönder."""
+    s = M.yuzey(); c = cairo.Context(s)
+    u = t - KART
+    c.rectangle(0, 0, W, H); c.set_source_rgb(0.03, 0.02, 0.06); c.fill()
+    g = cairo.RadialGradient(540, 900, 50, 540, 900, 900)
+    g.add_color_stop_rgba(0, 0.45, 0.12, 0.3, 0.55 * ease(ramp(u, 0.1, 0.5))); g.add_color_stop_rgba(1, 0, 0, 0, 0)
+    c.set_source(g); c.paint()
+    for y in range(0, H, 6):                                                  # tüp ekran çizgileri
+        c.rectangle(0, y, W, 2); c.set_source_rgba(1, 1, 1, 0.025); c.fill()
+    nok = 1 - ramp(u, 0.0, 0.35)                                              # sönen beyaz nokta
+    if nok > 0:
+        elips(c, 540, 960, 18 + 30 * (1 - nok), 18 + 30 * (1 - nok)); c.set_source_rgba(1, 1, 1, nok); c.fill()
+    p = ramp(u, 0.15, 0.45)
+    if p > 0:
+        sc = 0.6 + 0.4 * ease(p) + 0.08 * math.sin(math.pi * min(1, p * 1.4)) * (1 - p)
+        c.save(); c.translate(540, 1010); c.scale(sc, sc); c.translate(-540, -600); logo(c); c.restore()
+    q = ease(ramp(u, 0.45, 0.7))
+    if q > 0:
+        c.save(); c.translate(540, 1300 + 40 * (1 - q))
+        yuv(c, -220, -48, 440, 96, 48); c.set_source_rgba(*hx("#e3162f", q)); c.fill()
+        yazi(c, "BÖLÜM 10 · KUMANDA", 0, 15, 40, "#ffffff", 0, q)
+        c.restore()
+    r = ease(ramp(u, 0.75, 1.0))                                              # beğen · yorum · gönder
+    if r > 0:
+        dol_ = ease(ramp(u, 1.1, 1.25)); pop = 1 + 0.3 * math.sin(math.pi * ramp(u, 1.1, 1.35))
+        for i, x in enumerate((380, 540, 700)):
+            c.save(); c.translate(x, 1520); c.scale(1.5 * (pop if i == 0 else 1), 1.5 * (pop if i == 0 else 1))
+            if i == 0:
+                c.move_to(0, 16); c.curve_to(-36, -10, -20, -40, 0, -22); c.curve_to(20, -40, 36, -10, 0, 16)
+                c.set_source_rgba(1, 1, 1, r); c.set_line_width(5); c.stroke_preserve()
+                c.set_source_rgba(1, 0.15, 0.3, r * dol_); c.fill()
+            elif i == 1:
+                c.arc(0, -4, 24, 0, 2 * math.pi); c.move_to(-14, 16); c.line_to(-22, 28); c.line_to(-4, 19)
+                c.set_source_rgba(1, 1, 1, r); c.set_line_width(5); c.stroke()
+            else:
+                c.move_to(-26, -2); c.line_to(26, -22); c.line_to(8, 26); c.line_to(0, 4); c.close_path()
+                c.set_source_rgba(1, 1, 1, r); c.set_line_width(5); c.set_line_join(1); c.stroke()
+            c.restore()
+    filigran(c)
+    return s
+
+
+def tv_kapan(s, t):
+    """Tüplü TV kapanması: görüntü yatay çizgiye, sonra noktaya çöker."""
+    u = ramp(t, KAPAT, KART)
+    out = M.yuzey(); c = cairo.Context(out)
+    c.rectangle(0, 0, W, H); c.set_source_rgb(0.03, 0.02, 0.06); c.fill()
+    if u < 0.6:
+        sy = max(0.006, 1 - ease(u / 0.6)); sx = 1 + 0.08 * (u / 0.6)
+    else:
+        sy = 0.006; sx = max(0.02, 1 - ease((u - 0.6) / 0.4))
+    c.save(); c.translate(540, 960); c.scale(sx, sy); c.translate(-540, -960)
+    c.set_source_surface(s, 0, 0); c.paint()
+    c.restore()
+    c.rectangle(540 - 540 * sx, 960 - max(6, 960 * sy), 1080 * sx, 2 * max(6, 960 * sy))
+    c.set_source_rgba(1, 1, 1, min(1, 0.25 + u)); c.fill()
+    return out
+
+
 def kare(t, hook=False, altsiz=False):
+    if cekim(t) == "KART":
+        return kart(t)
+    donma = KAFA + 0.12 <= t < KAFA + 0.22                             # çarpma anı: 3 kare donar
+    t_ger = t
+    if donma:
+        t = KAFA + 0.12
     s = M.yuzey()
     c = cairo.Context(s)
     c.save()
@@ -2011,7 +2125,11 @@ def kare(t, hook=False, altsiz=False):
         b = np.roll(b, int((1 if int(t0 * 10) % 2 else -1) * 120 * (1 - p) ** 2), axis=1)
         a[:] = b; s.mark_dirty()
         c = cairo.Context(s)
+    if donma:
+        c.rectangle(0, 0, W, H); c.set_source_rgba(1, 1, 1, 0.55 * (1 - (t_ger - t) / 0.1)); c.fill()
     filigran(c)
+    if KAPAT <= t < KART:
+        return tv_kapan(s, t)
     return s
 
 
@@ -2068,8 +2186,24 @@ def stadyum_ugultu(d):
     return x / np.abs(x).max() * 0.7
 
 
+def tv_kapanma_ses():
+    t = tt(0.45)
+    f = 6000 * np.exp(-t / 0.08) + 80
+    x = np.sin(2 * np.pi * np.cumsum(f) / SR) * np.exp(-t / 0.2) * 0.35
+    x += S.lp(gurultu(0.45), 300) * np.exp(-t / 0.05) * 0.8
+    return x / np.abs(x).max() * 0.8
+
+
+def tv_acilma_ses():
+    t = tt(0.35)
+    f = 120 + 5000 * (t / 0.35) ** 2
+    x = np.sin(2 * np.pi * np.cumsum(f) / SR) * 0.25 * np.minimum(1, t / 0.02)
+    x += S.bp(gurultu(0.35), 1500, 7000) * 0.4 * np.exp(-t / 0.12)
+    return x / np.abs(x).max() * 0.7
+
+
 def miks(yol):
-    m = Miks2(TOPLAM)
+    m = Miks2(BAYIL + 1.6)
     sfx = lambda x, t0, g=1.0, pan=0.0: m.put(m.sfx, x, t0, g, pan)  # noqa: E731
     muz = lambda x, t0, g=1.0: m.put(m.muz, x, t0, g)  # noqa: E731
     L = _uc
@@ -2106,8 +2240,15 @@ def miks(yol):
     sfx(bas_vurus(60, 0.7), BAYIL + 0.4, 0.5)
     sfx(fx("gulme_buyuk"), BAYIL + 0.3, 0.6)
     sfx(S.ding(), SKOR1, 0.45)
-    sfx(bip(1500, 0.05, 0.2), BEGEN + 0.12, 0.6); sfx(bip(1500, 0.05, 0.2), BEGEN + 0.26, 0.6)
-    sfx(fx("takip_bip"), BEGEN + 0.4, 0.3)
+    sfx(tv_acilma_ses(), BAYIL - 0.02, 0.5)
+    # final: şok yüz, Lina izleyiciye kumanda doğrultur, TV kapanır, kart
+    sfx(fx("seyirci_ooo"), SOK + 0.1, 0.5)
+    sfx(fx("robot_servo"), KAM, 0.5)
+    sfx(tv_klik(), KAPAT - 0.03, 0.9)
+    sfx(tv_kapanma_ses(), KAPAT, 0.7)
+    sfx(fx("seyirci_kahkaha2"), KAPAT + 0.2, 0.5)
+    sfx(fx("seyirci_alkis"), KART + 0.3, 0.45)
+    sfx(S.ding(), KART + 1.1, 0.35)
     sfx(fx("seyirci_alkis"), BAYIL + 0.5, 0.35)
     sfx(fx("gulme_kisa"), L("M13") - 0.05, 0.45)
     sfx(fx("rimshot"), L("L33") + 0.05, 0.35)
@@ -2124,7 +2265,7 @@ GUM_KEL = [("ROBOT", 0, "#ffffff"), ("GELİN", 0, "#6fe0ff"), ("DİZİNİN", 1, 
 GUM_T = [0.05 + 0.12 * i for i in range(len(GUM_KEL))]
 GUM_BIT = -1.0
 H_T0 = BAYIL - 0.02                                   # soğuk açılış = videonun son karesinin devamı: bayılma
-H_SON = BAYIL + 1.15
+H_SON = BAYIL + 1.25
 SOGUK = H_SON - H_T0
 SARMA = 0.5
 GOVDE_T0 = 0.0
@@ -2135,6 +2276,16 @@ def kare_final(t):
     if t < SOGUK:
         T = H_T0 + t
         s = kare(T, hook=True, altsiz=True)
+        if t < 0.2:                                                       # tüplü TV açılır: nokta -> çizgi -> görüntü
+            u = t / 0.2
+            out = M.yuzey(); cc = cairo.Context(out)
+            cc.rectangle(0, 0, W, H); cc.set_source_rgb(0.03, 0.02, 0.06); cc.fill()
+            sx = min(1, 0.05 + u / 0.4); sy = 0.006 if u < 0.4 else max(0.006, ease((u - 0.4) / 0.6))
+            cc.save(); cc.translate(540, 960); cc.scale(sx, sy); cc.translate(-540, -960)
+            cc.set_source_surface(s, 0, 0); cc.paint(); cc.restore()
+            hh = max(6, 960 * sy)
+            cc.rectangle(540 - 540 * sx, 960 - hh, 1080 * sx, 2 * hh); cc.set_source_rgba(1, 1, 1, 0.6 * (1 - u)); cc.fill()
+            s = out
         c = cairo.Context(s)
         if any(g <= t < g + 0.08 for g in GUM_T):
             g = max(g for g in GUM_T if g <= t)
@@ -2180,7 +2331,7 @@ def miks_final(yol, tam_wav):
     tmp = yol + ".ek.wav"; m.yaz(tmp)
     ek = oku(tmp)[:len(bas)]
     ek = np.vstack([ek, np.zeros((len(bas) - len(ek), 2), np.float32)]) if len(ek) < len(bas) else ek
-    govde = tam[int(GOVDE_T0 * sr):].copy()
+    govde = tam[int(GOVDE_T0 * sr):int(TOPLAM * sr)].copy()
     f2 = int(0.02 * sr); govde[:f2] *= np.linspace(0, 1, f2)[:, None]
     x = np.vstack([bas + ek * 0.55, govde])
     w = wave.open(yol, "wb"); w.setnchannels(2); w.setsampwidth(2); w.setframerate(sr)
