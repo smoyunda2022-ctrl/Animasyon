@@ -215,8 +215,7 @@ def altyazi(c, t):
         if dt >= w[2] - 0.02:
             aktif = j
     # Reels güvenli alanı: 260–1350 arası (altta profil adı/açıklama, üstte başlık)
-    y = 470 if (cekim(t) == "SELFIE" or (cekim(t) == "BURAK2" and t - BASLA["B01"] >= 2.5)
-                or (cekim(t) == "YENICERI2" and t - BASLA["Y01"] >= 0.95)) else 1260
+    y = 470 if k in ("Y01", "B01", "B04") else 1260                         # replik boyunca sabit konum (zıplamasın)
     c.save()
     telefonda = False
     c.select_font_face("DejaVu Sans", 0, 1); boy = 50 if telefonda else 62; c.set_font_size(boy)
@@ -3289,22 +3288,24 @@ def _kare_ic(t, hook=False, altsiz=False):
                 c.translate(540, 960); c.scale(1, max(0.001, ac)); c.arc(0, 0, 1150, 0, 2 * math.pi)
             c.restore(); c.set_fill_rule(cairo.FILL_RULE_EVEN_ODD); c.set_source_rgb(0, 0, 0); c.fill()
             c.set_fill_rule(cairo.FILL_RULE_WINDING)
-    c_ust(c, t)
-    filigran(c)
-    if t < GUM_BIT:
-        a_ = 1 - ramp(t, GUM_BIT - 0.25, GUM_BIT)
-        c.push_group(); kelime_gum(c, t); c.pop_group_to_source(); c.paint_with_alpha(a_)
-    if not altsiz:
-        altyazi(c, t)
     ad = cekim(t)
-    if t >= 0.06 and cekim(t - 0.06) != ad and ad != "FLASH":             # çekim geçişi: savrulma
+    if t >= 0.06 and cekim(t - 0.06) != ad and ad != "FLASH":             # çekim geçişi: savrulma (yalnız görüntü)
         import cv2
+        s.flush()
         t0 = _cekim_bas(t); p = min(1, (t - t0) / 0.06)
         a = np.ndarray((H, W, 4), np.uint8, s.get_data(), strides=(s.get_stride(), 4, 1))
         w_ = int(40 * (1 - p) ** 1.5) * 2 + 1
         b = cv2.blur(a, (w_, 1))
         b = np.roll(b, int((1 if int(t0 * 10) % 2 else -1) * 50 * (1 - p) ** 2), axis=1)
         a[:] = b; s.mark_dirty()
+        c = cairo.Context(s)
+    c_ust(c, t)                                                           # yazılar geçişten etkilenmez
+    filigran(c)
+    if t < GUM_BIT:
+        a_ = 1 - ramp(t, GUM_BIT - 0.25, GUM_BIT)
+        c.push_group(); kelime_gum(c, t); c.pop_group_to_source(); c.paint_with_alpha(a_)
+    if not altsiz:
+        altyazi(c, t)
     if FLASH <= t < FLASH + 0.12:                                         # geçmişe flaş
         c = cairo.Context(s); c.rectangle(0, 0, W, H); c.set_source_rgba(1, 1, 1, 1 - (t - FLASH) / 0.12); c.fill()
     return s
