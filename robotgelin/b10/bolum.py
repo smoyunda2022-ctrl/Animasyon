@@ -61,13 +61,15 @@ def _plan():
     B["N42"] = son("L33") + 0.35
     E["TIK1"] = son("N42") + 0.05
     E["KANAL_HABER"] = E["TIK1"] + 0.12
-    B["L34"] = E["KANAL_HABER"] + 0.15
-    E["TIK2"] = son("L34") + 0.1
+    B["L34"] = E["KANAL_HABER"] + 0.08
+    E["R1"] = son("L34") + 0.02                     # tepki 1: kumandayı avucuna vurur
+    E["TIK2"] = E["R1"] + 0.5
     E["KANAL_REKLAM"] = E["TIK2"] + 0.12
-    B["L35"] = E["KANAL_REKLAM"] + 0.15
-    E["TIK3"] = son("L35") + 0.1
-    E["KANAL_MAC"] = E["TIK3"] + 0.12
-    B["L36"] = E["KANAL_MAC"] + 0.1
+    B["L35"] = E["KANAL_REKLAM"] + 0.08
+    E["R2"] = son("L35") + 0.02                     # tepki 2: kıpkırmızı, kulaklardan buhar, seri basış
+    E["TIK3"] = E["R2"] + 0.55
+    E["KANAL_MAC"] = E["TIK3"] + 0.1
+    B["L36"] = E["KANAL_MAC"] + 0.05
     E["FIRLAT"] = B["L36"] + _hiza_kel("L36", "fırlat")["start"] - 0.1
     E["GOL"] = B["L36"] + _hiza_kel("L36", "goo")["start"]
     E["KAFA"] = E["GOL"] + 0.05
@@ -1453,12 +1455,16 @@ def cekim(t):
         return "KUMANDA"
     if t < KANAL_HABER:
         return "STATIK"
-    if t < TIK2:
+    if t < R1:
         return "HABER"
+    if t < TIK2:
+        return "TEPKI"
     if t < KANAL_REKLAM:
         return "STATIK"
-    if t < TIK3:
+    if t < R2:
         return "REKLAM"
+    if t < TIK3:
+        return "TEPKI"
     if t < KANAL_MAC:
         return "STATIK"
     if t < FIRLAT:
@@ -1521,6 +1527,17 @@ def mendil(c, x, y, s=1.0, aci=0.0):
     c.close_path(); dol(c, "#ffffff", 3)
     c.move_to(-14, -6); c.curve_to(-4, 8, 8, -10, 18, 6); c.set_source_rgba(0.75, 0.82, 0.9, 1); c.set_line_width(3); c.stroke()
     c.restore()
+
+
+def kulak_buhar(c, x, y, s, u):
+    """Kulaklardan fışkıran öfke buharı."""
+    for yan in (-1, 1):
+        for i in range(6):
+            f = (u * 2.2 + i / 6) % 1
+            bx = x + yan * (125 + 60 * f) * s
+            by = y - (200 + 260 * f) * s
+            r = (22 + 50 * f) * s
+            elips(c, bx, by, r, r * 0.8); c.set_source_rgba(1, 1, 1, 0.8 * (1 - f)); c.fill()
 
 
 def kumanda(c, x, y, s=1.0, aci=0.0, isik=0.0):
@@ -1855,9 +1872,39 @@ def c_sahne(c, t):
     elif ad == "STATIK":
         k_ = {TIK1: (2, "HABER"), TIK2: (3, "REKLAM"), TIK3: (4, "SPOR")}[max(x for x in (TIK1, TIK2, TIK3) if x <= t)]
         statik(c, t, *k_)
+    elif ad == "TEPKI":                                          # kanal arası: kaynana giderek çıldırıyor
+        ikinci = t >= R2
+        t0_ = R2 if ikinci else R1
+        u = t - t0_
+        mekan(c, "salon", 300)
+        zoom(c, (1.05 if ikinci else 1.05 + 0.1 * ease(min(1, u / 0.25))), 540, 900)
+        karanlik_salon(c, 0.3)
+        tv_isik(c, 0, 1400, t, 0.6)
+        nx, ny, ns = 540, 1420, 2.2
+        if not ikinci:                                            # kumandayı avucuna vuruyor
+            vur = abs(math.sin(u * 22))
+            d = st("kizgin", t, None, "n", bak=(0.6, 0), kizar=0.7, burus=0.45, agiz=0.25,
+                   eller={"sol": (-90, 170), "sag": (60, 70 + 90 * vur)}, el_sol="acik", el_sag="yumruk")
+            kisi(c, nx, ny, ns, "nazife", kol_onde(d, "nazife"), t)
+            kx, ky = el_konum(nx, ny, ns, d["eller"]["sag"])
+            kumanda(c, kx, ky - 30, 1.7, -0.5)
+            if vur < 0.25:
+                yazi(c, "TAK!", kx - 230, ky + 60, 70, "#ffe14a", 10)
+            sars(c, t, R1 + 0.1, 0.3, 6)
+        else:                                                     # kıpkırmızı, kulaklardan buhar, seri basış
+            d = st("kizgin", t, None, "n", bak=(0.7, 0), kizar=1.0, burus=0.65, agiz=0.15,
+                   eller={"sol": (-128, 380), "sag": (150, 110)}, el_sag="yumruk",
+                   bas_aci=3 * math.sin(u * 40))
+            kisi(c, nx, ny, ns, "nazife", kol_onde(d, "nazife"), t)
+            kulak_buhar(c, nx, ny, ns, u)
+            kx, ky = el_konum(nx, ny, ns, (150, 110))
+            kumanda(c, kx, ky - 30, 1.7, -0.6, 1.0 if int(u * 16) % 2 else 0.0)
+            for i in range(min(4, int(u / 0.11) + 1)):
+                yazi(c, "TIK", kx + 20 + 25 * (i % 2), ky - 200 - 75 * i, 54, "#ffffff", 8)
+            sars(c, t, R2, 0.5, 5)
     elif ad == "HABER":                                          # Lina haber spikeri
         studyo(c, t)
-        zoom(c, 1.0 + 0.02 * yav, 540, 1000)
+        zoom(c, 1.0 + 0.02 * yav + 0.05 * ease(ramp(t, KANAL_HABER + 0.9, KANAL_HABER + 1.1)), 540, 1000)
         kisi(c, 540, 1060, 1.35, "lina", lina_st(t), t)
         haber_masa(c, t)
         pip(c, t, 650, 470, 360, 300)
@@ -1867,7 +1914,7 @@ def c_sahne(c, t):
         reklam_arka(c, t)
         zoom(c, 1.0 + 0.04 * ease(yav / 2.5), 540, 1000)
         kisi(c, 380, 1100, 1.35, "lina", lina_st(t), t)
-        mendil_kutu(c, 800, 1530, 1.05, t)
+        mendil_kutu(c, 800, 1530 - 60 * abs(math.sin((t - KANAL_REKLAM) * 9)) * math.exp(-(t - KANAL_REKLAM) * 1.2), 1.05, t)
         parilti(c, t)
         p = ease(ramp(t, KANAL_REKLAM + 0.2, KANAL_REKLAM + 0.45))
         if p > 0:
@@ -1886,7 +1933,7 @@ def c_sahne(c, t):
         pass
         skorbord(c, t)
         kanal_osd(c, t, KANAL_MAC, 4, "SPOR")
-        sars(c, t, KANAL_MAC + 0.3, 1.2, 4)
+        sars(c, t, KANAL_MAC + 0.15, 1.4, 9)
     elif ad == "FIRLAT":                                         # kaynana kumandayı fırlatıyor
         mekan(c, "salon", 300)
         c.translate(540, 1500); c.rotate(-0.07); c.translate(-540, -1500)          # alttan, eğik (dutch) açı
@@ -2181,6 +2228,11 @@ def statik_ses(d=0.3):
     return x / np.abs(x).max() * 0.6
 
 
+def buhar_ses(d):
+    t = tt(d)
+    return S.bp(gurultu(d), 2500, 9000) * np.minimum(1, t / 0.03) * np.minimum(1, (d - t) / 0.1) * 0.8
+
+
 def tv_klik():
     t = tt(0.06)
     return S.bp(gurultu(0.06), 1500, 6000) * np.exp(-t / 0.006) * 1.2
@@ -2227,7 +2279,12 @@ def miks(yol):
         sfx(statik_ses(0.3), tk, 0.45)
         if jg is not None:
             sfx(jg, tk + 0.3, 0.32)
-    sfx(fx("seyirci_kahkaha2"), L("L34") - 0.2, 0.35)
+    for i in range(3):                                                    # tepki 1: kumandayı avucuna vurur
+        sfx(fx("tencere_tonk"), R1 + 0.07 + 0.143 * i, 0.25)
+    for i in range(4):                                                    # tepki 2: seri basış + buhar
+        sfx(tv_klik(), R2 + 0.05 + 0.11 * i, 0.9)
+    sfx(buhar_ses(0.55), R2, 0.5)
+    sfx(fx("seyirci_kahkaha2"), R2 + 0.1, 0.4)
     sfx(fx("yuzuk_parilti"), KANAL_REKLAM + 0.2, 0.4)
     sfx(fx("gulme_kisa"), L("L35") - 0.1, 0.45)
     # maç

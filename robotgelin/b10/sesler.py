@@ -68,7 +68,7 @@ if __name__ == "__main__":
         x = S.load(src)
         a, b, bos = aralik(x, S.SR)
         a0, b0 = max(0, a - 0.04), b + 0.08
-        tp = {"L36": 1.06, "N42": 1.12, "M13": 1.12, "N43": 1.25}.get(k, TEMPO.get(k[0], 1.1))
+        tp = {"L34": 1.16, "L35": 1.22, "L36": 1.1, "N42": 1.12, "M13": 1.12, "N43": 1.25}.get(k, TEMPO.get(k[0], 1.1))
         af = AF_KANAL.get(k) or (AF_LINA if k[0] == "L" else AF_INSAN)
         subprocess.run(["ffmpeg", "-v", "error", "-y", "-ss", f"{a0:.3f}", "-to", f"{b0:.3f}", "-i", src,
                         "-af", f"atempo={tp},{af}", "-ac", "1", "-ar", str(S.SR), os.path.join(VP, k + ".wav")], check=True)
