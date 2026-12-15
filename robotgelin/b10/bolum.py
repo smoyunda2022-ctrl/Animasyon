@@ -2111,7 +2111,7 @@ def kart(t):
         c.restore()
     r = ease(ramp(u, 0.75, 1.0))                                              # beğen · yorum · gönder
     if r > 0:
-        dol_ = ease(ramp(u, 1.1, 1.25)); pop = 1 + 0.3 * math.sin(math.pi * ramp(u, 1.1, 1.35))
+        dol_ = ease(ramp(u, 0.85, 0.97)); pop = 1 + 0.3 * math.sin(math.pi * ramp(u, 0.85, 1.1))
         for i, x in enumerate((380, 540, 700)):
             c.save(); c.translate(x, 1520); c.scale(1.5 * (pop if i == 0 else 1), 1.5 * (pop if i == 0 else 1))
             if i == 0:
