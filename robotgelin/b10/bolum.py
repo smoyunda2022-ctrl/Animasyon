@@ -34,6 +34,7 @@ LINES = {
     "L36": ["Ve kaynana kumandayı", "fırlatıyor!", "Gooool!"],
     "M13": ["Anne, yine ne oldu?"],
     "L37": ["Bu arada...", "gelecek hafta kız da ölüyor."],
+    "N43": ["Yeter artık!", "Dizimi mahvettin!"],
 }
 SIRA = list(LINES)
 
@@ -79,6 +80,7 @@ def _plan():
     E["KART"] = E["KAPAT"] + 0.35                    # bitiş kartı
     E["TOPLAM"] = E["KAPAT"] + 2.1
     E["BAYIL"] = E["TOPLAM"] + 3.0                   # sanal: bayılma yalnız kancada (video açılınca) görünür
+    B["N43"] = E["BAYIL"] - _sure0("N43") + 0.35     # kanca çığlığı: bitince devrilir
     E["SKOR1"] = E["SOK"] + 0.15
     E["BEGEN"] = -99.0
     E["ATIS"] = 9999.0
@@ -1408,6 +1410,10 @@ def nazife_st(t):
         d = st("kizgin", t, None, "n", bak=(0.9, -0.1), kizar=1.0, burus=0.5, agiz=0.6,
                eller={"sol": (-160, 260), "sag": sag}, el_sol="acik", el_sag="yumruk")
         return kol_onde(d, "nazife")
+    if t >= BASLA["N43"] - 0.1 and t < BAYIL:                 # kanca: "Yeter artık! Dizimi mahvettin!"
+        return st("kizgin", t, nk, "n", bak=(0.3, -0.1), kizar=1.0, burus=0.35,
+                  eller={"sol": (-200, 60), "sag": (200, 60)}, el_sol="yumruk", el_sag="yumruk",
+                  bas_aci=5 * math.sin(t * 18))
     if t < BAYIL:                                             # ikinci spoiler geliyor
         return st("saskin", t, None, "n", bak=(0.9, 0), oval=True, agiz=0.5 + 0.4 * ramp(t, BAYIL - 0.4, BAYIL), kizar=0.4,
                   eller={"sol": (-128, 380), "sag": (128, 380)})
@@ -1469,7 +1475,7 @@ def cekim(t):
         return "SOK"
     if t < KART:
         return "KAM"
-    if t < BAYIL - 0.5:
+    if t < BASLA["N43"] - 0.1:
         return "KART"
     return "DUSUS"
 
@@ -1949,6 +1955,7 @@ def c_sahne(c, t):
     else:                                                        # DUSUS (kanca): yakın plandan geriye çekilerek devrilme
         mekan(c, "salon", 300)
         q = ease(ramp(t, BAYIL + 0.05, BAYIL + 0.55))
+        q -= 0.12 * (1 - ramp(t, BASLA["N43"] - 0.1, BAYIL))         # çığlık boyunca yavaşça yaklaşır
         zoom(c, 2.2 - 1.2 * q, 760 - 220 * q, 1030 + 270 * q)
         kisi(c, 250, 1130, 0.85, "lina_k", lina_st(t), t)
         kirmizi_goz(c, 250, 1130, 0.85, t)
@@ -2264,8 +2271,8 @@ GUM_Y = 440
 GUM_KEL = [("ROBOT", 0, "#ffffff"), ("GELİN", 0, "#6fe0ff"), ("DİZİNİN", 1, "#ff8a8a"), ("SONUNU", 1, "#ffe14a"), ("SÖYLEDİ!", 2, "#ff3b3b")]
 GUM_T = [0.05 + 0.12 * i for i in range(len(GUM_KEL))]
 GUM_BIT = -1.0
-H_T0 = BAYIL - 0.02                                   # soğuk açılış = videonun son karesinin devamı: bayılma
-H_SON = BAYIL + 1.25
+H_T0 = BASLA["N43"] - 0.1                                   # soğuk açılış = videonun son karesinin devamı: bayılma
+H_SON = BAYIL + 0.9
 SOGUK = H_SON - H_T0
 SARMA = 0.5
 GOVDE_T0 = 0.0

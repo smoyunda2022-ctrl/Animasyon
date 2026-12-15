@@ -7,7 +7,7 @@ import sesmotor as S
 
 VP = os.path.join(HERE, "voices_p")
 TEMPO = {"L": 1.13, "N": 1.15, "M": 1.18}
-SIRA = ["L33", "N42", "L34", "L35", "L36", "M13", "L37"]
+SIRA = ["L33", "N42", "L34", "L35", "L36", "M13", "L37", "N43"]
 AF_INSAN = "highpass=f=80,acompressor=threshold=-22dB:ratio=2.6:attack=4:release=70"
 AF_LINA = ("highpass=f=140,flanger=delay=2:depth=1.5:regen=25:speed=0.6:width=60,"
            "aecho=0.8:0.4:9|17:0.22|0.12,acompressor=threshold=-22dB:ratio=3:attack=3:release=60,"
@@ -68,14 +68,14 @@ if __name__ == "__main__":
         x = S.load(src)
         a, b, bos = aralik(x, S.SR)
         a0, b0 = max(0, a - 0.04), b + 0.08
-        tp = {"L36": 1.06, "N42": 1.12, "M13": 1.12}.get(k, TEMPO.get(k[0], 1.1))
+        tp = {"L36": 1.06, "N42": 1.12, "M13": 1.12, "N43": 1.25}.get(k, TEMPO.get(k[0], 1.1))
         af = AF_KANAL.get(k) or (AF_LINA if k[0] == "L" else AF_INSAN)
         subprocess.run(["ffmpeg", "-v", "error", "-y", "-ss", f"{a0:.3f}", "-to", f"{b0:.3f}", "-i", src,
                         "-af", f"atempo={tp},{af}", "-ac", "1", "-ar", str(S.SR), os.path.join(VP, k + ".wav")], check=True)
         bos = [((p0 - a0) / tp, (p1 - a0) / tp) for p0, p1 in bos]
         y = S.load(os.path.join(VP, k + ".wav"))
         # iç duraklamaları sıkıştır (sitcom temposu): en fazla MAXB sn kalsın
-        MAXB = {"N42": 0.22, "M13": 0.22, "L37": 0.3, "L36": 0.22}.get(k, 0.16)
+        MAXB = {"N43": 0.1, "N42": 0.22, "M13": 0.22, "L37": 0.3, "L36": 0.22}.get(k, 0.16)
         parca, yeni, kayma, son = [], [], 0.0, 0
         for p0, p1 in bos:
             if p1 - p0 > MAXB:
@@ -106,7 +106,8 @@ if __name__ == "__main__":
              "L35": "Gözyaşı mı? Yeni Mendilix ile kuru kalın!",
              "L36": "Ve kaynana kumandayı fırlatıyor! Gooool!",
              "M13": "Anne, yine ne oldu?",
-             "L37": "Bu arada... gelecek hafta kız da ölüyor."}
+             "L37": "Bu arada... gelecek hafta kız da ölüyor.",
+             "N43": "Yeter artık! Dizimi mahvettin!"}
     for k in SIRA:
         y = S.load(os.path.join(VP, k + ".wav"))
         d = HZ.hizala(y, S.SR, METIN[k], bilgi[k])
