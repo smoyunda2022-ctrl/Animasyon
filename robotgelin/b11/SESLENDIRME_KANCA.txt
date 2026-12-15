@@ -1,4 +1,4 @@
-ROBOT GELİN - BÖLÜM 10 - KANCA REPLİĞİ (açılıştaki bayılma anı)
+ROBOT GELİN - BÖLÜM 11 - KANCA REPLİĞİ (açılıştaki bayılma anı)
 ================================================================
 Kaynana bayılarak yere düşerken bağırır. 1,5 saniyeyi geçmesin.
 3 seçenekten SADECE BİRİNİ üret, dosya adı: N43.mp3
