@@ -44,8 +44,8 @@ def arka():
 def karakterler():
     s = cairo.ImageSurface(cairo.FORMAT_ARGB32, W * K, H * K); c = cairo.Context(s); c.scale(K, K)
     st = lambda **k: dict({"kirp": False, "bob": 0}, **k)  # noqa: E731
-    O.kisi(c, 540, 1300, 1.25, "yeniceri", st(ifade="kizgin", bak=(0, 0.15), agiz=0.7, oval=False,
-                                                eller={"sol": (-150, 200), "sag": (150, 200)}), 0.5)
+    O.kisi(c, 540, 1300, 1.25, "yeniceri", B.ofke(st(ifade="kizgin", bak=(0, 0.25), agiz=0.95, konus=True, vis="A",
+                                                     eller={"sol": (-150, 200), "sag": (150, 200)}), 0.9), 0.5)
     B.mizrak(c, 735, 1560, 770, 640, parla=1.0)
     O.kisi(c, 250, 1560, 1.15, "emre_s", st(ifade="panik", bak=(0.5, -0.3), oval=True, agiz=0.9,
                                             eller={"sol": (-150, 60), "sag": (150, 60)}, el_sol="acik", el_sag="acik"), 0.5)
@@ -91,7 +91,7 @@ def serit(c, t):
 
 
 def rozet(c, no):
-    c.save(); c.translate(950, 175); c.rotate(0.18); c.scale(0.75, 0.75)
+    c.save(); c.translate(930, 990); c.rotate(0.18); c.scale(0.75, 0.75)
     n = 16
     for k in range(n * 2):
         r = 130 if k % 2 == 0 else 105; a = k * math.pi / n
@@ -110,9 +110,10 @@ def yap(yol):
     c.set_source_surface(kr, 0, 0); c.paint()
     c.scale(K, K)
     logo(c); serit(c, "KANUNİ DEVRİNDEYİZ!"); rozet(c, "1")
+    return pil(s).convert("RGB").save(yol, quality=95)  # handle yok: profil zaten gösteriyor
     c.select_font_face("DejaVu Sans", 0, 1); c.set_font_size(34)
     t = "@1520deuyandik"; e = c.text_extents(t)
-    c.move_to(540 - e.x_advance / 2, 1890); c.text_path(t)
+    c.move_to(540 - e.x_advance / 2, 1640); c.text_path(t)
     c.set_source_rgba(0, 0, 0, 0.6); c.set_line_width(8); c.stroke_preserve(); c.set_source_rgb(1, 1, 1); c.fill()
     pil(s).convert("RGB").save(yol, quality=95)
 
