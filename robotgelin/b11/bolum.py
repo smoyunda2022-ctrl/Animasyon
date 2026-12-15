@@ -1455,7 +1455,7 @@ def lina_st(t):
                   el_sol="acik", el_sag="acik")
     if BASLA["N44"] - 0.3 <= t < ACIL + 0.25:                 # kapı kolunu tutar, sonra çeker
         u = ease(ramp(t, ACIL, ACIL + 0.2))
-        d = st("bos", t, lk, "lina", bak=(-0.8, 0), eller={"sol": (-120 + 60 * u, -40 + 260 * u), "sag": (95, 250)})
+        d = st("bos", t, lk, "lina", bak=(-0.8, 0), eller={"sol": (-215 + 120 * u, -150 + 400 * u), "sag": (95, 250)})
         return kol_onde(d, "lina_k")
     if ACIL + 0.6 <= t < BASLA["L40"]:                        # bardağı havada yakalar, tutar
         d = st("bos", t, lk, "lina", bak=(0.5, -0.2), eller={"sol": (-95, 250), "sag": LINA_YAKALA}, el_sag="acik")
@@ -1979,7 +1979,7 @@ def c_sahne(c, t):
         u = ramp(t, ACIL + 0.05, ACIL + 0.5) ** 2                  # yerçekimiyle devrilme
         nx, ns = dx + dw * 0.5, 0.82
         ay = 1560; ny = ay - 520 * ns
-        lx, ly, ls = 880, 1080, 1.1
+        lx, ly, ls = 720, 1080, 1.1
         dn = nazife_st(t)
         if ACIL <= t < ACIL + 0.5:                                 # kollarını savurur
             w_ = (t - ACIL) * 40
@@ -1990,8 +1990,11 @@ def c_sahne(c, t):
         sq = 1 - 0.14 * math.sin(math.pi * carp) if 0 < carp < 1 else 1
         sek = -40 * math.sin(math.pi * ramp(t, ACIL + 0.55, ACIL + 0.75))
         kayma = 60 * ease(ramp(t, ACIL, ACIL + 0.5))
-        if t < ACIL + 0.3:                                         # devrilmeden önce kapının içinde
-            ciz(c, "nazife", nx + kayma, ny, ns, dn, t, rot=1.42 * u, golge=False)
+        if t < ACIL + 0.3:                                         # devrilmeden önce kapının içinde (kasanın dışı görünmez)
+            if t >= ACIL:
+                c.save(); c.rectangle(dx, dy, dw, dh + 400); c.clip()
+                ciz(c, "nazife", nx + kayma, ny, ns, dn, t, rot=1.42 * u, golge=False)
+                c.restore()
             kapi_panel(c, dx, dy, dw, dh, ac)
         else:
             kapi_panel(c, dx, dy, dw, dh, ac)
@@ -2316,7 +2319,7 @@ GUM_Y = 440
 GUM_KEL = [("KAYNANA", 0, "#ffffff"), ("KAPIYI", 0, "#ffffff"), ("DİNLERKEN", 1, "#ffffff"), ("YAKALANDI!", 2, "#ffffff")]
 GUM_T = [0.05 + 0.12 * i for i in range(len(GUM_KEL))]
 GUM_BIT = -1.0
-H_T0 = ACIL - 0.15                                   # soğuk açılış = videonun son karesinin devamı: bayılma
+H_T0 = ACIL - 0.03                                   # soğuk açılış = videonun son karesinin devamı: bayılma
 H_SON = BASLA["N45"] + _sure0("N45") + 0.15
 SOGUK = H_SON - H_T0
 SARMA = 0.5
