@@ -1,0 +1,21 @@
+ROBOT GELİN - BÖLÜM 10 - KANCA REPLİĞİ (açılıştaki bayılma anı)
+================================================================
+Kaynana bayılarak yere düşerken bağırır. 1,5 saniyeyi geçmesin.
+3 seçenekten SADECE BİRİNİ üret, dosya adı: N43.mp3
+
+NAZİFE - KAYNANA
+Ses            : Dilek Iyigun - Emotional Story Voice
+Model          : Eleven v4
+Stability      : %25
+Similarity     : %75
+Clone strength : %50
+Language       : Turkish
+
+1) ÖNERİLEN
+N43 — [screaming, devastated, dramatic] Yeter artııık! Dizimi mahvettin!
+
+2)
+N43 — [shrieking, dramatic, fainting] Ölüyor muuu?! Aaaah!
+
+3)
+N43 — [furious then fainting, dramatic wail] Yeteeer! Bu gelin beni öldürecek!
