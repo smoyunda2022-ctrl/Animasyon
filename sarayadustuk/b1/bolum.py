@@ -76,6 +76,7 @@ def _plan():
     B["E03"] = E["KOS"] + 0.25
     E["TELDUS"] = E["KOS"] + 0.55
     E["DONUS"] = son("E03") + 0.75
+    E["KAPI_AC"] = E["DONUS"] - 0.45
     B["E04"] = E["DONUS"] + 0.45
     E["ONDEN"] = E["DONUS"] + 1.0
     E["TEL"] = son("E04") + 0.05
@@ -1993,6 +1994,82 @@ def isik(c, a=1.0, sicak=True):
     vinyet(c, 0.6 * a)
 
 
+
+def _ten_tonu(ten, f):
+    r, g, b = hx(ten)[:3]
+    if f >= 1:
+        return (min(1, r + (1 - r) * (f - 1)), min(1, g + (1 - g) * (f - 1)), min(1, b + (1 - b) * (f - 1)))
+    return (r * f, g * f, b * f)
+
+
+def parmak(c, x0, y0, L, w, aci, ten, s=1.0, egik=0.0):
+    """Taban (x0, y0)'dan aci yönünde uzanan parmak: incelen boğumlar, eklem çizgileri, tırnak."""
+    c.save(); c.translate(x0, y0); c.rotate(aci); c.scale(s, s)
+    w2 = w * 0.86
+    c.new_path()
+    c.move_to(-w / 2, 0); c.line_to(-w2 / 2, -L + w2 / 2)
+    c.arc(0, -L + w2 / 2, w2 / 2, math.pi, 2 * math.pi)
+    c.line_to(w / 2, 0); c.close_path()
+    g = cairo.LinearGradient(-w / 2, 0, w / 2, 0)
+    g.add_color_stop_rgb(0, *_ten_tonu(ten, 0.86)); g.add_color_stop_rgb(0.45, *_ten_tonu(ten, 1.06))
+    g.add_color_stop_rgb(1, *_ten_tonu(ten, 0.8))
+    c.set_source(g); c.fill_preserve()
+    c.set_source_rgb(*_ten_tonu(ten, 0.55)); c.set_line_width(3.2); c.stroke()
+    for q in (0.38, 0.7):                                                     # eklem kırışıkları
+        yy = -L * q
+        c.new_path(); c.move_to(-w * 0.28, yy); c.curve_to(-w * 0.1, yy - 4, w * 0.1, yy - 4, w * 0.28, yy)
+        c.set_source_rgba(*_ten_tonu(ten, 0.62), 0.75); c.set_line_width(2.2); c.stroke()
+    tw, th = w2 * 0.62, w2 * 0.72                                             # tırnak
+    yuv(c, -tw / 2, -L + w2 * 0.2, tw, th, tw * 0.45)
+    c.set_source_rgb(*_ten_tonu(ten, 1.32)); c.fill_preserve()
+    c.set_source_rgba(*_ten_tonu(ten, 0.7), 0.8); c.set_line_width(1.6); c.stroke()
+    c.new_path(); c.move_to(-tw * 0.32, -L + w2 * 0.3); c.line_to(-tw * 0.1, -L + w2 * 0.3)
+    c.set_source_rgba(1, 1, 1, 0.55); c.set_line_width(2); c.stroke()
+    c.restore()
+
+
+def el_gercek(c, el, sag, ten, s=1.0):
+    """Gerçekçi el (yerel koordinat: parmaklar -y yönünde). el: 'acik' ya da 'yumruk'."""
+    yon = 1 if sag else -1                                                    # başparmak tarafı
+    koyu_ = _ten_tonu(ten, 0.55)
+    c.save(); c.scale(s, s)
+    if el == "acik":
+        boy = [100, 114, 106, 84]                                             # işaret, orta, yüzük, serçe
+        xs = [26, 2, -22, -46]
+        for i in range(4):
+            parmak(c, yon * xs[i] * 1.0, -52, boy[i], 31 - 2 * i, yon * math.radians(4 - 4 * i), ten)
+        c.new_path()                                                          # avuç / el sırtı
+        c.move_to(-62, -58); c.curve_to(-30, -70, 30, -70, 62, -58)
+        c.curve_to(70, -10, 64, 40, 50, 62); c.curve_to(20, 76, -20, 76, -50, 62)
+        c.curve_to(-66, 40, -70, -10, -62, -58); c.close_path()
+        g = cairo.RadialGradient(0, -10, 10, 0, -10, 90)
+        g.add_color_stop_rgb(0, *_ten_tonu(ten, 1.08)); g.add_color_stop_rgb(1, *_ten_tonu(ten, 0.82))
+        c.set_source(g); c.fill_preserve(); c.set_source_rgb(*koyu_); c.set_line_width(3.5); c.stroke()
+        for i in range(3):                                                    # parmak araları / tendonlar
+            xx = yon * (14 - 24 * i)
+            c.new_path(); c.move_to(xx, -50); c.curve_to(xx * 0.9, -20, xx * 0.7, 10, xx * 0.5, 30)
+            c.set_source_rgba(*_ten_tonu(ten, 0.7), 0.35); c.set_line_width(2.5); c.stroke()
+        parmak(c, yon * 56, 10, 78, 34, yon * math.radians(52), ten)          # başparmak
+    else:
+        c.new_path()                                                          # yumruk: el sırtı
+        c.move_to(-60, -62); c.curve_to(-20, -76, 20, -76, 60, -62)
+        c.curve_to(70, -20, 66, 30, 50, 56); c.curve_to(20, 70, -20, 70, -52, 56)
+        c.curve_to(-68, 30, -70, -20, -60, -62); c.close_path()
+        g = cairo.RadialGradient(0, -20, 10, 0, -20, 90)
+        g.add_color_stop_rgb(0, *_ten_tonu(ten, 1.08)); g.add_color_stop_rgb(1, *_ten_tonu(ten, 0.8))
+        c.set_source(g); c.fill_preserve(); c.set_source_rgb(*koyu_); c.set_line_width(3.5); c.stroke()
+        for i in range(4):                                                    # kıvrık parmaklar: boğum sırası
+            xx = yon * (39 - 26 * i)
+            yuv(c, xx - 15, -112 + 4 * abs(i - 1.5), 30, 56, 14)
+            g = cairo.LinearGradient(0, -112, 0, -56)
+            g.add_color_stop_rgb(0, *_ten_tonu(ten, 1.04)); g.add_color_stop_rgb(1, *_ten_tonu(ten, 0.8))
+            c.set_source(g); c.fill_preserve(); c.set_source_rgb(*koyu_); c.set_line_width(3); c.stroke()
+            elips(c, xx, -96 + 4 * abs(i - 1.5), 9, 6); c.set_source_rgba(1, 1, 1, 0.3); c.fill()   # boğum parlaması
+            c.new_path(); c.move_to(xx - 9, -74); c.curve_to(xx - 3, -70, xx + 3, -70, xx + 9, -74)
+            c.set_source_rgba(*_ten_tonu(ten, 0.6), 0.8); c.set_line_width(2); c.stroke()
+        parmak(c, yon * 60, 20, 66, 34, yon * math.radians(-12), ten)         # başparmak yanda, yukarı
+    c.restore()
+
 def pov_el(c, x, y, sag=True, el="yumruk", aci=None, s=1.0):
     """Emre'nin kadraja giren kolu ve eli (lacivert eşofman, beyaz şerit)."""
     K = M.KARAKTER["emre_s"]
@@ -2010,17 +2087,7 @@ def pov_el(c, x, y, sag=True, el="yumruk", aci=None, s=1.0):
         c.move_to(ox + nx * o, oy + ny * o); c.line_to(x - 70 * s * math.cos(aci) + nx * o, y - 70 * s * math.sin(aci) + ny * o)
         c.set_source_rgba(1, 1, 1, 0.9); c.set_line_width(10 * s); c.stroke()
     c.translate(x, y); c.rotate(aci + math.pi / 2)
-    if el == "acik":                                                          # açık el: avuç + parmaklar
-        for k in range(4):
-            fx_ = -48 * s + k * 32 * s
-            yuv(c, fx_ - 14 * s, -150 * s, 28 * s, 110 * s, 14 * s); dol(c, K["ten"], 5)
-        yuv(c, -64 * s, -70 * s, 128 * s, 120 * s, 40 * s); dol(c, K["ten"], 5)
-        yuv(c, (54 if sag else -84) * s, -60 * s, 30 * s, 90 * s, 15 * s); dol(c, K["ten"], 5)
-    else:                                                                     # yumruk
-        yuv(c, -64 * s, -80 * s, 128 * s, 120 * s, 44 * s); dol(c, K["ten"], 5)
-        for k in range(3):
-            c.move_to(-30 * s + k * 30 * s, -80 * s); c.line_to(-30 * s + k * 30 * s, -50 * s)
-            c.set_source_rgba(*koyu(K["ten"], 0.7)); c.set_line_width(4); c.stroke()
+    el_gercek(c, "acik" if el == "acik" else "yumruk", sag, K["ten"], s)
     c.restore()
 
 
@@ -2294,6 +2361,9 @@ def sahne_kose2(c, t):
     c.restore()
     isik(c, 1.0)
     _kos_kollar(c, t)
+    fl = 1 - ease(ramp(u, 0.0, 0.3))                                         # kapıdan ışığa dalış
+    if fl > 0:
+        c.rectangle(0, 0, W, H); c.set_source_rgba(1, 0.93, 0.78, 0.55 * fl); c.fill()
 
 
 def sahne_geri(c, t):
@@ -2453,8 +2523,8 @@ def son_duvar():
     return s_
 
 
-def kapi_ciz(c, p):
-    """Koridorun sonundaki kapı: koştukça büyür (p: 0 -> 1)."""
+def kapi_ciz(c, p, ac=0.0):
+    """Koridorun sonundaki kapı: koştukça büyür (p: 0 -> 1); ac: kanatlar içeri açılır (0 -> 1)."""
     Zd = 8 / (1 + 3.6 * p)
     k = 1 / Zd
     w = 640 * k; h = w * 2.15
@@ -2499,6 +2569,33 @@ def kapi_ciz(c, p):
     g = cairo.RadialGradient(xb, yb - h / 2, 0, xb, yb - h / 2, h)              # kapı aralığından sızan ışık
     g.add_color_stop_rgba(0, 1, 0.85, 0.5, 0.55); g.add_color_stop_rgba(1, 1, 0.7, 0.3, 0)
     c.set_source(g); c.arc(xb, yb - h / 2, h, 0, 2 * math.pi); c.fill()
+    if ac > 0.001:
+        c.save()                                                               # kapı aralığı: arkadaki aydınlık salon
+        c.new_path(); c.move_to(xb - w / 2, yb); c.line_to(xb - w / 2, yb - h + w / 2)
+        c.arc(xb, yb - h + w / 2, w / 2, math.pi, 2 * math.pi); c.line_to(xb + w / 2, yb); c.close_path()
+        c.clip()
+        c.save(); c.translate(xb, yb - h * 0.45); c.scale(w / W * 1.6, w / W * 1.6); c.translate(-540, -900)
+        c.set_source_surface(bg(4, 4), 0, 0); c.paint()
+        c.restore()
+        g = cairo.RadialGradient(xb, yb - h * 0.5, 0, xb, yb - h * 0.5, h)
+        g.add_color_stop_rgba(0, 1, 0.95, 0.8, 0.55 * ac); g.add_color_stop_rgba(1, 1, 0.85, 0.5, 0.15 * ac)
+        c.set_source(g); c.paint()
+        for yan in (-1, 1):                                                    # içeri dönen kanatlar (perspektif)
+            hx_ = xb + yan * w / 2
+            fx = hx_ - yan * (w / 2) * (1 - 0.88 * ac)
+            dk = 0.1 * h * ac
+            c.new_path(); c.move_to(hx_, yb); c.line_to(hx_, yb - h * 0.95)
+            c.line_to(fx, yb - h * 0.95 + dk); c.line_to(fx, yb - dk * 0.6); c.close_path()
+            c.set_source_rgb(0.33 - 0.12 * ac, 0.18 - 0.07 * ac, 0.09 - 0.04 * ac); c.fill_preserve()
+            c.set_source_rgb(0.12, 0.06, 0.03); c.set_line_width(max(2, 0.03 * w)); c.stroke()
+            for r_ in range(5):
+                xx = hx_ + (fx - hx_) * 0.55
+                elips(c, xx, yb - h * (0.15 + 0.15 * r_), 0.02 * w * (1 - 0.6 * ac), 0.022 * w)
+                c.set_source_rgb(0.85, 0.66, 0.25); c.fill()
+        c.restore()
+        golge(c, xb, yb + 4, pw * 0.7, 0.35)
+        c.restore()
+        return
     c.new_path()                                                               # çift kanat ahşap kapı
     c.move_to(xb - w / 2, yb); c.line_to(xb - w / 2, yb - h + w / 2)
     c.arc(xb, yb - h + w / 2, w / 2, math.pi, 2 * math.pi); c.line_to(xb + w / 2, yb); c.close_path()
@@ -2525,13 +2622,23 @@ def sahne_kos2(c, t):  # noqa: F811
     kamera_kos(c, t)
     koridor_ileri(c, t)
     t0, t1 = KOS, DONUS
-    pk = ease(ramp(t, t0, t1 + 0.4)) * 0.85 + 0.15 * ramp(t, t0, t1)
-    kapi_ciz(c, pk)
+    pk = ease(ramp(t, t0, t1 + 0.4)) * 0.85 + 0.15 * ramp(t, t0, t1) + 0.75 * ease(ramp(t, KAPI_AC - 0.55, KAPI_AC + 0.1))
+    ac = ease(ramp(t, KAPI_AC, KAPI_AC + 0.28))
+    kapi_ciz(c, pk, ac)
     gecen_katman(c, t, zmax=8 / (1 + 3.6 * pk))
     _burak_yan(c, t)
     c.restore()
     isik(c, 1.0)
-    _kos_kollar(c, t, (t - TELDUS) if TELDUS <= t < TELDUS + 1.2 else None)
+    it = ramp(t, KAPI_AC - 0.3, KAPI_AC) * (1 - ramp(t, KAPI_AC + 0.15, KAPI_AC + 0.35))
+    if it > 0.01:                                                              # iki elle kapıyı it
+        sars(c, t, KAPI_AC, 0.2, 14)
+        pov_el(c, 330 + 60 * it, 1900 - 620 * it, sag=False, el="acik", s=1.1)
+        pov_el(c, 750 - 60 * it, 1900 - 620 * it, sag=True, el="acik", s=1.1)
+    else:
+        _kos_kollar(c, t, (t - TELDUS) if TELDUS <= t < TELDUS + 1.2 else None)
+    if t >= KAPI_AC:                                                           # aralıktan taşan ışık
+        q = ramp(t, KAPI_AC, DONUS)
+        c.rectangle(0, 0, W, H); c.set_source_rgba(1, 0.93, 0.78, 0.55 * q * q); c.fill()
 
 
 MVP = (540, 1110)   # mutfak kaçış noktası
@@ -2791,17 +2898,19 @@ def sahne_selfie(c, t):
     c.set_source_rgb(0.1, 0.06, 0.04); c.set_line_width(210); c.set_line_cap(1); c.stroke()
     c.move_to(-pw / 2 - 420, ph / 2 + 520); c.line_to(-pw / 2 + 40, ph / 2 - 120)
     c.set_source_rgba(*hx(K["ust"])); c.set_line_width(194); c.stroke()
-    yuv(c, -pw / 2 - 70, ph / 2 - 300, 150, 230, 60); dol(c, K["ten"], 5)
-    for k in range(3):
-        yuv(c, -pw / 2 + 30, ph / 2 - 290 + k * 62, 62, 48, 24); dol(c, K["ten"], 4)
+    c.save(); c.translate(-pw / 2 - 10, ph / 2 - 190); c.rotate(math.radians(-35))
+    el_gercek(c, "yumruk", True, K["ten"], 1.25)
+    c.restore()
+    for k in range(3):                                                 # telefonun kenarını saran parmak uçları
+        parmak(c, -pw / 2 - 10, ph / 2 - 300 + k * 58, 62, 30, math.radians(90), K["ten"])
     bas = ramp(t, SELFIE - 0.22, SELFIE - 0.05) * (1 - ramp(t, SELFIE + 0.05, SELFIE + 0.25))
     if bas > 0.01:                                                     # başparmak ekranın altından deklanşöre uzanır
         tx, ty = -30 + 30 * bas, ph / 2 - 30 - 85 * bas
         c.new_path(); c.move_to(-pw / 2 + 10, ph / 2 + 10); c.line_to(tx - 30, ty + 25)
         c.set_source_rgb(0.1, 0.06, 0.04); c.set_line_width(62); c.set_line_cap(1); c.stroke()
-        c.move_to(-pw / 2 + 10, ph / 2 + 10); c.line_to(tx - 30, ty + 25)
-        c.set_source_rgba(*hx(K["ten"])); c.set_line_width(54); c.stroke()
-        yuv(c, tx - 38, ty - 22, 70, 52, 26); c.set_source_rgba(*koyu(K["ten"], 0.85)); c.fill()
+        c.new_path()
+        L_ = math.hypot(tx - (-pw / 2 + 10), ty - (ph / 2 + 10))
+        parmak(c, -pw / 2 + 10, ph / 2 + 10, L_ + 20, 48, math.atan2(ty - (ph / 2 + 10), tx - (-pw / 2 + 10)) + math.pi / 2, K["ten"])
     c.restore()
     c.restore()
     isik(c, 0.7)
@@ -3132,6 +3241,8 @@ def miks(yol):
     sfx(kes(dongu("kosu_adim", FLASH - KOS), FLASH - KOS, 0.2), KOS, 0.55)
     sfx(fx("telefon_dus"), TELDUS + 0.33, 0.7, -0.2)
     sfx(fx("vazo_kir"), DONUS + 0.3, 0.7, 0.5)
+    sfx(fx("bas_vurus"), KAPI_AC, 0.8)                                         # kapı itilip açılır
+    sfx(fx("whoosh_gecis"), KAPI_AC + 0.1, 0.5)
     sfx(fx("bildirim"), TEL + 0.38, 0.85)
     sfx(fx("saskin_nida"), TEL + 0.45, 0.6)
     sfx(fx("fren_kayma"), DONUS + 0.15, 0.7, 0.3)
