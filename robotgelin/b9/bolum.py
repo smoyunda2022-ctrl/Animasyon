@@ -65,8 +65,8 @@ def _plan():
     E["YARIN"] = E["SON"] + 0.5
     E["TAKIP2"] = E["SON"] + 0.4
     E["PAYLAS"] = 9999.0
-    E["TOPLAM"] = E["SON"] + 2.5
-    E["SONKAPI"] = E["SON"]
+    E["TOPLAM"] = E["SON"] + 0.7
+    E["SONKAPI"] = E["TOPLAM"]
     return B, E
 
 
@@ -1419,9 +1419,7 @@ def cekim(t):
         return "N_PANIK"
     if t < SARIL:
         return "MEHMET"
-    if t < SON:
-        return "SARIL"
-    return "SON"
+    return "SARIL"
 
 
 def _cekim_bas(t):
@@ -1689,13 +1687,6 @@ def c_ust(c, t, hook=False):
     if hook:
         return
     takip_kutu(c, t)
-    takip_kutu(c, t, TAKIP2)
-    p = ease(ramp(t, YARIN, YARIN + 0.25))
-    if p > 0:                                                                 # devamı için merak
-        c.save(); c.translate(540, 425 - 40 * (1 - p))
-        yuv(c, -470, -60, 940, 120, 36); c.set_source_rgba(0, 0, 0, 0.7 * p); c.fill()
-        yazi(c, "YARIN: KAYNANA DA KOPYALADI!", 0, 17, 46, "#ff8a8a", 6, p)
-        c.restore()
 
 
 def c_son(c, t):
@@ -1773,14 +1764,9 @@ def miks(yol):
     sfx(fx("goz_kirp"), KIRP, 0.6)
     sfx(fx("gulme_buyuk"), KIRP + 0.15, 0.55)
     sfx(S.ding(), SKOR1, 0.45)
-    # son: kaynananın yeni planı
-    sfx(fx("ekran_ac"), SON + 0.05, 0.5)
-    sfx(fx("sus_vurus"), YARIN, 0.5)
-    sfx(fx("takip_bip"), TAKIP2 + 0.7, 0.35)
     # müzik
     muz(kes(dongu("sinsi_muzik", BASLA["L32"]), BASLA["L32"], 0.2), 0.0, 0.32)
     muz(kes(dongu("muzik_sitcom", BASLA["M12"] - BASLA["L32"]), BASLA["M12"] - BASLA["L32"], 0.3), BASLA["L32"], 0.3)
-    muz(kes(dongu("sinsi_muzik", TOPLAM - SON), TOPLAM - SON, 0.1), SON, 0.4)
     for k, t0 in BASLA.items():
         m.ses(vox(k), t0, 1.0)
     m.yaz(yol)
@@ -1803,7 +1789,7 @@ TOPLAM2 = SOGUK + SARMA + TOPLAM - GOVDE_T0
 def kare_final(t):
     if t < SOGUK:
         T = H_T0 + t
-        s = kare(T, hook=True, altsiz=False)
+        s = kare(T, hook=True, altsiz=True)
         c = cairo.Context(s)
         if any(g <= t < g + 0.08 for g in GUM_T):
             g = max(g for g in GUM_T if g <= t)
