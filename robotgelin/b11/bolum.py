@@ -1970,7 +1970,7 @@ def c_sahne(c, t):
         mekan(c, "salon", 300)
         q = ease(ramp(t, BASLA["L40"] - 0.2, BASLA["L40"] + 0.3))
         zoom(c, 1.0 + 0.04 * min(1, (t - ACIL + 0.25) / 2) + 0.15 * q, 560 + 160 * q, 1300)
-        dx, dy, dw, dh = 150, 380, 360, 960
+        dx, dy, dw, dh = 150, 420, 360, 1140
         c.rectangle(dx - 30, dy - 30, dw + 60, dh + 30); dol(c, "#5a361d", 5)
         c.rectangle(dx, dy, dw, dh); c.set_source_rgb(*hx("#e2d1ad")[:3]); c.fill()          # koridor görünür
         for xx in range(dx, dx + dw, 70):
@@ -1992,7 +1992,7 @@ def c_sahne(c, t):
         kayma = 60 * ease(ramp(t, ACIL, ACIL + 0.5))
         if t < ACIL + 0.3:                                         # devrilmeden önce kapının içinde (kasanın dışı görünmez)
             if t >= ACIL:
-                c.save(); c.rectangle(dx, dy, dw, dh + 400); c.clip()
+                c.save(); c.rectangle(dx, dy, dw, dh); c.clip()
                 ciz(c, "nazife", nx + kayma, ny, ns, dn, t, rot=1.42 * u, golge=False)
                 c.restore()
             kapi_panel(c, dx, dy, dw, dh, ac)
