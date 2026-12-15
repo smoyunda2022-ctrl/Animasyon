@@ -3141,9 +3141,26 @@ def secim_karti(s, t):
         if q <= 0:
             continue
         y = 860 + i * 230
+        yan = 0.0                                                          # şıklar sırayla yanar
+        if u > 1.0:
+            v = (u - 1.0) / 0.55
+            if int(v) % 2 == i:
+                yan = math.sin(math.pi * (v % 1))
         c.save(); c.translate(-700 * (1 - q) * (1 if i == 0 else -1), 0)
+        c.translate(540, y); c.scale(1 + 0.05 * yan, 1 + 0.05 * yan); c.translate(-540, -y)
+        for k_ in range(6, 0, -1):                                         # dış parıltı
+            yuv(c, 90 - 6 * k_, y - 85 - 6 * k_, 900 + 12 * k_, 170 + 12 * k_, 40 + 6 * k_)
+            c.set_source_rgba(1, 0.85, 0.3, 0.09 * yan); c.fill()
         yuv(c, 90, y - 85, 900, 170, 40); c.set_source_rgba(*hx(renk, 0.95)); c.fill_preserve()
-        c.set_source_rgba(1, 0.85, 0.3, 1); c.set_line_width(6); c.stroke()
+        if yan > 0:
+            c.set_source_rgba(1, 1, 1, 0.18 * yan); c.fill_preserve()
+        c.set_source_rgba(1, 0.85 + 0.15 * yan, 0.3 + 0.5 * yan, 1); c.set_line_width(6 + 4 * yan); c.stroke()
+        if yan > 0:                                                        # üzerinden geçen ışık
+            c.save(); yuv(c, 90, y - 85, 900, 170, 40); c.clip()
+            sx_ = 90 + 1100 * ((u - 1.0) / 0.55 % 1) - 150
+            g = cairo.LinearGradient(sx_ - 80, 0, sx_ + 80, 0)
+            g.add_color_stop_rgba(0, 1, 1, 1, 0); g.add_color_stop_rgba(0.5, 1, 1, 1, 0.45 * yan); g.add_color_stop_rgba(1, 1, 1, 1, 0)
+            c.set_source(g); c.paint(); c.restore()
         elips(c, 180, y, 58, 58); c.set_source_rgb(1, 0.85, 0.3); c.fill()
         yazi(c, h, 180, y + 30, 84, "#3a0a0a", 0)
         yazi(c, metin, 270, y + 15, 40 if len(metin) > 20 else 54, "#ffffff", 8, 1.0, hiza=0)
