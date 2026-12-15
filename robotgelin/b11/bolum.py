@@ -67,6 +67,7 @@ def _plan():
     E["DONGU"] = son("L40") + 0.45                   # koridor: kaynana yine kapıyı dinler
     E["TOPLAM"] = E["DONGU"] + 1.75
     E["TAKIP"] = B["M14"] + 0.3
+    E["TIK_T"] = E["DONGU"] + 0.55
     E["BARDAKK"] = B["L40"] + _hiza_kel("L40", "bardağ")["start"]
     E["SKOR1"] = B["L40"] + 0.8
     E["SONKAPI"] = E["TOPLAM"]
@@ -1912,10 +1913,40 @@ def termal(c, t):
     yazi(c, "● TERMAL GÖRÜŞ", 540, 480, 44, "#ff5a5a", 0)
 
 
+KAPI_Z, KAPI_FX = 1.28, 480                       # kanca ve döngü sonu aynı kadraj
+
+
+def son_oda(c, t):
+    """Döngü sonu: oda, kapı kapalı. Mehmet çıkar, kapıdan 'tık' gelir, Lina kola uzanır = kancanın ilk karesi."""
+    mekan(c, "salon", 300)
+    zoom(c, KAPI_Z, KAPI_FX, 1250)
+    dx, dy, dw, dh = 150, 420, 360, 1140
+    c.rectangle(dx - 30, dy - 30, dw + 60, dh + 30); dol(c, "#5a361d", 5)
+    titre = 6 * math.sin(t * 70) * (1 - ramp(t, TIK_T, TIK_T + 0.25)) * (t >= TIK_T)
+    c.save(); c.translate(titre, 0); kapi_panel(c, dx, dy, dw, dh, 0); c.restore()
+    lx, ly, ls = 720, 1080, 1.1
+    if t < DONGU + 0.5:                                          # Mehmet gülerek sağdan çıkar
+        mx = 990 + 400 * ease(ramp(t, DONGU, DONGU + 0.5))
+        dm = st("gulumse", t, None, "m", bak=(0.6, 0), kirp=True, agiz=0.5, eller={"sol": (-128, 380), "sag": (128, 380)})
+        ciz(c, "mehmet", mx, 1150, 1.2, dm, t)
+    u = ease(ramp(t, TOPLAM - 0.45, TOPLAM - 0.05))              # kola uzanır
+    don = ease(ramp(t, TIK_T + 0.05, TIK_T + 0.3))
+    d = st("bos", t, None, "lina", bak=(0.3 - 1.1 * don, 0), eller={"sol": (-95 + (-120) * u, 250 + (-400) * u), "sag": (95, 250)})
+    d = kol_onde(d, "lina_k")
+    ciz(c, "lina_k", lx, ly, ls, d, t)
+    if t >= TIK_T + 0.05:
+        kirmizi_goz(c, lx, ly, ls, t)
+    if TIK_T <= t < TIK_T + 0.6:
+        yazi(c, "TIK!", dx + dw * 0.5, dy + 640, 80, "#ffffff", 8, 1 - ramp(t, TIK_T + 0.3, TIK_T + 0.6))
+
+
 def c_sahne(c, t):
     ad = cekim(t)
     t0 = _cekim_bas(t)
     yav = t - t0
+    if ad == "DONGU":
+        son_oda(c, t)
+        return
     if ad in ("KORIDOR", "DONGU"):                                 # koridor: kaynana bardakla kapıyı dinler
         mekan(c, "koridor", 260)
         zoom(c, 1.05 + 0.04 * yav, 520, 1000)
@@ -2022,7 +2053,9 @@ def c_sahne(c, t):
             zz = 1.7 + 0.08 * (t - BASLA["L40"])
             c.translate(540, 1050); c.scale(zz, zz); c.translate(-905, -1500)
         else:
-            zoom(c, 1.0 + 0.04 * min(1, (t - ACIL + 0.25) / 2) + 0.15 * q, 560 + 160 * q, 1300)
+            ac_ = ease(ramp(t, ACIL + 0.55, ACIL + 1.1))
+            zoom(c, KAPI_Z + (1.0 + 0.04 * min(1, (t - ACIL + 0.25) / 2) - KAPI_Z) * ac_ + 0.15 * q,
+                 KAPI_FX + (560 - KAPI_FX) * ac_ + 160 * q, 1300 - 50 * (1 - ac_))
         dx, dy, dw, dh = 150, 420, 360, 1140
         c.rectangle(dx - 30, dy - 30, dw + 60, dh + 30); dol(c, "#5a361d", 5)
         c.rectangle(dx, dy, dw, dh); c.set_source_rgb(*hx("#e2d1ad")[:3]); c.fill()          # koridor görünür
@@ -2133,7 +2166,7 @@ def son_takip(c, t):
     bas = t0 + 0.65
     tik = t >= bas
     pop = 1 + 0.25 * math.sin(math.pi * ramp(t, t0, t0 + 0.3)) + 0.15 * math.sin(math.pi * ramp(t, bas, bas + 0.2))
-    yazi(c, "Kaynana bile kaçırmıyor...", 540, 520, 48, "#ffe14d", 10, p)
+    yazi(c, "Kaynana yine kapıda...", 540, 520, 48, "#ffe14d", 10, p)
     c.save(); c.translate(540, 640); c.scale(pop, pop)
     yuv(c, -290, -60, 580, 120, 60)
     c.set_source_rgba(*hx("#1fbf4a" if tik else "#e8202a", 0.96 * p)); c.fill_preserve()
@@ -2408,9 +2441,9 @@ def miks(yol):
     sfx(fx("seyirci_kahkaha2"), L("L40") + 0.05, 0.55)
     sfx(fx("seyirci_alkis"), L("L40") + 0.3, 0.35)
     # döngü: kapı çarpar, kaynana yine dinler
-    sfx(bas_vurus(55, 0.6), DONGU, 0.55)
-    sfx(fx("tencere_tonk"), DONGU, 0.2)
-    sfx(fx("bardak_tak"), DONGU + 0.5, 0.6, 0.2)
+    sfx(fx("bardak_tak"), TIK_T, 0.85, -0.3)
+    sfx(fx("goz_kirp"), TIK_T + 0.1, 0.4)
+    sfx(fx("robot_servo"), TOPLAM - 0.45, 0.35)
     muz(kes(dongu("sinsi_muzik", TOPLAM - DONGU + 0.5), TOPLAM - DONGU + 0.5, 0.2), DONGU + 0.2, 0.45)
     # müzik
     muz(kes(dongu("muzik_sitcom", ACIL - BASLA["L38"] - 0.3), ACIL - BASLA["L38"] - 0.3, 0.3), BASLA["L38"] + 0.3, 0.22)
