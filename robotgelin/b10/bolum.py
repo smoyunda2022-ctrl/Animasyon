@@ -75,8 +75,8 @@ def _plan():
     B["L37"] = son("M13") + 0.25
     E["BAYIL"] = son("L37") + 0.05
     E["SKOR1"] = E["BAYIL"] + 0.6
-    E["ATIS"] = E["BAYIL"] + 1.45                    # döngü: yerdeki kaynana kumandayı yine fırlatır
-    E["TOPLAM"] = E["ATIS"] + 0.38
+    E["ATIS"] = 9999.0
+    E["TOPLAM"] = E["BAYIL"] + 1.25                  # final = kanca: video düşüşle açılır, düşüşle biter
     E["SONKAPI"] = E["TOPLAM"]
     E["PAYLAS"] = 9999.0
     return B, E
@@ -1771,7 +1771,7 @@ def gol_yazi(c, t, t0):
     if p <= 0:
         return
     s = 0.4 + 0.75 * ease(p) + 0.04 * math.sin(t * 30)
-    c.save(); c.translate(540, 1580); c.rotate(-0.08); c.scale(s, s)
+    c.save(); c.translate(540, 560); c.rotate(-0.08); c.scale(s, s)
     c.select_font_face("DejaVu Sans", 0, 1); c.set_font_size(190)
     tx = "GOOOL!"; e = c.text_extents(tx)
     c.move_to(-e.x_advance / 2, 60); c.text_path(tx)
@@ -1924,10 +1924,6 @@ def c_sahne(c, t):
         if t >= BAYIL + 0.4:
             sis(c, nx - 330, ay - 40, 230, 0.9 * (1 - ramp(t, BAYIL + 0.4, BAYIL + 1.0)))
             yildizlar(c, nx - 600, ay - 120, t, 1.0, r=110)
-        if t < ATIS:
-            kumanda(c, nx - 230, ay - 30, 1.0, 1.4)
-        else:                                                     # kumanda yine uçar: başa bağlanır
-            ucan_kumanda(c, nx - 230, ay - 60, 1250, 500, ramp(t, ATIS, ATIS + 0.36))
     sars(c, t, MENDIL, 0.25, 12)
     sars(c, t, BAYIL + 0.4, 0.35, 18)
 
@@ -2083,7 +2079,6 @@ def miks(yol):
     sfx(bas_vurus(60, 0.7), BAYIL + 0.4, 0.5)
     sfx(fx("gulme_buyuk"), BAYIL + 0.3, 0.6)
     sfx(S.ding(), SKOR1, 0.45)
-    sfx(fx("terlik_ucus"), ATIS, 0.7, 0.3)
     # müzik
     muz(kes(dongu("muzik_sitcom", TIK1 - BASLA["N42"] + 0.2), TIK1 - BASLA["N42"] + 0.2, 0.15), BASLA["N42"], 0.22)
     muz(kes(dongu("muzik_sitcom", TOPLAM - KAFA), TOPLAM - KAFA, 0.4), KAFA + 0.2, 0.26)
@@ -2096,8 +2091,8 @@ GUM_Y = 440
 GUM_KEL = [("ROBOT", 0, "#ffffff"), ("GELİN", 0, "#6fe0ff"), ("DİZİNİN", 1, "#ff8a8a"), ("SONUNU", 1, "#ffe14a"), ("SÖYLEDİ!", 2, "#ff3b3b")]
 GUM_T = [0.05 + 0.12 * i for i in range(len(GUM_KEL))]
 GUM_BIT = -1.0
-H_T0 = GOL - 0.55                                   # soğuk açılış: kumanda Mehmet'in kafasına, GOOOL
-H_SON = KAFA + 0.95
+H_T0 = BASLA["L37"] + _hiza_kel("L37", "gelecek")["start"] - 0.12   # soğuk açılış = final: ikinci spoiler ve bayılma
+H_SON = BAYIL + 0.8
 SOGUK = H_SON - H_T0
 SARMA = 0.5
 GOVDE_T0 = 0.0
