@@ -2070,6 +2070,36 @@ def el_gercek(c, el, sag, ten, s=1.0):
         parmak(c, yon * 60, 20, 66, 34, yon * math.radians(-12), ten)         # başparmak yanda, yukarı
     c.restore()
 
+
+_KOL0 = M._kol
+
+
+def _kol_gercek(c, K, sx, sy, hxp, hyp, yon, el="acik"):
+    """Motorun kolu + yuvarlak el yerine: kol ağzı ve parmaklı gerçekçi el."""
+    ex, ey, hx_, hy_ = M._ik(sx, sy, hxp, hyp, yon)
+    if hyp < sy:                                                       # kol yukarıdaysa dirsek dışa baksın (kollar çaprazlanmasın)
+        ex2, ey2, _, _ = M._ik(sx, sy, hxp, hyp, -yon)
+        if ex2 * sx > ex * sx:
+            ex, ey = ex2, ey2
+    c.set_line_cap(1)
+    for (ax, ay, bx, by) in ((sx, sy, ex, ey), (ex, ey, hx_, hy_)):
+        c.move_to(ax, ay); c.line_to(bx, by)
+        c.set_source_rgb(*M.OUT); c.set_line_width(50 + 2 * M.LW); c.stroke()
+    for (ax, ay, bx, by) in ((sx, sy, ex, ey), (ex, ey, hx_, hy_)):
+        c.move_to(ax, ay); c.line_to(bx, by)
+        c.set_source_rgba(*hx(K["ust"])); c.set_line_width(50); c.stroke()
+    a = math.atan2(hy_ - ey, hx_ - ex)
+    ux, uy = math.cos(a), math.sin(a)
+    c.move_to(hx_ - 14 * ux, hy_ - 14 * uy); c.line_to(hx_ - 2 * ux, hy_ - 2 * uy)       # kol ağzı
+    c.set_source_rgb(*_ten_tonu(K["ust"], 0.72)); c.set_line_width(54); c.stroke()
+    c.save(); c.translate(hx_ + 10 * ux, hy_ + 10 * uy); c.rotate(a + math.pi / 2)
+    el_gercek(c, "acik" if el == "acik" else "yumruk", yon < 0, K["ten"], 0.36)
+    c.restore()
+    return hx_, hy_
+
+
+M._kol = _kol_gercek
+
 def pov_el(c, x, y, sag=True, el="yumruk", aci=None, s=1.0):
     """Emre'nin kadraja giren kolu ve eli (lacivert eşofman, beyaz şerit)."""
     K = M.KARAKTER["emre_s"]
@@ -2884,6 +2914,13 @@ def sahne_selfie(c, t):
     px, py = 540 + sal, 930 + 900 * (1 - gir) + 4 * math.sin(t * 3.1)
     pw, ph = 660, 1260
     c.save(); c.translate(px, py); c.rotate(math.radians(-3 + 0.6 * math.sin(t * 1.7)))
+    K = M.KARAKTER["burak"]
+    for lw, renk in ((214, (0.1, 0.06, 0.04)), (200, hx(K["ust"])[:3])):        # kol, alttan telefona uzanır
+        c.new_path(); c.move_to(-pw / 2 - 380, ph / 2 + 600); c.line_to(-pw / 2 - 40, ph / 2 - 260)
+        c.set_source_rgb(*renk); c.set_line_width(lw); c.set_line_cap(1); c.stroke()
+    c.save(); c.translate(-pw / 2 + 30, ph / 2 - 330); c.rotate(math.radians(70))       # avuç telefonun arkasında
+    el_gercek(c, "acik", False, K["ten"], 1.55)
+    c.restore()
     yuv(c, -pw / 2 - 10, -ph / 2 + 18, pw + 20, ph, 70); c.set_source_rgba(0, 0, 0, 0.45); c.fill()
     yuv(c, -pw / 2, -ph / 2, pw, ph, 70); dol(c, "#17181d", 6)
     yuv(c, -pw / 2 + 8, -ph / 2 + 8, pw - 16, ph - 16, 64); c.set_source_rgba(1, 1, 1, 0.08); c.set_line_width(3); c.stroke()
@@ -2893,24 +2930,12 @@ def sahne_selfie(c, t):
     fl = ramp(t, SELFIE, SELFIE + 0.02) * (1 - ease(ramp(t, SELFIE + 0.04, SELFIE + 0.3)))
     if fl > 0:                                                         # ekran flaşı
         yuv(c, -pw / 2 + 22, -ph / 2 + 22, pw - 44, ph - 44, 46); c.set_source_rgba(1, 1, 1, fl); c.fill()
-    K = M.KARAKTER["burak"]                                           # Burak'ın eli telefonu tutuyor (alt sol)
-    c.move_to(-pw / 2 - 420, ph / 2 + 520); c.line_to(-pw / 2 + 40, ph / 2 - 120)
-    c.set_source_rgb(0.1, 0.06, 0.04); c.set_line_width(210); c.set_line_cap(1); c.stroke()
-    c.move_to(-pw / 2 - 420, ph / 2 + 520); c.line_to(-pw / 2 + 40, ph / 2 - 120)
-    c.set_source_rgba(*hx(K["ust"])); c.set_line_width(194); c.stroke()
-    c.save(); c.translate(-pw / 2 - 10, ph / 2 - 190); c.rotate(math.radians(-35))
-    el_gercek(c, "yumruk", True, K["ten"], 1.25)
-    c.restore()
-    for k in range(3):                                                 # telefonun kenarını saran parmak uçları
-        parmak(c, -pw / 2 - 10, ph / 2 - 300 + k * 58, 62, 30, math.radians(90), K["ten"])
     bas = ramp(t, SELFIE - 0.22, SELFIE - 0.05) * (1 - ramp(t, SELFIE + 0.05, SELFIE + 0.25))
-    if bas > 0.01:                                                     # başparmak ekranın altından deklanşöre uzanır
-        tx, ty = -30 + 30 * bas, ph / 2 - 30 - 85 * bas
-        c.new_path(); c.move_to(-pw / 2 + 10, ph / 2 + 10); c.line_to(tx - 30, ty + 25)
-        c.set_source_rgb(0.1, 0.06, 0.04); c.set_line_width(62); c.set_line_cap(1); c.stroke()
-        c.new_path()
-        L_ = math.hypot(tx - (-pw / 2 + 10), ty - (ph / 2 + 10))
-        parmak(c, -pw / 2 + 10, ph / 2 + 10, L_ + 20, 48, math.atan2(ty - (ph / 2 + 10), tx - (-pw / 2 + 10)) + math.pi / 2, K["ten"])
+    bx0, by0 = -pw / 2 - 30, ph / 2 - 170                              # başparmak: çerçevede durur, basınca deklanşöre
+    tx = -pw / 2 + 30 + (pw / 2 - 30) * bas
+    ty = ph / 2 - 330 + (330 - 137) * bas
+    L_ = math.hypot(tx - bx0, ty - by0) + 26
+    parmak(c, bx0, by0, L_, 50, math.atan2(ty - by0, tx - bx0) + math.pi / 2, K["ten"])
     c.restore()
     c.restore()
     isik(c, 0.7)
@@ -2930,7 +2955,7 @@ def sahne_goz(c, t):
         kisi(c, gx + (-90 if gx < 540 else 90) * geri_, 1150 - 40 * geri_, 1.0 - 0.15 * geri_, ad, d, t)
     sal = math.sin(u * 6)
     d = st("saskin", t, _k(t, "Y"), "yeniceri", bak=(0, 0), bas_aci=8 * sal, oval=True, kirp=True,
-           eller={"sol": (-125, -150), "sag": (125, -150)}, el_sol="acik", el_sag="acik")
+           eller={"sol": (-62, -175), "sag": (62, -175)}, el_sol="acik", el_sag="acik")
     d = kol_onde(ofke(d, 0.4), "yeniceri")
     kisi(c, 540 + 40 * sal, 1500, 2.6, "yeniceri", d, t)
     for k in range(6):                                                         # gözde kalan flaş lekeleri
