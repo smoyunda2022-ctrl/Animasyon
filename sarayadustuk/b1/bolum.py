@@ -214,8 +214,9 @@ def altyazi(c, t):
     for j, w in enumerate(satir):
         if dt >= w[2] - 0.02:
             aktif = j
-    y = 560 if (cekim(t) == "YENICERI2" and 0.95 <= t - BASLA["Y01"] < 2.05) else 1690 if (cekim(t) == "SELFIE" or (cekim(t) == "BURAK2" and t - BASLA["B01"] >= 2.5)
-                 or (cekim(t) == "YENICERI2" and t - BASLA["Y01"] >= 2.05)) else 1300
+    # Reels güvenli alanı: 260–1350 arası (altta profil adı/açıklama, üstte başlık)
+    y = 470 if (cekim(t) == "SELFIE" or (cekim(t) == "BURAK2" and t - BASLA["B01"] >= 2.5)
+                or (cekim(t) == "YENICERI2" and t - BASLA["Y01"] >= 0.95)) else 1260
     c.save()
     telefonda = False
     c.select_font_face("DejaVu Sans", 0, 1); boy = 50 if telefonda else 62; c.set_font_size(boy)
@@ -3182,7 +3183,7 @@ def c_ust(c, t):
         c.restore()
     p = ease(ramp(t, PAYLAS, PAYLAS + 0.25)) * (1 - ramp(t, GIRDAP - 0.4, GIRDAP - 0.2))
     if p > 0:
-        c.save(); c.translate(540, 1600 + 40 * (1 - p))
+        c.save(); c.translate(540, 1310 + 40 * (1 - p))
         yuv(c, -380, -46, 760, 92, 30); c.set_source_rgba(0, 0, 0, 0.6 * p); c.fill()
         yazi(c, "Bunu kankana gönder!", 0, 16, 50, "#ffe14a", 6, p)
         c.restore()
@@ -3217,7 +3218,7 @@ def secim_karti(s, t):
         q = ease(ramp(u, 0.45 + 0.25 * i, 0.7 + 0.25 * i))
         if q <= 0:
             continue
-        y = 860 + i * 230
+        y = 840 + i * 210
         yan = 0.0                                                          # şıklar sırayla yanar
         if u > 1.0:
             v = (u - 1.0) / 0.55
@@ -3244,7 +3245,7 @@ def secim_karti(s, t):
         c.restore()
     r = ease(ramp(u, 1.2, 1.45))
     nab = 1 + 0.05 * math.sin(u * 12) * (u > 1.45)
-    c.save(); c.translate(540, 1420); c.scale(nab, nab)
+    c.save(); c.translate(540, 1250); c.scale(nab, nab)
     yazi(c, "Yorumlara A ya da B yaz", 0, 0, 58, "#ffd23f", 10, r)
     yazi(c, "En çok seçilen yarın oluyor!", 0, 80, 46, "#ffffff", 8, r)
     c.restore()
