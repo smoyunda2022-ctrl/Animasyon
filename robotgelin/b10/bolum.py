@@ -1860,7 +1860,7 @@ def c_sahne(c, t):
         stadyum(c, t)
         zoom(c, 1.04 + 0.08 * ease(yav / 1.5), 540, 1000)
         kisi(c, 540, 1120, 1.45, "lina", lina_st(t), t)
-        mikrofon(c, 540 + 70 * 1.45, 1120 - 175 * 1.45, 1.45)
+        pass
         skorbord(c, t)
         kanal_osd(c, t, KANAL_MAC, 4, "SPOR")
         sars(c, t, KANAL_MAC + 0.3, 1.2, 4)
