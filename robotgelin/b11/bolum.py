@@ -65,7 +65,7 @@ def _plan():
     B["N45"] = E["ACIL"] + 0.75
     B["L40"] = son("N45") + 0.15
     E["DONGU"] = son("L40") + 0.45                   # koridor: kaynana yine kapıyı dinler
-    E["TOPLAM"] = E["DONGU"] + 1.3
+    E["TOPLAM"] = E["DONGU"] + 1.75
     E["TAKIP"] = B["M14"] + 0.3
     E["SKOR1"] = B["L40"] + 0.8
     E["SONKAPI"] = E["TOPLAM"]
@@ -2067,11 +2067,12 @@ def c_sahne(c, t):
 # ---------------------------------------------------------------- ekran üstü katmanlar
 def takip_kutu(c, t, TAKIP=TAKIP):
     """Küçük takip hatırlatması: sağ üstte, 1,5 sn."""
-    p = ramp(t, TAKIP, TAKIP + 0.15) * (1 - ramp(t, TAKIP + 1.35, TAKIP + 1.5))
+    p = ramp(t, TAKIP, TAKIP + 0.15) * (1 - ramp(t, TAKIP + 1.85, TAKIP + 2.0))
     if p <= 0:
         return
     tik = t >= TAKIP + 0.75
-    c.save(); c.translate(820 + 300 * (1 - ease(p)), 560)
+    pop = 1 + 0.18 * math.sin(math.pi * ramp(t, TAKIP + 0.75, TAKIP + 0.95))
+    c.save(); c.translate(770 + 300 * (1 - ease(p)), 560); c.scale(1.25 * pop, 1.25 * pop)
     yuv(c, -170, -38, 340, 76, 38); c.set_source_rgba(*hx("#1fbf4a" if tik else "#e8202a", 0.92 * p)); c.fill()
     yazi(c, "TAKİP EDİLDİ ✓" if tik else "+ TAKİP ET", 0, 14, 38, "#ffffff", 0, p)
     q = ease(ramp(t, TAKIP + 0.3, TAKIP + 0.7))
@@ -2102,10 +2103,39 @@ def begen_ipucu(c, t, t0=None):
         yazi(c, "+1", 1030, 1470 - 40 * dol_, 34, "#ff4d6d", 4, p * dol_)
 
 
+def son_takip(c, t):
+    """Sonda büyük takip butonu: kaynana dinlerken ortada belirir, parmak basar."""
+    t0 = DONGU + 0.15
+    p = ease(ramp(t, t0, t0 + 0.2))
+    if p <= 0:
+        return
+    bas = t0 + 0.65
+    tik = t >= bas
+    pop = 1 + 0.25 * math.sin(math.pi * ramp(t, t0, t0 + 0.3)) + 0.15 * math.sin(math.pi * ramp(t, bas, bas + 0.2))
+    yazi(c, "Kaynana bile kaçırmıyor...", 540, 520, 48, "#ffe14d", 10, p)
+    c.save(); c.translate(540, 640); c.scale(pop, pop)
+    yuv(c, -290, -60, 580, 120, 60)
+    c.set_source_rgba(*hx("#1fbf4a" if tik else "#e8202a", 0.96 * p)); c.fill_preserve()
+    c.set_source_rgba(1, 1, 1, p); c.set_line_width(6); c.stroke()
+    yazi(c, "TAKİP EDİLDİ ✓" if tik else "+ TAKİP ET", 0, 20, 58, "#ffffff", 0, p)
+    c.restore()
+    q = ease(ramp(t, t0 + 0.2, bas))
+    dy = 18 * math.sin(math.pi * ramp(t, bas - 0.08, bas + 0.12))
+    fx_, fy_ = 860 - 280 * q, 820 - 150 * q + dy
+    c.save(); c.translate(fx_, fy_)
+    elips(c, 0, 0, 30, 40); c.set_source_rgba(1, 0.86, 0.75, p); c.fill_preserve()
+    c.set_source_rgba(0, 0, 0, 0.6 * p); c.set_line_width(4); c.stroke()
+    c.restore()
+    if tik:
+        r = 60 + 260 * ramp(t, bas, bas + 0.35)
+        elips(c, 540, 640, r * 1.6, r * 0.5); c.set_source_rgba(1, 1, 1, 0.6 * (1 - ramp(t, bas, bas + 0.35))); c.set_line_width(6); c.stroke()
+
+
 def c_ust(c, t, hook=False):
     if hook:
         return
     takip_kutu(c, t)
+    son_takip(c, t)
     begen_ipucu(c, t)
 
 
@@ -2321,6 +2351,12 @@ def miks(yol):
     sfx(fx("alarm_robot"), BASLA["L38"] + 0.6, 0.18)
     sfx(fx("korku_sting"), TERMAL_SON - 0.05, 0.35)
     sfx(fx("gulme_kisa"), TERMAL_SON + 0.6, 0.35)
+    # takip çağrıları
+    sfx(fx("kart_gecis"), TAKIP, 0.35)
+    sfx(fx("takip_bip"), TAKIP + 0.75, 0.55)
+    sfx(fx("yay_boing"), DONGU + 0.15, 0.35)
+    sfx(fx("dugme_klik"), DONGU + 0.8, 0.7)
+    sfx(fx("takip_bip"), DONGU + 0.82, 0.6)
     # tuzak
     sfx(fx("altin_ting"), ALTIN, 0.5)
     sfx(fx("bilezik_sikirti"), ALTIN + 0.3, 0.45)
