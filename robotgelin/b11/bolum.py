@@ -735,7 +735,7 @@ def kelime_gum(c, t):
     c.save()
     c.select_font_face("DejaVu Sans", 0, 1)
     boy = 74; c.set_font_size(boy)
-    bosl = 24
+    bosl = 34
     satirlar = {0: [], 1: [], 2: []}
     for (k, sat, renk), t0 in zip(GUM_KEL, GUM_T):
         satirlar[sat].append((k, renk, t0, c.text_extents(k).x_advance))
