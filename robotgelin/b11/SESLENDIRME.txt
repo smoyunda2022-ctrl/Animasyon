@@ -1,0 +1,51 @@
+ROBOT GELİN - BÖLÜM 11 "KAPI ARKASI" - SESLENDİRME
+==================================================
+Her repliği ayrı üret, dosyayı KOD.mp3 olarak adlandır (ör. L38.mp3).
+Hepsini tek zip yap. Toplam 6 replik.
+Karakterler her bölüm aynı duyulsun diye sesleri ve ayarları DEĞİŞTİRME.
+Model: Eleven v4 · Dil: Turkish
+
+
+################################################
+1) MEHMET - OĞUL (1 replik)
+################################################
+Ses       : Arman Yılmazkurt - Upbeat and Casual
+Voice ID  : qUGjOGoUuQBTUqwY8n0e
+Stability      : %40
+Similarity     : %75
+Clone strength : %50
+Language       : Turkish
+
+M14 — [loud on purpose, playing along, mischievous, fake whisper-shout] Şşş! Sakın duymasın, sürpriz bozulur!
+
+
+################################################
+2) NAZİFE - KAYNANA (2 replik)
+################################################
+Ses       : Dilek Iyigun - Emotional Story Voice (önceki bölümlerdeki ses)
+Stability      : %25
+Similarity     : %75
+Clone strength : %50
+Language       : Turkish
+
+N44 — [excited whisper, greedy, delighted, to herself] Altın bilezik... maşallah gelinime!
+
+N45 — [dazed, lying on the floor, then demanding, shouting] Bileziğim nerede?!
+
+
+################################################
+3) LİNA - ROBOT GELİN (3 replik)
+################################################
+Ses       : Eda Atlas
+Voice ID  : mBUB5zYuPwfVE6DTcEjf
+Stability      : L38 ve L40 için %90 · L39 için %45
+Similarity     : %85
+Clone strength : %60
+Language       : Turkish
+Not: Temiz kaydet, robot efektini ben eklerim.
+
+L38 — [whispering, flat, robotic, emotionless] Kapının arkasında otuz altı buçuk derece. Kaynana tespit edildi.
+
+L39 — [loud, overacted, fake excited, theatrical] Mehmet! Annene doğum günü için altın bilezik aldım!
+
+L40 — [flat, robotic, deadpan, polite] Bilezik yok. Ama bardağınızı unuttunuz.
