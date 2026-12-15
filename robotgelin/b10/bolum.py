@@ -203,7 +203,7 @@ def altyazi(c, t):
     for j, w in enumerate(satir):
         if dt >= w[2] - 0.02:
             aktif = j
-    y = 1300
+    y = 1560 if k == "N43" else 1300
     c.save()
     telefonda = False
     c.select_font_face("DejaVu Sans", 0, 1); boy = 50 if telefonda else 62; c.set_font_size(boy)
@@ -2282,7 +2282,7 @@ TOPLAM2 = SOGUK + SARMA + TOPLAM - GOVDE_T0
 def kare_final(t):
     if t < SOGUK:
         T = H_T0 + t
-        s = kare(T, hook=True, altsiz=True)
+        s = kare(T, hook=True, altsiz=False)
         if t < 0.2:                                                       # tüplü TV açılır: nokta -> çizgi -> görüntü
             u = t / 0.2
             out = M.yuzey(); cc = cairo.Context(out)
