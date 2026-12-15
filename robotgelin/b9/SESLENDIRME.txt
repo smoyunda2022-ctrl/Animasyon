@@ -1,0 +1,61 @@
+ROBOT GELİN - BÖLÜM 9 "SES KOPYASI" - SESLENDİRME
+================================================
+Her repliği ayrı üret, dosyayı KOD.mp3 olarak adlandır (ör. N40.mp3).
+Hepsini tek zip yap. Toplam 5 replik.
+Karakterler her bölüm aynı duyulsun diye sesleri ve ayarları DEĞİŞTİRME.
+Model: Eleven v4 · Dil: Turkish
+
+
+################################################
+1) MEHMET - OĞUL (1 replik)
+################################################
+Ses       : Arman Yılmazkurt - Upbeat and Casual
+Voice ID  : qUGjOGoUuQBTUqwY8n0e
+Stability      : %40
+Similarity     : %75
+Clone strength : %50
+Language       : Turkish
+
+M12 — [touched, emotional, soft, slightly teary] Anne... sen bana "oğlum seni çok seviyorum" mu dedin?
+
+
+################################################
+2) NAZİFE - KAYNANA (2 replik + Lina'nın kopyaladığı 1 replik)
+################################################
+Ses       : Dilek Iyigun - Emotional Story Voice (önceki bölümlerdeki ses)
+Stability      : %25
+Similarity     : %75
+Clone strength : %50
+Language       : Turkish
+
+N40 — [sneaky whisper, gossiping, mocking] Hanımlar, gelinim robot çıktı... hiçbir işe yaramıyor.
+
+N41 — [panicked, flustered, fast] Bu benim sesim değil! Yani... benim sesim ama ben değilim!
+
+L32 — [overly sweet, proud, warm, slow] Hanımlar, gelinim dünyanın en iyi gelini! Ben de ona hiç laf sokmuyorum.
+      (Bu replik KAYNANANIN SESİYLE ama LİNA konuşuyor. Dilek sesiyle kaydet;
+       hafif robotik izi ben ekleyeceğim. Abartılı tatlı söylensin, kaynanaya hiç yakışmayacak kadar.)
+
+
+################################################
+3) LİNA - ROBOT GELİN (1 replik)
+################################################
+Ses       : Eda Atlas
+Voice ID  : mBUB5zYuPwfVE6DTcEjf
+Stability      : %90
+Similarity     : %85
+Clone strength : %60
+Language       : Turkish
+Not: Temiz kaydet, robot efektini ben eklerim.
+
+L31 — [flat, robotic, analytical] Ses örneği alındı. Kopyalanıyor.
+
+
+------------------------------------------------
+İPUÇLARI
+- [köşeli parantez] içindekiler duygu etiketi. Sesli okunuyorsa etiketi sil,
+  duyguyu Stability ile ver (düşük = daha duygulu, yüksek = daha düz).
+- N40 fısıltı ama anlaşılır olsun; "robot çıktı"dan sonra küçük duraklama.
+- L32 bölümün kancası: ilk cümle ("Hanımlar, gelinim dünyanın en iyi gelini!") net ve coşkulu.
+- N41'de "Yani..."den sonra küçük bir duraklama, sonra şaşkın ve hızlı.
+- M12 duygusal, sesi hafif titresin; tırnak içindeki kısmı annesini taklit eder gibi yumuşak söyle.
