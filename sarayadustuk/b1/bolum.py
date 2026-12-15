@@ -86,7 +86,9 @@ def _plan():
     E["GOZ"] = E["FLASH"] + 1.35
     E["GIRDAP"] = E["FLASH"] + 1.75
     E["BEYAZ"] = E["GIRDAP"] + 0.9
-    E["TOPLAM"] = E["BEYAZ"] + 0.22
+    E["SAHNE_SON"] = E["BEYAZ"]                      # son sahne burada donar
+    E["KART_T"] = E["SAHNE_SON"] - 2.0               # "SEN SEÇ" kartı son sahnenin üstünde başlar
+    E["TOPLAM"] = E["SAHNE_SON"] + 2.0               # kart okunsun diye 1,7 sn uzar
     return B, E
 
 
@@ -912,7 +914,7 @@ def _uc(k):
 
 def st(ifade, t, k=None, ad="", **kw):
     d = dict(ifade=ifade, agiz=agiz(t, k) if k else 0.0, kirp=kirp(t, len(ad) * 0.37), bob=3 * math.sin(t * 2.2 + len(ad)),
-             _k=k, _ad=ad, vis=vis(t, k) if k else None)
+             _k=k, _ad=ad, vis=vis(t, k) if k else None, konus=bool(k))
     d.update(kw)
     return d
 
@@ -2842,7 +2844,54 @@ GUM_T = [0.0 + 0.08 * i for i in range(len(GUM_KEL))]
 GUM_BIT = _uc("E01") + 0.05
 
 
+SECENEK = (("A", "AŞÇI KILIĞINA GİRSİNLER", "#b3161f"), ("B", "YENİÇERİYE TESLİM OLSUNLAR", "#1d4fa8"))
+
+
+def secim_karti(s, t):
+    """Son sahnenin üstünde: arka bulanıklaşır, 'SEN SEÇ' A/B kartı gelir."""
+    import cv2
+    u = t - KART_T
+    b_ = ease(ramp(u, 0.0, 0.35))
+    a = np.ndarray((H, W, 4), np.uint8, s.get_data(), strides=(s.get_stride(), 4, 1))
+    k = int(30 * b_) * 2 + 1
+    if k > 1:
+        a[:] = cv2.GaussianBlur(a, (k, k), 0); s.mark_dirty()
+    c = cairo.Context(s)
+    c.rectangle(0, 0, W, H); c.set_source_rgba(0.08, 0.02, 0.02, 0.76 * b_); c.fill()
+    p = ease(ramp(u, 0.1, 0.3)); pop = 1 + 0.25 * math.sin(math.pi * ramp(u, 0.1, 0.4))
+    c.save(); c.translate(540, 560); c.scale(pop, pop)
+    yazi(c, "SEN SEÇ!", 0, 0, 130, "#ffd23f", 16, p)
+    c.restore()
+    yazi(c, "Kankalar şimdi ne yapsın?", 540, 680, 52, "#ffffff", 10, p)
+    for i, (h, metin, renk) in enumerate(SECENEK):
+        q = ease(ramp(u, 0.45 + 0.25 * i, 0.7 + 0.25 * i))
+        if q <= 0:
+            continue
+        y = 860 + i * 230
+        c.save(); c.translate(-700 * (1 - q) * (1 if i == 0 else -1), 0)
+        yuv(c, 90, y - 85, 900, 170, 40); c.set_source_rgba(*hx(renk, 0.95)); c.fill_preserve()
+        c.set_source_rgba(1, 0.85, 0.3, 1); c.set_line_width(6); c.stroke()
+        elips(c, 180, y, 58, 58); c.set_source_rgb(1, 0.85, 0.3); c.fill()
+        yazi(c, h, 180, y + 30, 84, "#3a0a0a", 0)
+        yazi(c, metin, 270, y + 15, 40 if len(metin) > 20 else 54, "#ffffff", 8, 1.0, hiza=0)
+        c.restore()
+    r = ease(ramp(u, 1.2, 1.45))
+    nab = 1 + 0.05 * math.sin(u * 12) * (u > 1.45)
+    c.save(); c.translate(540, 1420); c.scale(nab, nab)
+    yazi(c, "Yorumlara A ya da B yaz", 0, 0, 58, "#ffd23f", 10, r)
+    yazi(c, "En çok seçilen yarın oluyor!", 0, 80, 46, "#ffffff", 8, r)
+    c.restore()
+    filigran(c)
+
+
 def kare(t, hook=False, altsiz=False):
+    s = _kare_ic(min(t, GIRDAP - 0.4), hook, altsiz)
+    if t >= KART_T:
+        secim_karti(s, t)
+    return s
+
+
+def _kare_ic(t, hook=False, altsiz=False):
     s = M.yuzey()
     c = cairo.Context(s)
     c.save()
@@ -2954,6 +3003,9 @@ def miks(yol):
     sfx(fx("cay_dok"), FLASH + 0.6, 0.6)
     sfx(fx("yudum_glup") if os.path.exists(os.path.join(SFX_RG, "yudum_glup.mp3")) else fx("cay_dok"), FLASH + 1.0, 0.6)
     sfx(fx("takip_bip"), TAKIP2 + 0.9 + 0.7, 0.35)
+    sfx(fx("bas_vurus"), KART_T + 0.1, 0.6)                      # SEN SEÇ kartı
+    sfx(fx("kart_gecis"), KART_T + 0.45, 0.4); sfx(fx("kart_gecis"), KART_T + 0.7, 0.4)
+    sfx(fx("ikiz_ding"), KART_T + 1.2, 0.45)
     sfx(fx("sihir_girdap"), GIRDAP - 0.1, 0.75)
     # müzik
     muz(kes(dongu("muz_sabah", YENI), YENI, 0.25), 0.0, 0.4)

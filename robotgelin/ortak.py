@@ -285,7 +285,7 @@ M._govde = _govde3
 _yuz_v3 = M._yuz
 
 
-def _burus(c, K, p):
+def _burus(c, K, p, agiz_buz=True):
     """Yüz buruşturma: kısılan gözler, çatık kaş kırışığı, burun kırışığı, büzülmüş ağız."""
     ten = hx(K["ten"])[:3]; ey = -165
     ink = (0.32, 0.18, 0.14)
@@ -316,6 +316,8 @@ def _burus(c, K, p):
         yk = -152 + k * 8
         c.move_to(-12, yk); c.curve_to(-4, yk - 4, 4, yk - 4, 12, yk)
         c.set_source_rgba(*ink, 0.5 * p); c.set_line_width(2.5); c.stroke()
+    if not agiz_buz:                                    # konuşuyorsa ağza dokunma (dudak senkronu bozulmasın)
+        return
     my = -88                                            # büzülmüş, aşağı kıvrık ağız
     elips(c, 0, my + 2, 44, 22); c.set_source_rgba(*ten, p); c.fill()
     c.move_to(-20, my + 6); c.curve_to(-8, my - 6, 8, my - 6, 20, my + 6)
@@ -341,7 +343,7 @@ def _yuz4(c, K, st, t):
                 c.set_source_rgba(0.85, 0.2, 0.35, 0.8 * kz); c.set_line_width(3); c.stroke()
     bp = st.get("burus", 0.0)
     if bp > 0:
-        _burus(c, K, bp)
+        _burus(c, K, bp, not st.get("konus"))
     of = st.get("ofke", 0.0)
     if of > 0:                                         # öfke: kırmızı yüz + alında damar + buhar
         for sx in (-1, 1):

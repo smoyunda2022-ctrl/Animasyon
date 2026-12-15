@@ -62,32 +62,6 @@ def main():
              "-c:v", "libx264", "-preset", "medium", "-crf", "17", "-pix_fmt", "yuv420p", "-r", "30",
              "-c:a", "aac", "-b:a", "192k", "-ar", "44100", o])
         parts.append(o)
-    # kart: arka plan = kaynağın son karesi
-    son = os.path.join(TMP, "son.png")
-    run(["ffmpeg", "-v", "error", "-y", "-ss", "%.2f" % (B.BASLA["Y01"] + 1.0), "-i", SRC, "-frames:v", "1", "-vf", "boxblur=18:2", son])
-    arka = cairo.ImageSurface.create_from_png(son)
-    kd = os.path.join(TMP, "kart"); os.makedirs(kd, exist_ok=True)
-    n = int(KART * 30)
-    for f in range(n):
-        kart_kare(f / 30, arka).write_to_png(os.path.join(kd, "k%03d.png" % f))
-    ses = os.path.join(TMP, "kart.wav")
-    import numpy as np, wave
-    sr = 44100; x = np.zeros((int(KART * sr), 2), np.float32)
-    for nm, t0, g in (("bas_vurus", 0.0, 0.8), ("ikiz_ding", 0.3, 0.6), ("ikiz_ding", 0.5, 0.6), ("takip_bip", 0.85, 0.6)):
-        try:
-            y = B.fx(nm)
-        except Exception:
-            continue
-        y = np.asarray(y, np.float32)
-        if y.ndim == 1:
-            y = np.stack([y, y], 1)
-        i0 = int(t0 * sr); m = min(len(y), len(x) - i0); x[i0:i0 + m] += y[:m] * g
-    x = np.clip(x / max(1e-6, np.abs(x).max()) * 0.5 * 32767, -32767, 32767).astype(np.int16)
-    w = wave.open(ses, "wb"); w.setnchannels(2); w.setsampwidth(2); w.setframerate(sr); w.writeframes(x.tobytes()); w.close()
-    ko = os.path.join(TMP, "p_kart.mp4")
-    run(["ffmpeg", "-v", "error", "-y", "-framerate", "30", "-i", os.path.join(kd, "k%03d.png"), "-i", ses,
-         "-c:v", "libx264", "-preset", "medium", "-crf", "17", "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "192k", "-ar", "44100", "-shortest", ko])
-    parts.append(ko)
     lst = os.path.join(TMP, "liste.txt")
     open(lst, "w").write("".join("file '%s'\n" % p for p in parts))
     birlesik = os.path.join(TMP, "birlesik.mp4")
