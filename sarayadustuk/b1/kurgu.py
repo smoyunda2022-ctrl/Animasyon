@@ -12,7 +12,7 @@ TMP = os.path.join(B.RENDER, "_kurgu")
 os.makedirs(TMP, exist_ok=True)
 BS = B.BASLA
 KESIT = [(0.0, BS["B02"] - 0.05), (BS["B04"] - 0.05, BS["E05"] - 0.05),
-         (B.SEYIR + 0.02, B.TEL), (BS["B03"] - 0.15, B.TOPLAM)]
+         (B.SEYIR + 0.02, B.TEL - 0.06), (BS["B03"] - 0.15, B.TOPLAM)]
 KART = 2.0
 SECENEK = ("A", "TELEFONU KANUNİ'YE GÖSTER"), ("B", "SARAYDAN KAÇ")
 

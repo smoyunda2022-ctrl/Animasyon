@@ -2339,9 +2339,67 @@ def _burak_yan(c, t, x=930, y=1250, s=1.35):
         M.ter(c, x - 160 - 80 * ph, y - 320 + 120 * ph, 1.1, 0)
 
 
+
+def takilma(t):
+    """Halıya takılma eğrisi (0..1..0): telefonun düştüğü an."""
+    return math.sin(math.pi * ramp(t, TELDUS - 0.12, TELDUS + 0.32)) if TELDUS - 0.12 <= t <= TELDUS + 0.32 else 0.0
+
+
+def ayaklar(c, t):
+    """Kamera her adımda inerken Emre'nin spor ayakkabıları ekranın altında görünür."""
+    f = t * 13
+    a = math.sin(f)
+    for yan, g in ((-1, max(0.0, a)), (1, max(0.0, -a))):
+        g = ramp(g, 0.35, 1.0)
+        if g <= 0.01:
+            continue
+        x = 540 + yan * 150
+        y = H + 170 - 470 * g
+        c.save(); c.translate(x, y); c.rotate(yan * math.radians(6))
+        yuv(c, -96, -200, 192, 380, 92); dol(c, "#9aa1a8", 5)               # taban (kenarda görünür)
+        yuv(c, -84, -190, 168, 350, 82)                                     # ayakkabı üstü
+        g_ = cairo.LinearGradient(-84, 0, 84, 0)
+        g_.add_color_stop_rgb(0, 0.82, 0.83, 0.85); g_.add_color_stop_rgb(0.45, 0.98, 0.98, 0.97); g_.add_color_stop_rgb(1, 0.8, 0.81, 0.83)
+        c.set_source(g_); c.fill_preserve(); c.set_source_rgb(0.25, 0.26, 0.3); c.set_line_width(4); c.stroke()
+        c.move_to(-70, -120); c.curve_to(-40, -200, 40, -200, 70, -120)    # burun dikişi
+        c.set_source_rgba(0.5, 0.52, 0.56, 0.8); c.set_line_width(4); c.stroke()
+        yuv(c, -40, -110, 80, 200, 30); c.set_source_rgb(0.9, 0.9, 0.9); c.fill()   # dil
+        for k in range(5):                                                  # bağcıklar
+            yy = -95 + 34 * k
+            c.move_to(-46, yy); c.line_to(46, yy + 14); c.move_to(-46, yy + 14); c.line_to(46, yy)
+            c.set_source_rgb(0.32, 0.34, 0.4); c.set_line_width(6); c.stroke()
+        c.move_to(-84, 40); c.curve_to(-40, 10, 20, 60, 84, 20); c.set_source_rgb(0.85, 0.18, 0.2); c.set_line_width(12); c.stroke()
+        elips(c, 0, 150, 70, 30); c.set_source_rgb(0.15, 0.15, 0.18); c.fill()   # bilek ağzı
+        c.rectangle(-92, 150, 184, 420); dol(c, "#24365e", 5)               # eşofman paçası
+        for k in (-1, 1):
+            c.move_to(k * 62, 160); c.line_to(k * 62, 570); c.set_source_rgba(1, 1, 1, 0.9); c.set_line_width(9); c.stroke()
+        c.restore()
+
+
+def kenar_bulanik(s, guc=1.0):
+    """Koşu hızı: ekranın kenarları bulanık, orta net."""
+    import cv2
+    a = np.ndarray((H, W, 4), np.uint8, s.get_data(), strides=(s.get_stride(), 4, 1))
+    kucuk = cv2.resize(a, (W // 4, H // 4))
+    kucuk = cv2.GaussianBlur(kucuk, (0, 0), 6 * guc)
+    b = cv2.resize(kucuk, (W, H))
+    m = _KENAR_MASKE()
+    a[:] = (a * (1 - m) + b * m).astype(np.uint8)
+    s.mark_dirty()
+
+
+@functools.lru_cache(None)
+def _KENAR_MASKE():
+    yy, xx = np.mgrid[0:H, 0:W].astype(np.float32)
+    dy = (yy - 900) / 960
+    dy = np.where(dy > 0, dy * 0.45, dy)                                       # alt kenar (ayaklar, eller) daha net
+    r = np.sqrt(((xx - 540) / 540) ** 2 + dy ** 2)
+    return np.clip((r - 0.55) / 0.5, 0, 1)[..., None] ** 1.5 * 0.95
+
 def _kos_kollar(c, t, dus=None):
     f = t * 13
     a = math.sin(f)
+    ayaklar(c, t)
     pov_el(c, 250 + 40 * a, 1700 - 230 * max(0, a), sag=False, el="yumruk")
     if dus is None:
         pov_el(c, 830 - 40 * a, 1700 - 230 * max(0, -a), sag=True, el="yumruk")
@@ -2650,11 +2708,28 @@ def sahne_kos2(c, t):  # noqa: F811
         return sahne_avlu(c, t)
     c.save()
     kamera_kos(c, t)
+    tk = takilma(t)
+    if tk > 0:
+        c.translate(540, 960); c.rotate(math.radians(10 * tk)); c.translate(-540, -960 + 110 * tk)
     koridor_ileri(c, t)
     t0, t1 = KOS, DONUS
     pk = ease(ramp(t, t0, t1 + 0.4)) * 0.85 + 0.15 * ramp(t, t0, t1) + 0.75 * ease(ramp(t, KAPI_AC - 0.55, KAPI_AC + 0.1))
-    ac = ease(ramp(t, KAPI_AC, KAPI_AC + 0.28))
+    ac = ease(ramp(t, KAPI_AC, KAPI_AC + 0.22))
+    if t > KAPI_AC + 0.22:                                                     # kanatlar duvara çarpıp geri seker
+        v = t - KAPI_AC - 0.22
+        ac = 1 - 0.22 * abs(math.sin(v * 18)) * math.exp(-v * 9)
     kapi_ciz(c, pk, ac)
+    if t > KAPI_AC + 0.2:                                                      # çarpmadan kalkan toz
+        v = t - KAPI_AC - 0.2
+        for j in range(14):
+            yan = -1 if j % 2 else 1
+            ang = j * 0.9
+            x = 540 + yan * (330 + 260 * v * (0.6 + 0.4 * math.sin(ang)))
+            y = 1150 - 500 * (j / 14) - 120 * v
+            r = 40 + 160 * v
+            g = cairo.RadialGradient(x, y, 0, x, y, r)
+            g.add_color_stop_rgba(0, 0.92, 0.85, 0.72, 0.35 * math.exp(-v * 3)); g.add_color_stop_rgba(1, 0.9, 0.82, 0.7, 0)
+            c.set_source(g); c.arc(x, y, r, 0, 2 * math.pi); c.fill()
     gecen_katman(c, t, zmax=8 / (1 + 3.6 * pk))
     _burak_yan(c, t)
     c.restore()
@@ -2718,8 +2793,10 @@ def sahne_geri(c, t):  # noqa: F811
         yf = MVP[1] + 760 * k
         x = MVP[0] + xw * 620 * k
         ad = NOBET[i % 4] if i != 2 else "yeniceri"
-        d = st("kizgin", t, None, ad, bak=(0, 0), agiz=0.6, oval=True, bacak=("kos", t * 15 + i),
-               eller={"sol": (-170, 120), "sag": (150, 230)}, el_sol="acik", bob=-24 * abs(math.sin(t * 13 + i)))
+        uzan = ease(ramp(u, 0.3, 0.9)) if i == 2 else 0.0                       # en öndeki: "Durun!" diye el uzatır
+        d = st("kizgin", t, None, ad, bak=(0, 0), agiz=0.6 + 0.3 * uzan, oval=True, bacak=("kos", t * 15 + i),
+               eller={"sol": (-170, 120), "sag": (150 - 60 * uzan, 230 - 420 * uzan)}, el_sol="acik", el_sag="acik",
+               bob=-24 * abs(math.sin(t * 13 + i)))
         ayakta(c, x, yf, ad, d, t, n=7)
     for j in range(6):                                                         # kazan buharı
         x = 140 + j * 170; y = 1000 - ((t * 120 + j * 90) % 500)
@@ -3176,6 +3253,9 @@ def secim_karti(s, t):
 
 def kare(t, hook=False, altsiz=False):
     s = _kare_ic(min(t, GIRDAP - 0.4), hook, altsiz)
+    if KOS <= t < FLASH and cekim(t) in ("KOS2", "KOSE2", "GERI"):
+        kenar_bulanik(s, 1.0 if cekim(t) != "KOS2" or t < KAPI_AC else 0.6)
+        filigran(cairo.Context(s))
     if t >= KART_T:
         secim_karti(s, t)
     return s
@@ -3248,6 +3328,23 @@ def kes(x, d, f=0.15):
     return y
 
 
+def nefes_ses(d):
+    """Koşu nefesi: adım ritminde hırıltılı nefes al/ver (filtreli gürültü)."""
+    n = int(d * SR)
+    rng = np.random.default_rng(7)
+    g = rng.standard_normal(n).astype(np.float32)
+    import scipy.signal as ss
+    b, a = ss.butter(2, [500 / (SR / 2), 2600 / (SR / 2)], "band")
+    g = ss.lfilter(b, a, g).astype(np.float32)
+    tt = np.arange(n) / SR
+    faz = (tt * 13 / (2 * np.pi) * 2) % 1.0                      # adım başına bir nefes
+    zarf = np.where(faz < 0.35, np.sin(np.pi * faz / 0.35), 0.0) ** 1.5
+    zarf *= np.where((np.floor(tt * 13 / np.pi) % 2) == 0, 1.0, 0.7)
+    y = g * zarf
+    y /= np.abs(y).max() + 1e-9
+    return y * 0.8
+
+
 def miks(yol):
     m = Miks2(TOPLAM)
     sfx = lambda x, t0, g=1.0, pan=0.0: m.put(m.sfx, x, t0, g, pan)  # noqa: E731
@@ -3284,6 +3381,12 @@ def miks(yol):
     sfx(fx("telefon_dus"), TELDUS + 0.33, 0.7, -0.2)
     sfx(fx("vazo_kir"), DONUS + 0.3, 0.7, 0.5)
     sfx(fx("bas_vurus"), KAPI_AC, 0.8)                                         # kapı itilip açılır
+    sfx(fx("bas_vurus"), KAPI_AC + 0.22, 0.6)                                  # kanatlar duvara çarpar
+    sfx(fx("toz_bulutu"), KAPI_AC + 0.25, 0.4)
+    sfx(fx("kayma"), TELDUS - 0.12, 0.55)                                      # halıya takılma
+    sfx(kes(nefes_ses(FLASH - KOS), FLASH - KOS, 0.2), KOS, 0.32)              # koşu nefesi
+    sfx(fx("kalabalik_gel"), ONDEN + 0.05, 0.55)                               # arkadan "durun!" kalabalığı
+    sfx(fx("kos_davul"), ONDEN, 0.4)
     sfx(fx("whoosh_gecis"), KAPI_AC + 0.1, 0.5)
     sfx(fx("bildirim"), TEL + 0.38, 0.85)
     sfx(fx("saskin_nida"), TEL + 0.45, 0.6)
