@@ -75,12 +75,12 @@ def _plan():
     E["KAFA"] = E["GOL"] + 0.05
     B["M13"] = son("L36") + 0.25
     E["TAKIP"] = B["M13"] + 0.1
-    B["L37"] = son("M13") + 0.25
+    B["L37"] = son("M13") + 0.1
     E["SOK"] = son("L37") + 0.05                     # kaynananın donmuş yüzü
     E["KAM"] = E["SOK"] + 0.8                        # Lina kumandayı izleyiciye doğrultur
     E["KAPAT"] = E["KAM"] + 0.6                      # tüplü TV gibi kapanır
     E["KART"] = E["KAPAT"] + 0.35                    # bitiş kartı
-    E["TOPLAM"] = E["KAPAT"] + 2.1
+    E["TOPLAM"] = E["KAPAT"] + 1.25
     E["BAYIL"] = E["TOPLAM"] + 3.0                   # sanal: bayılma yalnız kancada (video açılınca) görünür
     B["N43"] = E["BAYIL"] - _sure0("N43") + 0.35     # kanca çığlığı: bitince devrilir
     E["SKOR1"] = E["SOK"] + 0.15
@@ -704,8 +704,8 @@ def gum_ses():
 def kelime_gum(c, t):
     c.save()
     c.select_font_face("DejaVu Sans", 0, 1)
-    boy = 108; c.set_font_size(boy)
-    bosl = 34
+    boy = 74; c.set_font_size(boy)
+    bosl = 24
     satirlar = {0: [], 1: [], 2: []}
     for (k, sat, renk), t0 in zip(GUM_KEL, GUM_T):
         satirlar[sat].append((k, renk, t0, c.text_extents(k).x_advance))
@@ -714,9 +714,9 @@ def kelime_gum(c, t):
             continue
         gen = sum(e for *_, e in kel) + bosl * (len(kel) - 1)
         olc = min(1.0, 940 / gen)
-        c.save(); c.translate(W / 2, GUM_Y + sat * 130); c.scale(olc, olc); c.translate(-W / 2, -(GUM_Y + sat * 130))
+        c.save(); c.translate(W / 2, GUM_Y + sat * 90); c.scale(olc, olc); c.translate(-W / 2, -(GUM_Y + sat * 90))
         x = W / 2 - gen / 2
-        y = GUM_Y + sat * 130
+        y = GUM_Y + sat * 90
         for k, renk, t0, e in kel:
             if t >= t0:
                 p = ease(ramp(t, t0, t0 + 0.06))
@@ -724,8 +724,10 @@ def kelime_gum(c, t):
                 c.save(); c.translate(x + e / 2, y - boy * 0.35)
                 c.scale(sc, sc); c.translate(-e / 2, boy * 0.35)
                 c.move_to(0, 0); c.text_path(k)
-                c.set_source_rgba(0, 0, 0, min(1, p * 2)); c.set_line_width(20); c.set_line_join(1); c.stroke_preserve()
-                c.set_source_rgba(*hx(renk, min(1, p * 2))); c.fill()
+                c.set_source_rgba(0, 0, 0, min(1, p * 2)); c.set_line_width(14); c.set_line_join(1); c.stroke_preserve()
+                v = ease(ramp(t, t0, t0 + 0.3))                           # düşerken maviden sarıya
+                r_ = 0.44 + (1.0 - 0.44) * v; g_ = 0.88 + (0.88 - 0.88) * v; b_ = 1.0 + (0.29 - 1.0) * v
+                c.set_source_rgba(r_, g_, b_, min(1, p * 2)); c.fill()
                 c.restore()
             x += e + bosl
         c.restore()
@@ -2087,7 +2089,7 @@ def logo(c):
 def kart(t):
     """Bitiş kartı: kapanan TV'nin karanlığında logo, bölüm adı, beğen-yorum-gönder."""
     s = M.yuzey(); c = cairo.Context(s)
-    u = t - KART
+    u = (t - KART) * 1.4
     c.rectangle(0, 0, W, H); c.set_source_rgb(0.03, 0.02, 0.06); c.fill()
     g = cairo.RadialGradient(540, 900, 50, 540, 900, 900)
     g.add_color_stop_rgba(0, 0.45, 0.12, 0.3, 0.55 * ease(ramp(u, 0.1, 0.5))); g.add_color_stop_rgba(1, 0, 0, 0, 0)
