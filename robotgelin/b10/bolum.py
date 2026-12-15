@@ -74,9 +74,11 @@ def _plan():
     E["TAKIP"] = B["M13"] + 0.1
     B["L37"] = son("M13") + 0.25
     E["BAYIL"] = son("L37") + 0.05
-    E["SKOR1"] = E["BAYIL"] + 0.6
+    E["GENIS"] = B["L37"] + _hiza_kel("L37", "gelecek")["start"] - 0.1
+    E["SKOR1"] = E["BAYIL"] - 0.75
+    E["BEGEN"] = E["BAYIL"] - 1.25
     E["ATIS"] = 9999.0
-    E["TOPLAM"] = E["BAYIL"] + 1.25                  # final = kanca: video düşüşle açılır, düşüşle biter
+    E["TOPLAM"] = E["BAYIL"] - 0.02                  # döngü: son kare = kancanın ilk karesi (düşüşün başı)
     E["SONKAPI"] = E["TOPLAM"]
     E["PAYLAS"] = 9999.0
     return B, E
@@ -1424,11 +1426,13 @@ def mehmet_st(t):
     mk = _k(t, "M")
     if t < KAFA + 0.12:
         return st("gulumse", t, None, "m", bak=(0.5, 0), eller={"sol": (-128, 380), "sag": (128, 380)})
+    bas_tut = {"sol": (-70, -290), "sag": (70, -290)}                     # iki eliyle başını tutar
     if t < BASLA["M13"]:
-        return st("saskin", t, None, "m", bak=(0, -0.3), oval=True, agiz=0.6, kirp=int(t * 8) % 2 == 0,
-                  eller={"sol": (-170, 250), "sag": (170, 250)}, el_sol="acik", el_sag="acik")
-    d = st("endise", t, mk, "m", bak=(-0.4, 0.1), burus=0.4,
-           eller={"sol": (-128, 380), "sag": (40, -300)}, el_sag="acik")
+        d = st("endise", t, None, "m", bak=(0, 0.2), burus=0.9, kizar=0.6, agiz=0.55, kirp=True,
+               eller=bas_tut, el_sol="acik", el_sag="acik", bas_aci=8 * math.sin(t * 14) * (1 - ramp(t, KAFA + 0.12, KAFA + 0.8)))
+        return kol_onde(d, "mehmet")
+    d = st("endise", t, mk, "m", bak=(-0.4, 0.1), burus=0.7, kizar=0.4, kirp=int(t * 2.5) % 3 == 0,
+           eller=bas_tut, el_sol="acik", el_sag="acik")
     return kol_onde(d, "mehmet")
 
 
@@ -1904,7 +1908,7 @@ def c_sahne(c, t):
         kisi(c, mx, my, ms, "mehmet", mehmet_st(t), t)
         sislik(c, mx + 30 * ms, my - 280 * ms, ms, 1.0)
         yildizlar(c, mx, my - 290 * ms, t, 1 - ramp(t, BASLA["M13"] + 0.8, BASLA["M13"] + 1.3), r=140)
-    elif t < BAYIL:                                              # SON: ikinci spoiler
+    elif t < GENIS:                                              # SON: ikinci spoiler
         mekan(c, "salon", 300)
         zoom(c, 1.04 + 0.02 * yav + 0.1 * ease(ramp(t, BASLA["L37"] + 1.0, BAYIL)), 420, 1000)
         kisi(c, 860, 1080, 1.2, "lina_k", lina_st(t), t)
@@ -1944,10 +1948,33 @@ def takip_kutu(c, t, TAKIP=TAKIP):
     c.restore()
 
 
+def begen_ipucu(c, t, t0=None):
+    """Çok küçük, köşede: dokunan parmak + dolan kalp (çift dokunma = beğen)."""
+    t0 = BEGEN if t0 is None else t0
+    p = ramp(t, t0, t0 + 0.15) * (1 - ramp(t, t0 + 1.0, t0 + 1.2))
+    if p <= 0:
+        return
+    dol_ = ease(ramp(t, t0 + 0.35, t0 + 0.5))
+    pop = 1 + 0.35 * math.sin(math.pi * ramp(t, t0 + 0.35, t0 + 0.6))
+    c.save(); c.translate(965, 1540); c.scale(pop * 1.6, pop * 1.6)
+    c.move_to(0, 14); c.curve_to(-34, -10, -18, -38, 0, -20); c.curve_to(18, -38, 34, -10, 0, 14)
+    c.set_source_rgba(1, 1, 1, 0.9 * p); c.set_line_width(5); c.stroke_preserve()
+    c.set_source_rgba(1, 0.15, 0.3, p * dol_); c.fill()
+    c.restore()
+    q = ramp(t, t0 + 0.1, t0 + 0.35)                                          # parmak iki kez dokunur
+    dy = 30 * abs(math.sin(math.pi * 2 * q))
+    c.save(); c.translate(1000, 1600 + dy)
+    elips(c, 0, 0, 22, 30); c.set_source_rgba(1, 0.86, 0.75, 0.9 * p); c.fill_preserve(); c.set_source_rgba(0, 0, 0, 0.5 * p); c.set_line_width(3); c.stroke()
+    c.restore()
+    if dol_ > 0:
+        yazi(c, "+1", 1030, 1470 - 40 * dol_, 34, "#ff4d6d", 4, p * dol_)
+
+
 def c_ust(c, t, hook=False):
     if hook:
         return
     takip_kutu(c, t)
+    begen_ipucu(c, t)
 
 
 def c_son(c, t):
@@ -2079,6 +2106,11 @@ def miks(yol):
     sfx(bas_vurus(60, 0.7), BAYIL + 0.4, 0.5)
     sfx(fx("gulme_buyuk"), BAYIL + 0.3, 0.6)
     sfx(S.ding(), SKOR1, 0.45)
+    sfx(bip(1500, 0.05, 0.2), BEGEN + 0.12, 0.6); sfx(bip(1500, 0.05, 0.2), BEGEN + 0.26, 0.6)
+    sfx(fx("takip_bip"), BEGEN + 0.4, 0.3)
+    sfx(fx("seyirci_alkis"), BAYIL + 0.5, 0.35)
+    sfx(fx("gulme_kisa"), L("M13") - 0.05, 0.45)
+    sfx(fx("rimshot"), L("L33") + 0.05, 0.35)
     # müzik
     muz(kes(dongu("muzik_sitcom", TIK1 - BASLA["N42"] + 0.2), TIK1 - BASLA["N42"] + 0.2, 0.15), BASLA["N42"], 0.22)
     muz(kes(dongu("muzik_sitcom", TOPLAM - KAFA), TOPLAM - KAFA, 0.4), KAFA + 0.2, 0.26)
@@ -2091,8 +2123,8 @@ GUM_Y = 440
 GUM_KEL = [("ROBOT", 0, "#ffffff"), ("GELİN", 0, "#6fe0ff"), ("DİZİNİN", 1, "#ff8a8a"), ("SONUNU", 1, "#ffe14a"), ("SÖYLEDİ!", 2, "#ff3b3b")]
 GUM_T = [0.05 + 0.12 * i for i in range(len(GUM_KEL))]
 GUM_BIT = -1.0
-H_T0 = BASLA["L37"] + _hiza_kel("L37", "gelecek")["start"] - 0.12   # soğuk açılış = final: ikinci spoiler ve bayılma
-H_SON = BAYIL + 0.8
+H_T0 = BAYIL - 0.02                                   # soğuk açılış = videonun son karesinin devamı: bayılma
+H_SON = BAYIL + 1.15
 SOGUK = H_SON - H_T0
 SARMA = 0.5
 GOVDE_T0 = 0.0
