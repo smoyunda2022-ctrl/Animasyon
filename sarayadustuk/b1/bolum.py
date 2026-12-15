@@ -84,12 +84,12 @@ def _plan():
     E["FLASH"] = son("B03") + 0.15
     E["PAYLAS"] = E["FLASH"] + 0.3
     E["TAKIP2"] = E["FLASH"] + 0.2
-    E["GOZ"] = E["FLASH"] + 1.35
-    E["GIRDAP"] = E["FLASH"] + 1.75
+    E["GOZ"] = E["FLASH"] + 1.45
+    E["GIRDAP"] = E["FLASH"] + 2.4
     E["BEYAZ"] = E["GIRDAP"] + 0.9
     E["SAHNE_SON"] = E["BEYAZ"]                      # son sahne burada donar
-    E["KART_T"] = E["SAHNE_SON"] - 2.0               # "SEN SEÇ" kartı son sahnenin üstünde başlar
-    E["TOPLAM"] = E["SAHNE_SON"] + 2.0               # kart okunsun diye 1,7 sn uzar
+    E["KART_T"] = E["FLASH"] + 2.05                  # dede ve çay net görüldükten sonra "SEN SEÇ" kartı
+    E["TOPLAM"] = E["KART_T"] + 3.6                  # kart okunsun
     return B, E
 
 
@@ -215,7 +215,7 @@ def altyazi(c, t):
         if dt >= w[2] - 0.02:
             aktif = j
     # Reels güvenli alanı: 260–1350 arası (altta profil adı/açıklama, üstte başlık)
-    y = 470 if k in ("Y01", "B01", "B04") else 1260                         # replik boyunca sabit konum (zıplamasın)
+    y = 470 if k in ("Y01", "B01", "B04", "E02") else 1260                         # replik boyunca sabit konum (zıplamasın)
     c.save()
     telefonda = False
     c.select_font_face("DejaVu Sans", 0, 1); boy = 50 if telefonda else 62; c.set_font_size(boy)
@@ -2770,7 +2770,7 @@ def sahne_avlu(c, t):
     g = cairo.RadialGradient(860, 120, 0, 860, 120, 700)                       # güneş parlaması
     g.add_color_stop_rgba(0, 1, 0.95, 0.75, 0.55); g.add_color_stop_rgba(1, 1, 0.9, 0.6, 0)
     c.set_source(g); c.paint()
-    c.save(); kamera_kos(c, t); _burak_yan(c, t); c.restore()
+    c.save(); kamera_kos(c, t); _burak_yan(c, t, x=790); c.restore()
     fl = 1 - ease(ramp(u, 0.0, 0.35))                                          # kapı açılır: beyaz ışık patlaması
     if fl > 0:
         c.rectangle(0, 0, W, H); c.set_source_rgba(1, 0.97, 0.88, fl); c.fill()
@@ -3171,7 +3171,7 @@ def c_ust(c, t):
     if cekim(t) != "EMRE":
         takip_kutu(c, t, TAKIP + 1.6)
     takip_kutu(c, t, TAKIP2 + 0.9)
-    q = ease(ramp(t, GIRDAP - 0.35, GIRDAP - 0.1)) * (1 - ramp(t, BEYAZ - 0.05, BEYAZ + 0.05))
+    q = 0.0                                                                       # bitiş kartı artık "SEN SEÇ"
     if q > 0:                                                                     # bitiş: devamı için takipte kal
         c.save(); c.translate(540, 760); sc = 0.7 + 0.3 * q + 0.05 * math.sin(t * 8)
         c.scale(sc, sc)
@@ -3252,7 +3252,7 @@ def secim_karti(s, t):
 
 
 def kare(t, hook=False, altsiz=False):
-    s = _kare_ic(min(t, GIRDAP - 0.4), hook, altsiz)
+    s = _kare_ic(min(t, KART_T + 0.3), hook, altsiz)
     if KOS <= t < FLASH and cekim(t) in ("KOS2", "KOSE2", "GERI"):
         kenar_bulanik(s, 1.0 if cekim(t) != "KOS2" or t < KAPI_AC else 0.6)
         filigran(cairo.Context(s))
@@ -3403,7 +3403,6 @@ def miks(yol):
     sfx(fx("bas_vurus"), KART_T + 0.1, 0.6)                      # SEN SEÇ kartı
     sfx(fx("kart_gecis"), KART_T + 0.45, 0.4); sfx(fx("kart_gecis"), KART_T + 0.7, 0.4)
     sfx(fx("ikiz_ding"), KART_T + 1.2, 0.45)
-    sfx(fx("sihir_girdap"), GIRDAP - 0.1, 0.75)
     # müzik
     muz(kes(dongu("muz_sabah", YENI), YENI, 0.25), 0.0, 0.4)
     muz(kes(dongu("muz_gizem", BASLA["B02"] - YENI), BASLA["B02"] - YENI, 0.2), YENI, 0.26)
