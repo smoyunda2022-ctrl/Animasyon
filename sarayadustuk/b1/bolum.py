@@ -213,7 +213,8 @@ def altyazi(c, t):
     for j, w in enumerate(satir):
         if dt >= w[2] - 0.02:
             aktif = j
-    y = 1690 if cekim(t) == "SELFIE" or (cekim(t) == "BURAK2" and t - BASLA["B01"] >= 2.5) else 1300
+    y = 560 if (cekim(t) == "YENICERI2" and 0.95 <= t - BASLA["Y01"] < 2.05) else 1690 if (cekim(t) == "SELFIE" or (cekim(t) == "BURAK2" and t - BASLA["B01"] >= 2.5)
+                 or (cekim(t) == "YENICERI2" and t - BASLA["Y01"] >= 2.05)) else 1300
     c.save()
     telefonda = False
     c.select_font_face("DejaVu Sans", 0, 1); boy = 50 if telefonda else 62; c.set_font_size(boy)
@@ -2092,6 +2093,42 @@ def sahne_burak2(c, t):
 def sahne_yeniceri2(c, t):
     """Alttan: dev yeniçeri tepeden kameraya bağırıyor; yanlarda nöbetçiler."""
     u = t - YENI
+    v = t - BASLA["Y01"]
+    if 0.95 <= v < 2.05:                                              # geniş: mızrak kankalara doğrulur
+        w = v - 0.95
+        c.save()
+        sars(c, t, BASLA["Y01"] + 0.95, 0.25, 8)
+        uzay(c, 1.02 + 0.03 * w, 540, 1200)
+        bg_ciz(c, 2)
+        for gx, ad in ((150, NOBET[2]), (930, NOBET[3])):
+            d = ofke(st("kizgin", t, None, ad, bak=(0.4 if gx < 540 else -0.4, 0.2)), 0.6)
+            d["eller"] = {"sol": (-128, 380), "sag": (140, 200)}
+            s_ = ayakta(c, gx, 1380, ad, d, t)
+            mizrak(c, gx + 140 * s_, 1370, gx + 140 * s_, 1380 - 1550 * s_, 0)
+        de = st("panik", t, None, "emre_s", bak=(0.7, -0.3), oval=True, agiz=0.5,
+                eller={"sol": (-150, 120), "sag": (150, 120)}, el_sol="acik", el_sag="acik")
+        ayakta(c, 230, 1820, "emre_s", de, t)
+        db = st("saskin", t, None, "burak", bak=(0.7, -0.3), oval=True, agiz=0.4)
+        ayakta(c, 420, 1830, "burak", db, t)
+        dy = ofke(st("kizgin", t, _k(t, "Y"), "yeniceri", bak=(-0.7, 0.3), bas_aci=-6,
+                     eller={"sol": (-200, 120), "sag": (-60, 140)}), 0.8)
+        s_ = ayakta(c, 820, 1800, "yeniceri", dy, t)
+        it = ease(ramp(w, 0.0, 0.3))
+        mizrak(c, 860, 1800 - 700 * s_, 640 - 90 * it, 1800 - 760 * s_, 0.6 * it)
+        c.restore()
+        isik(c, 1.0)
+        return
+    if v >= 2.05:                                                     # sert yakın: "sarayına nasıl girdiniz?!"
+        w = v - 2.05
+        c.save()
+        sars(c, t, BASLA["Y01"] + 2.05, 0.35, 18)
+        bg_ciz(c, 2, z=1.7, fy_=650, blur=9)
+        dy = ofke(st("kizgin", t, _k(t, "Y"), "yeniceri", bak=(0, 0), bas_aci=3 * math.sin(w * 9)), 1.0)
+        kisi(c, 540, 1720 - 30 * ease(ramp(w, 0, 0.25)), 3.0 + 0.2 * ease(ramp(w, 0, 0.6)), "yeniceri", dy, t)
+        c.restore()
+        isik(c, 1.0)
+        vinyet(c, 0.45, (0.25, 0, 0))
+        return
     tilt = 1 - ease(ramp(u, 0.0, 0.9))
     c.save(); c.translate(0, 600 * tilt)
     bg_ciz(c, 1, z=1.2, fx_=540, fy_=600)
