@@ -2050,8 +2050,8 @@ def kart(t):
     q = ease(ramp(u, 0.45, 0.7))
     if q > 0:
         c.save(); c.translate(540, 1300 + 40 * (1 - q))
-        yuv(c, -220, -48, 440, 96, 48); c.set_source_rgba(*hx("#e3162f", q)); c.fill()
-        yazi(c, "BÖLÜM 10 · KUMANDA", 0, 15, 40, "#ffffff", 0, q)
+        yuv(c, -310, -50, 620, 100, 50); c.set_source_rgba(*hx("#e3162f", q)); c.fill()
+        yazi(c, "BÖLÜM 10 · KUMANDA", 0, 14, 40, "#ffffff", 0, q)
         c.restore()
     r = ease(ramp(u, 0.75, 1.0))                                              # beğen · yorum · gönder
     if r > 0:
