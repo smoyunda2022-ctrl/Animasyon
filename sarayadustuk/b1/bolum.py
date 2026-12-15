@@ -213,7 +213,7 @@ def altyazi(c, t):
     for j, w in enumerate(satir):
         if dt >= w[2] - 0.02:
             aktif = j
-    y = 1690 if cekim(t) == "SELFIE" else 1300
+    y = 1690 if cekim(t) == "SELFIE" or (cekim(t) == "BURAK2" and t - BASLA["B01"] >= 2.5) else 1300
     c.save()
     telefonda = False
     c.select_font_face("DejaVu Sans", 0, 1); boy = 50 if telefonda else 62; c.set_font_size(boy)
@@ -2164,12 +2164,18 @@ def sahne_figuran2(c, t):
 
 
 def sahne_seyir2(c, t):
+    """Flaştan kendine gelen yeniçeri: gözlerini kırpıştırır, sonra öfkeyle kaşları çatılır."""
     u = t - SEYIR
+    c.save()
+    sars(c, t, SEYIR + 0.25, 0.3, 8)
     bg_ciz(c, 2, z=1.6, fy_=700, blur=8)
-    sey = int(u * 16) % 3 == 0 and u < 0.4
-    d = ofke(st("kizgin" if sey else "sakin", t, None, "yeniceri", bak=(0, 0), bas_aci=3 if sey else 0), 0.5 + 0.5 * sey)
-    kisi(c, 540, 1500, 2.6, "yeniceri", d, t)
+    kirpis = u < 0.3 and int(u * 14) % 2 == 0
+    of = ease(ramp(u, 0.2, 0.45))
+    d = ofke(st("kizgin", t, None, "yeniceri", bak=(0, 0), kirp=kirpis, bas_aci=4 * math.sin(u * 30) * (1 - of)), 0.4 + 0.6 * of)
+    kisi(c, 540, 1500 - 20 * of, 2.6 + 0.15 * of, "yeniceri", d, t)
+    c.restore()
     isik(c, 1.0)
+    vinyet(c, 0.4 * of, (0.25, 0, 0))
 
 
 def sahne_tutun2(c, t):
@@ -2616,6 +2622,17 @@ def sahne_burak2(c, t):  # noqa: F811
         s_ = ayakta(c, gx, yf, ad, d, t)
         mizrak(c, gx + 140 * s_, yf - 10, gx + 140 * s_, yf - 850 * s_ - 700 * s_, 0)
     c.restore()
+    if u >= 2.5:                                                      # yakın: Burak rahat, arkasında yeniçeri eğilip dik dik bakıyor
+        v = u - 2.5
+        bg_ciz(c, 2, z=1.55, fy_=760, blur=7)
+        eg = ease(ramp(v, 0.3, 1.1))
+        dn = ofke(st("kizgin", t, None, NOBET[0], bak=(-0.5, 0.2), bas_aci=-10 * eg), 0.6 + 0.3 * eg)
+        kisi(c, 940 - 50 * eg, 1400, 1.7, NOBET[0], dn, t)
+        db = st("gulumse", t, _k(t, "B"), "burak", bak=(-0.3, 0), bas_aci=-4,
+                eller={"sol": (-128, 380), "sag": (128, 380)})
+        kisi(c, 420, 1520, 2.0, "burak", db, t)
+        isik(c, 0.9)
+        return
     ger = ease(ramp(u, 0.15, 0.5)) * (1 - ease(ramp(u, 1.1, 1.5)))
     kisi(c, 560, 1180 - 30 * ger, 1.45, "burak", burak_st(t), t)
     isik(c, 0.9)
