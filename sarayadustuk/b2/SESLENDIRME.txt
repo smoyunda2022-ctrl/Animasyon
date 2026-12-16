@@ -1,0 +1,73 @@
+1520'DE UYANDIK - BÖLÜM 2 "HÜNKÂR'IN MUTFAĞI" - SESLENDİRME
+==========================================================
+Her repliği ayrı üret, dosyayı KOD.mp3 olarak adlandır (ör. A01.mp3).
+Hepsini tek zip yap. Toplam 11 replik.
+Emre ve Burak 1. bölümle AYNI ses ve ayarlarla üretilsin.
+Model: Eleven v4 · Dil: Turkish
+
+
+################################################
+1) EMRE - PANİK OLAN (1 replik)
+################################################
+Ses       : Yunus - Charismatic Turkish Male
+Voice ID  : Q5n6GDIjpN0pLOlycRFT
+Stability      : %35
+Similarity     : %75
+Clone strength : %50
+Language       : Turkish
+
+E06 — [whispering, panicked, through gritted teeth] Kanka... ikisi de daha Osmanlı'ya gelmemiş!
+
+
+################################################
+2) BURAK - RAHAT, FIRSATÇI (4 replik)
+################################################
+Ses       : Can Seçkin - Breathy and Deep
+Voice ID  : rSuyucEH95GpZEfLV0AM
+Stability      : %45
+Similarity     : %75
+Clone strength : %50
+Language       : Turkish
+
+B06 — [grinning, confident, quick] Evet abi, biziz!
+
+B07 — [whispering, relaxed, confident] Rahat ol kanka, menemen yaparız.
+
+B08 — [casual, friendly, loud] Abi, bize domates lazım!
+
+B09 — [shrugging, casual, unbothered] Tamam, patates kızartması o zaman.
+
+
+################################################
+3) AŞÇIBAŞI - YENİ KARAKTER (5 replik)
+################################################
+Göbekli, gür sesli, otoriter ama komik bir usta.
+Yeniçeriden (Cavit Pancar) farklı ve daha yaşlı duyulsun.
+
+Ses       : Seyfullah Kartal - Deep and Muffled
+Voice ID  : mF7tIc9VLrznhGooGjaT
+Stability      : %35
+Similarity     : %75
+Clone strength : %50
+Language       : Turkish
+Yedek ses : Murat Albayrak - Powerful and Memorable (krLzmW3By9JzaVy294Ux)
+
+A01 — [booming, relieved, excited] Hah! Bolu'dan gelen yeni aşçılar siz misiniz?!
+
+A02 — [proud, loud, commanding] Bu akşam Hünkârımızın sofrasına sizin yemeğiniz çıkacak!
+
+A03 — [confused, frowning] Domates de ne?!
+
+A04 — [suspicious, slow, narrowing eyes] Patates... o da ne?
+
+A05 — [shouting, commanding] Sofraya bir saat!
+
+
+------------------------------------------------
+İPUÇLARI
+- [köşeli parantez] içindekiler duygu etiketi. Sesli okunuyorsa etiketi sil,
+  duyguyu Stability ile ver (düşük = daha duygulu, yüksek = daha düz).
+- "Hünkârımızın" şapkalı yazıldı; yanlış okursa "Hünkarımızın" diye dene.
+- A03 ve A04 kısa, şaşkın ve gerçekten "bu ne" der gibi okunsun; espriyi bunlar taşıyor.
+- B07 ve E06 fısıltı; çok kısık çıkarsa etiketten "whispering" yerine "quietly" yaz.
+- Aşçıbaşı sesi bu hesapta açılmazsa yedek sesi kullan ya da söyle, başkasını bulurum.
