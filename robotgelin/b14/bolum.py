@@ -32,7 +32,7 @@ LINES = {
     "N55": ["Tartın bozuk senin!", "Al oğlum, dolma."],
     "M17": ["Anne, doydum valla..."],
     "N56": ["Börek de ye!", "Baklava da var!", "Ye, ye!"],
-    "M18": ["Anne... nefes...", "alamıyorum."],
+    "M18": ["Anne...", "nefes... alamıyorum."],
     "L47": ["Nazife Hanım,", "siz de çok zayıflamışsınız.", "Acil dolma gerekli."],
     "N57": ["Yok yok!", "Ben tokum kızım...", "ben gideyim!"],
 }
@@ -84,7 +84,7 @@ def _plan():
     E["TOPLAM"] = E["DONGU2"] + 0.45
     E["TAKIP"] = E["LINA"] + 0.1
     E["BEGEN"] = E["DOYDUM"] + 0.3
-    E["H_T0"] = B["M18"] - 0.1                         # kanca: "Anne... nefes... alamıyorum." + düğme kameraya
+    E["H_T0"] = B["M18"] + _kel("M18", 1)["start"] - 0.15   # kanca: "nefes... alamıyorum." + düğme kameraya
     E["HK"] = E["LINA"] - E["H_T0"]
     E["SONKAPI"] = E["DONGU"]
     E["KAFA"] = -99.0
@@ -843,7 +843,7 @@ def st(ifade, t, k=None, ad="", **kw):
     return tepki(ad, t, d)
 
 
-POP.update(mehmet=(TABAK1 + 0.14, BOREK + 0.14, BAKLAVA + 0.14, YE2 + 0.14), lina=(ACIL,))
+POP.update(mehmet=(BASLA["L46"] + _kel("L46", 6)["start"] + 0.12, TABAK1 + 0.14, BOREK + 0.14, BAKLAVA + 0.14, YE2 + 0.14), lina=(ACIL,))
 
 
 def dunya(k_, lx, ly):
@@ -1909,6 +1909,8 @@ def gobek(t):
     g += 0.16 * ease(ramp(t, BAKLAVA + 0.12, BAKLAVA + 0.3))
     g += 0.14 * ease(ramp(t, YE2 + 0.12, YE2 + 0.3))
     g += 0.18 * ramp(t, BASLA["M18"], PATLA)
+    T1 = BASLA["L46"] + _kel("L46", 6)["start"]
+    g -= 0.2 * ease(ramp(t, T1 - 0.75, T1 - 0.45)) * (1 - ease(ramp(t, T1 + 0.08, T1 + 0.16)))
     return min(1.0, g)
 
 
@@ -2108,9 +2110,14 @@ def c_sahne(c, t):
     elif ad == "TARTI":                                            # Lina'nın gözü: +4 KG
         mekan(c, "salon", 300, karart=0.3)
         zoom(c, 1.0 + 0.04 * yav, 540, 1000)
-        dm = st("gulumse_kapali", t, None, "m", bak=(0.2, 0.3), kizar=0.6,
-                eller={"sol": (-95, 310), "sag": (95, 330)}, el_sol="acik", el_sag="acik")
+        T1 = BASLA["L46"] + _kel("L46", 6)["start"]
+        cek = T1 - 0.75 <= t < T1 + 0.1
+        dm = st("bos" if cek else ("saskin" if t < T1 + 0.6 else "gulumse_kapali"), t, None, "m",
+                bak=(0.2, -0.2) if cek else (0.2, 0.3), kizar=1.0 if cek else 0.6, oval=T1 + 0.1 <= t < T1 + 0.6,
+                eller={"sol": (-95, 310), "sag": (95, 330)}, el_sol="acik", el_sag="acik", bas_dy=-12 if cek else 0)
         mehmet(c, 540, 880, 1.45, dm, t, golge=False)
+        if cek:
+            ter(c, 540 + 180, 880 - 250, t, 1.0)
         masa(c, 1600)
         u = t - BASLA["L46"]
         kil = ease(ramp(u, -0.1, 0.25))
@@ -2118,7 +2125,7 @@ def c_sahne(c, t):
         dort = _kel("L46", 6)["start"]
         kg = 4 * ease(ramp(u, dort - 0.4, dort + 0.1))
         hud(c, t, "LİN-4 · VÜCUT ANALİZİ")
-        hedef(c, 540, gy, 230, t, "+%d KG" % round(kg) if u > dort - 0.4 else "TARANIYOR...",
+        hedef(c, 540, gy, 230, t, "+%d KG" % round(kg) if u > dort + 0.05 else ("NEFES TUTULDU!" if u > dort - 0.75 else "TARANIYOR..."),
               (1, 0.3, 0.3) if kg > 0.5 else (0.3, 1, 0.5), kil, alt=True)
         # küçük grafik (sol üst, yüzün solunda)
         c.save(); c.translate(45, 560)
@@ -2176,10 +2183,27 @@ def c_sahne(c, t):
                 el_sol="acik", el_sag="acik")
         mehmet(c, 540, 860, 1.6, dm, t, golge=False)
         masa(c, 1600)
-        dolma_tabak(c, 540, 1650, 1.1, 7)
+        u = t - BASLA["M17"]
+        gir = ease(ramp(u, 0.45, 0.8)) * (1 - ease(ramp(u, 1.25, 1.6)))
+        dolma_tabak(c, 540, 1650, 1.1, 7 if u < 1.0 else 9)
+        if gir > 0:                                                # sinsi el: soldan girer, dolmayı bırakır
+            K_ = M.KARAKTER["nazife"]
+            hx_, hy_ = -150 + 620 * gir, 1560
+            c.move_to(-200, 1500); c.line_to(hx_ - 60, hy_ - 20); c.set_source_rgb(*M.OUT); c.set_line_width(118); c.stroke()
+            c.move_to(-200, 1500); c.line_to(hx_ - 60, hy_ - 20); c.set_source_rgba(*hx(K_["ust"])); c.set_line_width(110); c.stroke()
+            c.save(); c.translate(hx_, hy_); c.rotate(math.pi / 2 + 0.25)
+            el_gercek(c, "acik", True, K_["ten"], 0.55)
+            c.restore()
+            if u < 1.0:
+                for j in range(2):
+                    c.save(); c.translate(hx_ + 30 + 40 * j, hy_ + 25); c.rotate(0.3)
+                    yuv(c, -24, -13, 48, 26, 12); dol(c, "#5f7a2e", 3); c.restore()
     elif ad == "NEFES":                                            # yakın plan: düğmeler gerilir, biri uçar
         mekan(c, "salon", 300, bulanik=True)
         zoom(c, 1.0 + 0.05 * ramp(t, NEFES - 0.5, PATLA), 540, 1250)
+        zd = ease(ramp(t, H_T0 - 0.45, H_T0)) * (1 - ease(ramp(t, H_T0 + 0.05, H_T0 + 0.5)))   # düğmeye dalış
+        if zd > 0:
+            zoom(c, 1 + 0.55 * zd, 540, 980 + 1.5 * dugme_y(gobek(t)))
         nf = math.sin((t - NEFES) * 9)
         g = gobek(t)
         dm = st("panik" if t >= BASLA["M18"] + 0.8 else "uzgun", t, _k(t, "M"), "m", bak=(0, -0.1), oval=t >= BASLA["M18"] + 0.8,
@@ -2208,6 +2232,9 @@ def c_sahne(c, t):
         ciz(c, "nazife", 830 + 25 * adim, 1000, 1.3, dn, t, golge=False)
         masa(c, 1600)
         dolma_tabak(c, lx, 1000 + 1.38 * (310 - 120 * adim), 0.95, 9)
+        tz = BASLA["L47"] + _kel("L47", 2)["start"]
+        if tz <= t < ACIL:
+            hedef(c, 855, 1150, 100, t, "KİLO: DÜŞÜK ⚠", (1, 0.55, 0.1), ease(ramp(t, tz, tz + 0.25)))
         if t >= ACIL:
             damga(c, "ACİL DOLMA!", 540, 500, ACIL, t, "#ff2a2a", 70, -0.1)
     elif ad == "KACIS":                                            # kaynana kaçar
@@ -2301,7 +2328,7 @@ def takip_kutu(c, t, TAKIP=TAKIP):
         return
     tik = t >= TAKIP + 0.75
     pop = 1 + 0.18 * math.sin(math.pi * ramp(t, TAKIP + 0.75, TAKIP + 0.95))
-    c.save(); c.translate(770 + 300 * (1 - ease(p)), 560); c.scale(1.25 * pop, 1.25 * pop)
+    c.save(); c.translate(770 + 300 * (1 - ease(p)), 495); c.scale(1.25 * pop, 1.25 * pop)
     yuv(c, -170, -38, 340, 76, 38); c.set_source_rgba(*hx("#1fbf4a" if tik else "#e8202a", 0.92 * p)); c.fill()
     yazi(c, "TAKİP EDİLDİ ✓" if tik else "+ TAKİP ET", 0, 14, 38, "#ffffff", 0, p)
     q = ease(ramp(t, TAKIP + 0.3, TAKIP + 0.7))
@@ -2636,14 +2663,19 @@ def miks(yol):
     sfx(fx("hud_tarama"), TARTI, 0.4)
     sfx(fx("sayac_dolum"), BASLA["L46"] + _kel("L46", 6)["start"] - 0.4, 0.35)
     sfx(fx("alarm_robot"), BASLA["L46"] + _kel("L46", 6)["start"] + 0.1, 0.25)
-    sfx(fx("seyirci_kahkaha2"), L("L46") - 0.05, 0.4)
+    T1 = BASLA["L46"] + _kel("L46", 6)["start"]
+    sfx(kumas_gerilme(0.5), T1 - 0.75, 0.3)
+    sfx(fx("yay_boing"), T1 + 0.08, 0.55)
+    sfx(fx("seyirci_kahkaha2"), T1 + 0.2, 0.45)
     # yemek yağmuru
     for v in (TABAK1, BOREK, BAKLAVA, YE2):
         sfx(fx("kasik_tabak"), v + 0.12, 0.55)
         sfx(gum_ses(), v + 0.13, 0.28)
     for v in (TABAK1, BOREK, BAKLAVA, YE2):
         sfx(fx("yay_boing"), v + 0.2, 0.28)
-    sfx(fx("seyirci_aww"), L("M17") - 0.3, 0.3)
+    sfx(fx("kayma_surukle"), BASLA["M17"] + 0.45, 0.35)
+    sfx(fx("kasik_tabak"), BASLA["M17"] + 1.0, 0.4)
+    sfx(fx("seyirci_kahkaha2"), BASLA["M17"] + 1.1, 0.4)
     sfx(fx("seyirci_kahkaha2"), YE2 + 0.3, 0.4)
     sfx(fx("kart_gecis"), BEGEN + 0.3, 0.2)
     # nefes: düğmeler gerilir, biri uçar
@@ -2651,11 +2683,13 @@ def miks(yol):
     sfx(kalp(LINA - NEFES), NEFES, 0.5)
     sfx(kumas_gerilme(PATLA - NEFES), NEFES, 0.35)
     sfx(fx("metal_ucus"), PATLA - 0.02, 0.45)
+    sfx(fx("crash_zoom"), H_T0 - 0.45, 0.3)
     sfx(cam_catlak(), PATLA + 0.24, 0.8)
     sfx(fx("seyirci_gasp"), PATLA + 0.3, 0.45)
     # Lina tabağı uzatır
     muz(kes(dongu("muzik_sitcom", DONGU - LINA), DONGU - LINA, 0.25), LINA, 0.22)
     sfx(fx("robot_servo"), LINA + 0.05, 0.3)
+    sfx(fx("hud_tarama"), BASLA["L47"] + _kel("L47", 2)["start"], 0.35)
     sfx(fx("kart_gecis"), TAKIP, 0.3)
     sfx(fx("takip_bip"), TAKIP + 0.75, 0.5)
     sfx(fx("robot_acil"), ACIL - 0.05, 0.3)
@@ -2683,10 +2717,10 @@ def miks(yol):
     m.yaz(yol)
 
 
-GUM_Y = 420
+GUM_Y = 1080
 GUM_KEL = [("OĞLUM", 0, "#ffffff"), ("ZAYIFLAMIŞ!", 1, "#ffffff")]
-GUM_T = [0.05, 0.45]
-GUM_BIT = 2.3
+GUM_T = [0.12, 0.5]
+GUM_BIT = 1.9
 
 
 def kare_final(t):
