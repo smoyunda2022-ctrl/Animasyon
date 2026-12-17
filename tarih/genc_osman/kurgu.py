@@ -34,6 +34,7 @@ for i in range(1, 14):
     else:
         break
 
+LOOP = True   # son kare = ilk kare
 YIL = {"A02": ("1618", "TAHTA ÇIKIŞ"), "A04": ("1621", "HOTİN SEFERİ"), "A08": ("1622", "MAYIS · İSYAN")}
 
 # ---------------- ses yardımcıları ----------------
@@ -73,6 +74,8 @@ TOPLAM = PLAN[-1]["t1"] + 0.6
 for p in PLAN:
     gor = p["t1"] - p["t0"] + XF
     p["hiz"] = max(0.85, min(1.0, p["ks"] / gor))   # yetmezse 0.85x'e kadar yavaşlat, kalanı son kare + zoom
+    if p["s"] == "S13":                              # loop: S01'in tersi, tamamı oynasın ve ilk kareye dönsün
+        p["hiz"] = (p["ks"] - 1 / 24) / (TOPLAM - p["t0"])
 
 # ---------------- kare okuma ----------------
 _cache = {}
@@ -101,6 +104,8 @@ def sahne_kare(p, tl):
     im = Image.fromarray(fr[i])
     dur = p["t1"] - p["t0"] + XF
     z = 1.0 + 0.06 * min(1, tl / dur)          # yavaş push-in
+    if p["s"] == "S13":                        # loop: geri zoom, sonda z=1 (açılış karesi)
+        z = 1.0 + 0.06 * max(0, 1 - tl / (TOPLAM - p["t0"]))
     if ts * 24 > len(fr) - 1:                  # klip bitti: son karede ekstra zoom
         z += 0.04 * (ts - (len(fr) - 1) / 24)
     cw, ch = 720 / z, 1280 / z
@@ -251,10 +256,10 @@ def kare(T):
         img = sahne_kare(PLAN[-1], T - PLAN[-1]["t0"])
     img = img * VIN
     # açılış: siyahtan
-    if T < 0.25:
+    if T < 0.25 and not LOOP:
         img *= T / 0.25
     # son: kararma
-    if T > TOPLAM - 0.5:
+    if T > TOPLAM - 0.5 and not LOOP:
         img *= max(0, (TOPLAM - T) / 0.5)
     img += RNG.normal(0, 4, (H // 2, W // 2, 1)).repeat(2, 0).repeat(2, 1)
     ov = overlay(T).astype(np.float32)
@@ -283,7 +288,8 @@ def muzik(n):
     bpm = 75; aralik = 60 / bpm
     k = PLAN[1]["ses_t"] if len(PLAN) > 1 else 2
     tb = k
-    while tb < n / SR - 0.5:
+    dur_son = next((q["t0"] for q in PLAN if q["s"] == "S11"), n / SR)   # S11'den sonra davul susar
+    while tb < min(n / SR - 0.5, dur_son - 0.3):
         for alt, guc in ((0, 1.0), (aralik * 1.5, 0.55)):
             s0 = int((tb + alt) * SR)
             if s0 >= n: continue
@@ -330,13 +336,23 @@ def miks():
             yerlestir(bg, oku(os.path.join(SFX1, "kalabalik_gel.mp3")), p["t0"], 0.55)
             yerlestir(bg, oku(os.path.join(SFX1, "kalabalik_gel.mp3")), p["t0"] + 2.6, 0.45)
             yerlestir(bg, oku(os.path.join(SFX1, "kos_davul.mp3")), p["t0"], 0.4)
+        if p["s"] == "S09":
+            yerlestir(bg, oku(os.path.join(SFX2, "misafir_ugultu.mp3")), p["t0"], 0.3)
+        if p["s"] == "S10":
+            yerlestir(bg, oku(os.path.join(SFX1, "uzak_davul.mp3")), p["t0"] + 0.2, 0.35)
+        if p["s"] == "S11":
+            yerlestir(bg, oku(os.path.join(SFX2, "korku_sting.mp3")), p["t1"] - 2.2, 0.35)
+        if p["s"] == "S12":
+            yerlestir(bg, oku(os.path.join(SFX2, "duygusal_keman.mp3")), p["t0"] + 0.3, 0.45)
+        if p["s"] == "S13":
+            yerlestir(bg, oku(os.path.join(SFX1, "davul_vurus.mp3")), p["ses_t"] - 0.1, 0.6)
         if p["s"] == "S06":
             yerlestir(bg, oku(os.path.join(SFX1, "muz_gizem.mp3")), p["t0"], 0.25)
     mix = ses + bg
-    fade = np.ones(n, np.float32); L = int(0.5 * SR); fade[-L:] = np.linspace(1, 0, L)
+    fade = np.ones(n, np.float32); L = int(0.5 * SR); fade[-L:] = np.linspace(1, 0, L) if not LOOP else np.linspace(1, 0.6, L)
     return mix * fade
 
-def render(ad="GENC_OSMAN_TASLAK"):
+def render(ad="GENC_OSMAN_B1"):
     os.makedirs(os.path.join(KOK, "render"), exist_ok=True)
     wav = os.path.join(SCR, "go_mix.f32")
     miks().astype(np.float32).tofile(wav)
