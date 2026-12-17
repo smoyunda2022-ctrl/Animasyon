@@ -1,0 +1,66 @@
+ROBOT GELİN - BÖLÜM 13 "PARMAK TESTİ" - SESLENDİRME
+===================================================
+Her repliği ayrı üret, dosyayı KOD.mp3 olarak adlandır (ör. L43.mp3).
+Hepsini tek zip yap. Toplam 9 replik.
+Karakterler her bölüm aynı duyulsun diye sesleri ve ayarları DEĞİŞTİRME.
+Model: Eleven v4 · Dil: Turkish
+
+
+################################################
+1) MEHMET - OĞUL (1 replik)
+################################################
+Ses       : Arman Yılmazkurt - Upbeat and Casual
+Voice ID  : qUGjOGoUuQBTUqwY8n0e
+Stability      : %40
+Similarity     : %75
+Clone strength : %50
+Language       : Turkish
+
+M16 — [panicked, rushing, holding the chair] Anne in oradan, düşeceksin!
+
+
+################################################
+2) NAZİFE - KAYNANA (5 replik)
+################################################
+Ses       : Dilek Iyigun - Emotional Story Voice (önceki bölümlerdeki ses)
+Stability      : %25
+Similarity     : %75
+Clone strength : %50
+Language       : Turkish
+
+N49 — [suspicious, slow whisper, pulling on a white glove] Bakalım bu evde temizlik var mı...
+
+N50 — [annoyed, surprised, squinting at her finger] Hıh! Tertemiz... şansına!
+
+N51 — [triumphant, pointing up, climbing] Avize! Avizeye bakmadın sen!
+
+N52 — [victorious, loud, gloating] Hıh! Buldum! Toz!
+
+N53 — [embarrassed, mumbling, changing the subject] Neyse... ben çay demleyeyim.
+
+
+################################################
+3) LİNA - ROBOT GELİN (3 replik)
+################################################
+Ses       : Eda Atlas
+Voice ID  : mBUB5zYuPwfVE6DTcEjf
+Stability      : %90
+Similarity     : %85
+Clone strength : %60
+Language       : Turkish
+Not: Temiz kaydet, robot efektini ben eklerim.
+
+L43 — [flat, robotic, emotionless] Toz bulunamadı.
+
+L44 — [flat, robotic, calm] Avize temizlendi. Yüzde yüz.
+
+L45 — [flat, robotic, analytical, polite] Toz kaynağı: eldiveniniz. Son yıkanma: on bir yıl önce.
+
+
+------------------------------------------------
+İPUÇLARI
+- Sayılar yazıyla yazıldı ("yüzde yüz", "on bir"), böyle bırak.
+- N49 fısıltı gibi, gerilimli; video bununla açılıyor, kanca bu replik.
+- N52 zafer çığlığı, N53 ise tam tersi: utanmış, kısık, laf değiştiren mırıltı. Bu zıtlık son esprinin özü.
+- L45'te "eldiveniniz"den sonra kısa bir duraklama olsun.
+- [köşeli parantez] okunursa etiketi sil, duyguyu Stability ile ver.
