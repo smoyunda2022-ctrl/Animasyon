@@ -322,6 +322,14 @@ def miks():
             yerlestir(bg, oku(os.path.join(SFX1, "kalabalik_gel.mp3")), p["t0"] + 0.3, 0.25)
         if p["s"] == "S05":
             yerlestir(bg, oku(os.path.join(SFX1, "saray_ortam.mp3")), p["t0"], 0.35)
+        if p["s"] == "S07":
+            yerlestir(bg, oku(os.path.join(SFX2, "tencere_tonk.mp3")), p["t0"] + 0.4, 0.5)
+            yerlestir(bg, oku(os.path.join(SFX2, "su_sicrama.mp3")), p["t0"] + 0.7, 0.45)
+            yerlestir(bg, oku(os.path.join(SFX1, "kalabalik_gel.mp3")), p["t0"] + 0.2, 0.45)
+        if p["s"] == "S08":
+            yerlestir(bg, oku(os.path.join(SFX1, "kalabalik_gel.mp3")), p["t0"], 0.55)
+            yerlestir(bg, oku(os.path.join(SFX1, "kalabalik_gel.mp3")), p["t0"] + 2.6, 0.45)
+            yerlestir(bg, oku(os.path.join(SFX1, "kos_davul.mp3")), p["t0"], 0.4)
         if p["s"] == "S06":
             yerlestir(bg, oku(os.path.join(SFX1, "muz_gizem.mp3")), p["t0"], 0.25)
     mix = ses + bg
