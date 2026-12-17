@@ -1,0 +1,31 @@
+1520'DE UYANDIK - BÖLÜM 2 "HÜNKÂR'IN MUTFAĞI" - LEONARDO PROMPTLARI
+=================================================================
+Ayarlar: 9:16 (768x1344), 4 üretim, Style: Illustration (yoksa Dynamic).
+1. bölümdeki görsellerle aynı ayarı kullan ki stil tutsun. Beğendiğini upscale et.
+İnsan, hayvan, yazı ya da duvarda insan resmi çıkarsa o sonucu kullanma, yeniden üret.
+Karakterleri (aşçıbaşı, Emre, Burak, dede) ben çiziyorum, görsellerde kimse olmayacak.
+Elimizde zaten mutfağın geniş açısı var (08_mutfak), aşağıdakiler yeni.
+
+-------------------------------------------------------------
+M1 - MUTFAK KAPISI (koridordan mutfağa dalış, kanca)
+-------------------------------------------------------------
+Eye-level first-person view from a dim Ottoman palace stone corridor looking through a wide open wooden double door into a bright busy palace kitchen in 1520, thick white steam and warm orange firelight pouring out of the doorway, huge copper cauldrons visible inside, stone pointed arch around the door, completely empty, nobody in the scene, no people, no text, 2D cartoon illustration style, flat shading with soft gradients, clean dark outlines, rich warm colors, cinematic lighting
+
+-------------------------------------------------------------
+M2 - TEZGÂH YAKIN (konuşma sahneleri, domates/patates esprisi)
+-------------------------------------------------------------
+Eye-level view of a long thick wooden kitchen worktable in an Ottoman palace kitchen in 1520, on the table: eggplants, onions, garlic, lemons, a sack of rice, bowls of spices, a big wooden cutting board with a knife, copper pans and ladles, huge copper cauldrons with fire and steam in the blurred background, hanging copper pots, stone arches, empty space in the middle of the table for characters standing behind it, absolutely no tomatoes, no potatoes, no red round vegetables, nobody in the scene, no people, no text, 2D cartoon illustration style, flat shading with soft gradients, clean dark outlines, rich warm colors
+
+-------------------------------------------------------------
+M3 - DEV KAZAN YAKIN (fokurdayan kazan, gong anı)
+-------------------------------------------------------------
+Close view of a giant copper cauldron boiling over a wood fire in an Ottoman palace kitchen in 1520, big bubbles and thick steam rising, a large wooden ladle leaning on the rim, glowing embers and flames under it, stone wall and arch behind, a big bronze gong hanging on the right side, dramatic warm firelight, nobody in the scene, no people, no text, 2D cartoon illustration style, flat shading with soft gradients, clean dark outlines, rich warm colors
+
+-------------------------------------------------------------
+M4 - KÖŞEDEKİ OCAK (dedenin göründüğü köşe)
+-------------------------------------------------------------
+A dim quiet corner of an Ottoman palace kitchen in 1520, a small charcoal brazier with a dented antique copper teapot steaming on it, a low wooden stool next to it, a small round copper tray with one Turkish tulip shaped glass, a small oil lamp on a stone ledge, soft mysterious light, the busy bright kitchen fire glow far behind, completely empty, nobody in the scene, no people, no text, 2D cartoon illustration style, flat shading with soft gradients, clean dark outlines, rich warm colors, cinematic dim lighting
+
+-------------------------------------------------------------
+ÖNCELİK: M2 ve M1 şart, M3 ve M4 olursa çok iyi olur.
+Gelmezse elimizdeki 08_mutfak ile çizimle tamamlarım.
