@@ -1,0 +1,6 @@
+KURGU NOTLARI (kullanıcı istekleri)
+- Logo %50 şeffaflıkla videoda olacak (tarih/marka/logo_biraztarihten*.png)
+- "@biraztarihten" yazılı filigran videoda olacak
+- Klip sesleri kapalı; arka plan sesi/müzik/efekt sonradan eklenecek
+- Ses-video senkronu: video yetmezse 0.9x yavaşlatma vb. tüm parçalar gelince karar verilecek
+- Platformda "yapay zekâ ile oluşturuldu" etiketi açılacak
