@@ -78,9 +78,11 @@ def _plan():
     B["N53"] = E["KACIS"] + 0.1
     E["SKOR1"] = B["N53"] + 0.35
     E["DONGU"] = son("N53") + 0.1
-    E["DONGU2"] = E["DONGU"] + 1.05
+    E["DONGU2"] = E["DONGU"] + 0.95
     E["TOPLAM"] = E["DONGU2"] + 0.45
     E["TAKIP"] = E["SANDALYE"] + 0.1
+    E["H_T0"] = B["M16"] - 0.1                         # kanca: "Anne in oradan, düşeceksin!"
+    E["HK"] = son("M16") + 0.2 - E["H_T0"]
     E["BEGEN"] = B["N52"] + 1.0
     E["SONKAPI"] = E["DONGU"]
     E["KAFA"] = -99.0
@@ -1413,33 +1415,129 @@ M.KARAKTER["cakma"] = dict(M.KARAKTER["lina"], ten="#efe2c8", ust="#f39ac0", goz
 RAF_X0 = 790
 
 # ---------------------------------------------------------------- B13: eldiven, raf, dolap, avize, sandalye
+# ---------------------------------------------------------------- gerçekçi eller (parmaklı) + eldiven
+def _ten_tonu(ten, f):
+    r, g, b = hx(ten)[:3]
+    if f >= 1:
+        return (min(1, r + (1 - r) * (f - 1)), min(1, g + (1 - g) * (f - 1)), min(1, b + (1 - b) * (f - 1)))
+    return (r * f, g * f, b * f)
+
+
+def parmak(c, x0, y0, L, w, aci, ten, tirnak=True, kumas=False):
+    c.save(); c.translate(x0, y0); c.rotate(aci)
+    w2 = w * 0.86
+    c.new_path()
+    c.move_to(-w / 2, 0); c.line_to(-w2 / 2, -L + w2 / 2)
+    c.arc(0, -L + w2 / 2, w2 / 2, math.pi, 2 * math.pi)
+    c.line_to(w / 2, 0); c.close_path()
+    g = cairo.LinearGradient(-w / 2, 0, w / 2, 0)
+    g.add_color_stop_rgb(0, *_ten_tonu(ten, 0.86)); g.add_color_stop_rgb(0.45, *_ten_tonu(ten, 1.06))
+    g.add_color_stop_rgb(1, *_ten_tonu(ten, 0.8))
+    c.set_source(g); c.fill_preserve()
+    c.set_source_rgb(*(M.OUT if kumas else _ten_tonu(ten, 0.55))); c.set_line_width(3.2); c.stroke()
+    for q in (0.38, 0.7):
+        yy = -L * q
+        c.new_path(); c.move_to(-w * 0.28, yy); c.curve_to(-w * 0.1, yy - 4, w * 0.1, yy - 4, w * 0.28, yy)
+        c.set_source_rgba(*_ten_tonu(ten, 0.62), 0.75); c.set_line_width(2.2); c.stroke()
+    if kumas:                                                                # eldiven dikişi
+        c.new_path(); c.move_to(0, -6); c.line_to(0, -L + w2 * 0.6)
+        c.set_source_rgba(0.55, 0.55, 0.58, 0.7); c.set_line_width(1.8); c.set_dash([5, 4]); c.stroke(); c.set_dash([])
+    elif tirnak:
+        tw, th = w2 * 0.62, w2 * 0.72
+        yuv(c, -tw / 2, -L + w2 * 0.2, tw, th, tw * 0.45)
+        c.set_source_rgb(*_ten_tonu(ten, 1.32)); c.fill_preserve()
+        c.set_source_rgba(*_ten_tonu(ten, 0.7), 0.8); c.set_line_width(1.6); c.stroke()
+    c.restore()
+
+
+def _el_govde(c, ten, kumas, yumruk):
+    c.new_path()
+    if yumruk:
+        c.move_to(-60, -62); c.curve_to(-20, -76, 20, -76, 60, -62)
+        c.curve_to(70, -20, 66, 30, 50, 56); c.curve_to(20, 70, -20, 70, -52, 56)
+        c.curve_to(-68, 30, -70, -20, -60, -62)
+    else:
+        c.move_to(-62, -58); c.curve_to(-30, -70, 30, -70, 62, -58)
+        c.curve_to(70, -10, 64, 40, 50, 62); c.curve_to(20, 76, -20, 76, -50, 62)
+        c.curve_to(-66, 40, -70, -10, -62, -58)
+    c.close_path()
+    g = cairo.RadialGradient(0, -14, 10, 0, -14, 90)
+    g.add_color_stop_rgb(0, *_ten_tonu(ten, 1.08)); g.add_color_stop_rgb(1, *_ten_tonu(ten, 0.8))
+    c.set_source(g); c.fill_preserve()
+    c.set_source_rgb(*(M.OUT if kumas else _ten_tonu(ten, 0.55))); c.set_line_width(3.5); c.stroke()
+
+
+def el_gercek(c, el, sag, ten, s=1.0, kumas=False, tirnak=True, kir=0.0):
+    """Parmaklı el (yerel: parmaklar -y yönünde). el: acik / yumruk / isaret. kumas = beyaz eldiven."""
+    yon = 1 if sag else -1
+    c.save(); c.scale(s, s)
+    if el == "acik":
+        boy = [100, 114, 106, 84]; xs = [26, 2, -22, -46]
+        for i in range(4):
+            parmak(c, yon * xs[i], -52, boy[i], 31 - 2 * i, yon * math.radians(4 - 4 * i), ten, tirnak, kumas)
+        _el_govde(c, ten, kumas, False)
+        parmak(c, yon * 56, 10, 78, 34, yon * math.radians(52), ten, tirnak, kumas)
+    else:
+        if el == "isaret":                                                   # işaret parmağı dümdüz uzanır
+            parmak(c, yon * 39, -56, 118, 31, yon * math.radians(2), ten, tirnak, kumas)
+            if kir > 0:
+                elips(c, yon * 40, -160, 17, 15); c.set_source_rgba(0.4, 0.38, 0.34, 0.9 * kir); c.fill()
+                for k in range(5):
+                    elips(c, yon * (32 + 4 * k), -150 + 8 * k, 6, 4); c.set_source_rgba(0.35, 0.33, 0.3, 0.7 * kir); c.fill()
+        _el_govde(c, ten, kumas, True)
+        for i in range(4):
+            if el == "isaret" and i == 0:
+                continue
+            xx = yon * (39 - 26 * i)
+            yuv(c, xx - 15, -112 + 4 * abs(i - 1.5), 30, 56, 14)
+            g = cairo.LinearGradient(0, -112, 0, -56)
+            g.add_color_stop_rgb(0, *_ten_tonu(ten, 1.04)); g.add_color_stop_rgb(1, *_ten_tonu(ten, 0.8))
+            c.set_source(g); c.fill_preserve()
+            c.set_source_rgb(*(M.OUT if kumas else _ten_tonu(ten, 0.55))); c.set_line_width(3); c.stroke()
+            elips(c, xx, -96 + 4 * abs(i - 1.5), 9, 6); c.set_source_rgba(1, 1, 1, 0.3); c.fill()
+        parmak(c, yon * 60, 20, 66, 34, yon * math.radians(-12), ten, tirnak, kumas)
+    if kumas:                                                                # el sırtı dikişleri
+        for k in range(3):
+            xx = yon * (26 - 24 * k)
+            c.new_path(); c.move_to(xx, -50); c.line_to(xx * 0.7, 30)
+            c.set_source_rgba(0.55, 0.55, 0.58, 0.7); c.set_line_width(2); c.set_dash([6, 5]); c.stroke(); c.set_dash([])
+    c.restore()
+
+
 ELDIVEN = {"kir": 0.0}
-_kol_13_eski = M._kol
 
 
 def _kol13(c, K, sx, sy, hxp, hyp, yon, el="acik"):
-    """Kaynananın sağ eli beyaz eldivenli; 'isaret' = işaret parmağı uzatılmış."""
-    if K.get("eldiven") != yon:
-        return _kol_13_eski(c, K, sx, sy, hxp, hyp, yon, el)
-    K2 = dict(K, ten="#fbfbfb")
-    isaret = el == "isaret"
-    hx_, hy_ = _kol_13_eski(c, K2, sx, sy, hxp, hyp, yon, "yumruk" if isaret else el)
-    ex, ey, _, _ = M._ik(sx, sy, hxp, hyp, yon)
-    a = math.atan2(hy_ - ey, hx_ - ex)
-    ca, sa = math.cos(a), math.sin(a)
+    """Kol + parmaklı gerçekçi el. Kaynananın 'eldiven' tarafı beyaz eldivenli."""
+    ex, ey, hx_, hy_ = M._ik(sx, sy, hxp, hyp, yon)
+    if hyp < sy:                                                       # kol yukarıdaysa dirsek dışa baksın
+        ex2, ey2, _, _ = M._ik(sx, sy, hxp, hyp, -yon)
+        if ex2 * sx > ex * sx:
+            ex, ey = ex2, ey2
     c.set_line_cap(1)
-    c.move_to(hx_ - ca * 24, hy_ - sa * 24); c.line_to(hx_ - ca * 44, hy_ - sa * 44)       # manşet
-    c.set_source_rgb(*M.OUT); c.set_line_width(62); c.stroke()
-    c.move_to(hx_ - ca * 24, hy_ - sa * 24); c.line_to(hx_ - ca * 44, hy_ - sa * 44)
-    c.set_source_rgb(0.97, 0.97, 0.97); c.set_line_width(54); c.stroke()
-    elips(c, hx_, hy_, 28, 30); dol(c, "#fbfbfb", 4)
-    if isaret:
-        c.move_to(hx_ + ca * 14, hy_ + sa * 14); c.line_to(hx_ + ca * 56, hy_ + sa * 56)
-        c.set_source_rgb(*M.OUT); c.set_line_width(24); c.stroke()
-        c.move_to(hx_ + ca * 14, hy_ + sa * 14); c.line_to(hx_ + ca * 56, hy_ + sa * 56)
-        c.set_source_rgb(0.985, 0.985, 0.985); c.set_line_width(16); c.stroke()
-        if ELDIVEN["kir"] > 0:
-            elips(c, hx_ + ca * 54, hy_ + sa * 54, 11, 11); c.set_source_rgba(0.42, 0.4, 0.37, ELDIVEN["kir"]); c.fill()
+    for (ax, ay, bx, by) in ((sx, sy, ex, ey), (ex, ey, hx_, hy_)):
+        c.move_to(ax, ay); c.line_to(bx, by)
+        c.set_source_rgb(*M.OUT); c.set_line_width(50 + 2 * M.LW); c.stroke()
+    for (ax, ay, bx, by) in ((sx, sy, ex, ey), (ex, ey, hx_, hy_)):
+        c.move_to(ax, ay); c.line_to(bx, by)
+        c.set_source_rgba(*hx(K["ust"])); c.set_line_width(50); c.stroke()
+    a = math.atan2(hy_ - ey, hx_ - ex)
+    ux, uy = math.cos(a), math.sin(a)
+    eld = K.get("eldiven") == yon
+    robot = K.get("robot", False)
+    if eld:                                                              # fırfırlı eldiven manşeti
+        c.move_to(hx_ - 22 * ux, hy_ - 22 * uy); c.line_to(hx_ + 2 * ux, hy_ + 2 * uy)
+        c.set_source_rgb(*M.OUT); c.set_line_width(64); c.stroke()
+        c.move_to(hx_ - 22 * ux, hy_ - 22 * uy); c.line_to(hx_ + 2 * ux, hy_ + 2 * uy)
+        c.set_source_rgb(0.96, 0.96, 0.95); c.set_line_width(56); c.stroke()
+    else:
+        c.move_to(hx_ - 14 * ux, hy_ - 14 * uy); c.line_to(hx_ - 2 * ux, hy_ - 2 * uy)
+        c.set_source_rgb(*_ten_tonu(K["ust"], 0.72)); c.set_line_width(54); c.stroke()
+    c.save(); c.translate(hx_ + 10 * ux, hy_ + 10 * uy); c.rotate(a + math.pi / 2)
+    tip = el if el in ("acik", "isaret") else "yumruk"
+    el_gercek(c, tip, yon < 0, "#f7f7f4" if eld else K["ten"], 0.38, kumas=eld, tirnak=not robot,
+              kir=ELDIVEN["kir"] if eld else 0.0)
+    c.restore()
     return hx_, hy_
 
 
@@ -1448,56 +1546,42 @@ M.KARAKTER["nazife_e"] = dict(M.KARAKTER["nazife"], eldiven=-1)
 
 
 def buyuk_el(c, x, y, s, aci=0.0, kir=0.0, xray=0.0, t=0.0):
-    """Yakın plan eldivenli el: (x, y) işaret parmağının ucu, el sağa uzanır."""
+    """Yakın plan eldivenli el: (x, y) işaret parmağının ucu, kol sağa uzanır."""
+    k = 1.75
     c.save(); c.translate(x, y); c.rotate(aci); c.scale(s, s)
     # kol (mor hırka)
-    c.move_to(330, -95); c.curve_to(600, -120, 900, -140, 1300, -160); c.line_to(1300, 190)
-    c.curve_to(900, 170, 600, 150, 330, 120); c.close_path(); dol(c, "#6b3f6e", 6)
-    for k in range(5):
-        xx = 420 + k * 90
-        c.move_to(xx, -100 - k * 4); c.line_to(xx + 10, 126 + k * 3); c.set_source_rgba(0, 0, 0, 0.12); c.set_line_width(10); c.stroke()
-    # bükülü parmaklar
-    for k in range(3):
-        elips(c, 150 + k * 52, 82 + k * 6, 34, 30); dol(c, "#f4f4f4", 5)
-    # avuç
-    c.move_to(110, -40); c.curve_to(150, -95, 300, -105, 340, -70); c.line_to(345, 110)
-    c.curve_to(300, 140, 160, 130, 110, 60); c.close_path(); dol(c, "#fdfdfd", 6)
-    for k in range(3):                                     # el sırtı dikişleri
-        c.move_to(170 + k * 50, -60); c.curve_to(190 + k * 50, -20, 200 + k * 48, 20, 230 + k * 40, 60)
-        c.set_source_rgba(0.6, 0.6, 0.62, 0.7); c.set_line_width(3); c.set_dash([8, 7]); c.stroke(); c.set_dash([])
-    # başparmak
-    c.move_to(250, -80); c.curve_to(220, -150, 150, -150, 120, -120); c.curve_to(110, -100, 150, -80, 200, -60)
-    dol(c, "#f7f7f7", 5)
-    # işaret parmağı
-    yuv(c, -6, -26, 170, 52, 26); dol(c, "#ffffff", 6)
-    c.move_to(40, -26); c.line_to(40, 26); c.move_to(95, -26); c.line_to(95, 26)
-    c.set_source_rgba(0.75, 0.75, 0.78, 0.6); c.set_line_width(3); c.stroke()
-    # manşet: fırfırlı
-    c.rectangle(330, -110, 52, 240); dol(c, "#f2f2f2", 6)
-    for k in range(7):
-        elips(c, 384, -95 + k * 35, 14, 18); dol(c, "#ffffff", 3)
-    if xray > 0:                                           # Lina'nın röntgeni: içi toz dolu
+    c.move_to(400, -110); c.curve_to(650, -130, 950, -150, 1350, -170); c.line_to(1350, 210)
+    c.curve_to(950, 190, 650, 170, 400, 150); c.close_path(); dol(c, "#6b3f6e", 6)
+    for j in range(5):
+        xx = 480 + j * 95
+        c.move_to(xx, -115 - j * 4); c.line_to(xx + 10, 150 + j * 3); c.set_source_rgba(0, 0, 0, 0.12); c.set_line_width(10); c.stroke()
+    c.rectangle(370, -120, 64, 270); dol(c, "#f2f2f0", 6)                   # manşet
+    for j in range(8):
+        elips(c, 372, -106 + j * 36, 14, 18); dol(c, "#ffffff", 3)
+
+    def el_ciz(cc):
+        cc.save(); cc.scale(k, k); cc.translate(162, 26); cc.rotate(-math.pi / 2)
+        el_gercek(cc, "isaret", True, "#f7f7f4", 1.0, kumas=True, kir=kir)
+        cc.restore()
+    el_ciz(c)
+    if xray > 0:                                           # Lina'nın röntgeni: içi toz ve akar dolu
+        c.push_group(); el_ciz(c); maske = c.pop_group()
         c.push_group()
-        c.move_to(110, -40); c.curve_to(150, -95, 300, -105, 340, -70); c.line_to(345, 110)
-        c.curve_to(300, 140, 160, 130, 110, 60); c.close_path()
-        yuv(c, -6, -26, 170, 52, 26)
-        c.clip()
-        c.rectangle(-20, -160, 420, 320); c.set_source_rgba(0.35, 0.3, 0.24, 0.85); c.fill()
+        c.rectangle(-60, -260, 520, 480); c.set_source_rgba(0.33, 0.28, 0.22, 0.92); c.fill()
         r = np.random.default_rng(3)
-        for k in range(60):
-            px, py = r.uniform(0, 340), r.uniform(-90, 120)
-            elips(c, px, py, r.uniform(4, 11), r.uniform(3, 8)); c.set_source_rgba(0.62, 0.58, 0.5, 0.9); c.fill()
-        for k in range(6):                                 # kıpırdayan akarlar
-            px = 60 + k * 50 + 8 * math.sin(t * 9 + k); py = -20 + 50 * (k % 3) * 0.6 + 6 * math.cos(t * 11 + k)
-            elips(c, px, py, 10, 7); c.set_source_rgba(0.2, 0.75, 0.3, 1); c.fill()
-            for j in (-1, 1):
-                c.move_to(px - 4, py); c.line_to(px - 4 + 6 * math.sin(t * 20 + k), py + j * 12)
-                c.move_to(px + 4, py); c.line_to(px + 4 - 6 * math.sin(t * 20 + k), py + j * 12)
+        for j in range(90):
+            px, py = r.uniform(-20, 420), r.uniform(-230, 200)
+            elips(c, px, py, r.uniform(4, 12), r.uniform(3, 8)); c.set_source_rgba(0.62, 0.58, 0.5, 0.9); c.fill()
+        for j in range(8):
+            px = 30 + j * 45 + 8 * math.sin(t * 9 + j); py = -40 + 60 * (j % 3) * 0.5 + 6 * math.cos(t * 11 + j)
+            elips(c, px, py, 11, 8); c.set_source_rgba(0.2, 0.75, 0.3, 1); c.fill()
+            for q in (-1, 1):
+                c.move_to(px - 4, py); c.line_to(px - 4 + 6 * math.sin(t * 20 + j), py + q * 13)
+                c.move_to(px + 4, py); c.line_to(px + 4 - 6 * math.sin(t * 20 + j), py + q * 13)
             c.set_source_rgba(0.1, 0.4, 0.15, 1); c.set_line_width(2); c.stroke()
-        c.pop_group_to_source(); c.paint_with_alpha(xray)
-    if kir > 0:
-        for k in range(5):
-            elips(c, 14 + k * 9, -4 + (k % 2) * 10, 16 - k, 12); c.set_source_rgba(0.42, 0.4, 0.36, 0.55 * kir); c.fill()
+        desen = c.pop_group()
+        c.push_group(); c.set_source(desen); c.mask(maske); g2 = c.pop_group()
+        c.set_source(g2); c.paint_with_alpha(xray)
     c.restore()
 
 
@@ -1710,7 +1794,7 @@ def cekim(t):
         return "KACIS"
     if t < DONGU2:
         return "DONGU"
-    return "RAF2"
+    return "SANDALYE_D"
 
 
 def _cekim_bas(t):
@@ -1734,6 +1818,8 @@ def raf_el(t):
 def c_sahne(c, t):
     ad = cekim(t)
     t0 = _cekim_bas(t)
+    if ad == "SANDALYE_D":                                         # döngü: kancanın başına bağlanır
+        t = H_T0 - (TOPLAM - t); ad = "SANDALYE"; t0 = SANDALYE
     yav = t - t0
     nk = _k(t, "N")
     if ad in ("RAF", "RAF2", "RAF_M"):
@@ -1810,23 +1896,24 @@ def c_sahne(c, t):
         zoom(c, 1.0 + 0.03 * yav, 540, 1000)
         c.translate(0, 130)
         avize(c, 420, -120, 1.0, t, 0.05 * math.sin(t * 2.6), 0.6)
-        tirman = ease(ramp(t, SANDALYE, SANDALYE + 0.35))
-        sal = ramp(t, SANDALYE + 0.3, SANDALYE + 0.45)
+        tirman = ease(ramp(t, SANDALYE - 0.3, SANDALYE + 0.02))
+        sal = ramp(t, SANDALYE + 0.2, SANDALYE + 0.35)
         tut = ease(ramp(t, BASLA["M16"] + 0.2, BASLA["M16"] + 0.6))
         aci = sal * (0.16 * math.sin((t - SANDALYE) * 13) * (1 - 0.75 * tut))
         px, py = 380, 1560                                       # sandalye ayakları (dönme noktası)
         c.save(); c.translate(px, py); c.rotate(aci); c.translate(-px, -py)
         sandalye(c, 380, 1230)
-        dn = st("panik" if sal > 0 else "sinsi", t, nk, "n", bak=(0.3, -0.9), oval=sal > 0,
+        pk = t >= SANDALYE + 0.02
+        dn = st("panik" if pk else "sinsi", t, nk, "n", bak=(0.3, -0.9), oval=pk, kirp=False,
                 eller={"sol": (-200 - 30 * sal, -20 - 60 * sal * math.sin(t * 15)), "sag": (140, -230)},
                 el_sol="acik", el_sag="isaret")
-        ciz(c, "nazife_e", 380, 1230 - 520 * 1.1 - 120 * (1 - tirman), 1.1, kol_onde(dn, "nazife_e"), t, golge=False)
+        ciz(c, "nazife_e", 380, 1230 - 520 * 1.1 + 110 * (1 - tirman), 1.1, kol_onde(dn, "nazife_e"), t, golge=False)
         c.restore()
-        mx = 1250 - 430 * ease(ramp(t, BASLA["M16"] - 0.2, BASLA["M16"] + 0.3))
+        mx = 1500 - 680 * ease(ramp(t, BASLA["M16"] - 0.2, BASLA["M16"] + 0.3))
         dm = st("panik", t, _k(t, "M"), "m", bak=(-0.8, -0.6), oval=True,
                 eller={"sol": (-252, 96), "sag": (-150, 230)}, el_sol="acik", el_sag="acik")
         ciz(c, "mehmet", mx, 1180, 1.25, dm, t, dy=-14 * abs(math.sin(t * 16)) * (1 - tut))
-        if sal > 0 and tut < 1:
+        if pk and tut < 1:
             ter(c, 290, 640, t, 1 - tut)
     elif ad == "HUD_A":                                            # Lina'nın gözünden avize: temizlenir
         mekan(c, "salon", 300, karart=0.15)
@@ -1864,7 +1951,7 @@ def c_sahne(c, t):
             toz_bulut(c, lx - 30, ly - 300 * ls - 20, 50, sil * 0.6, t)
         if kalk > 0.3:                                             # kirli parmak ucu: kırmızı halka
             p = ramp(t, BASLA["N52"] + 0.25, BASLA["N52"] + 0.45)
-            elips(c, hx_t + 40, hy_t - 30, 70 + 20 * (1 - p), 70 + 20 * (1 - p))
+            elips(c, hx_t - 5, hy_t + 20, 70 + 20 * (1 - p), 70 + 20 * (1 - p))
             c.set_source_rgba(1, 0.15, 0.15, 0.9 * p); c.set_line_width(8); c.stroke()
         ELDIVEN["kir"] = 0.0
         sars(c, t, BASLA["N52"] + 0.35, 0.25, 12)
@@ -2126,8 +2213,9 @@ def kare(t, hook=False, altsiz=False):
     c = cairo.Context(s)
     c.save()
     c.translate(W / 2, H / 2); c.scale(1.025, 1.025)
-    ph = 2 * math.pi * t / TOPLAM                                     # el kamerası: döngüde aynı yere döner
-    c.translate(-W / 2 + 5 * math.sin(ph * 4) + 2 * math.sin(ph * 14), -H / 2 + 4 * math.sin(ph * 6 + 1))
+    ph = 2 * math.pi * t / TOPLAM                                     # el kamerası
+    am = 0.0 if cekim(t).startswith("SANDALYE") else 1.0
+    c.translate(-W / 2 + am * (5 * math.sin(ph * 4) + 2 * math.sin(ph * 14)), -H / 2 + am * 4 * math.sin(ph * 6 + 1))
     c_sahne(c, t)
     c.restore()
     ad = cekim(t)
@@ -2293,9 +2381,9 @@ def miks(yol):
     # avize + sandalye
     sfx(fx("crash_zoom"), AVIZE, 0.4)
     muz(kes(dongu("muzik_gerilim", HUD_A - SANDALYE + 0.2), HUD_A - SANDALYE + 0.2, 0.25), SANDALYE, 0.35)
-    sfx(gicirti(0.6), SANDALYE + 0.3, 0.6)
-    sfx(gicirti(0.5), SANDALYE + 0.95, 0.5)
-    sfx(fx("seyirci_gasp"), SANDALYE + 0.35, 0.45)
+    sfx(gicirti(0.6), SANDALYE + 0.2, 0.6)
+    sfx(gicirti(0.5), SANDALYE + 0.85, 0.5)
+    sfx(fx("seyirci_gasp"), SANDALYE + 0.25, 0.45)
     sfx(fx("kosu_adim"), BASLA["M16"] - 0.3, 0.45)
     sfx(fx("kart_gecis"), TAKIP, 0.3)
     sfx(fx("takip_bip"), TAKIP + 0.75, 0.5)
@@ -2327,10 +2415,10 @@ def miks(yol):
     sfx(lastik_cit(), DONGU + 0.5, 0.7)
     sfx(fx("dugme_klik"), DONGU + 0.68, 0.6)
     sfx(fx("takip_bip"), DONGU + 0.7, 0.5)
-    g_ = kes(dongu("muzik_gerilim", TOPLAM - DONGU2 + 0.6), TOPLAM - DONGU2 + 0.6, 0.05)
-    g_[:_n(0.2)] *= np.linspace(0, 1, _n(0.2))
-    muz(g_, DONGU2 - 0.2, 0.55)
-    sfx(kalp(TOPLAM - DONGU2 + 0.5), DONGU2 - 0.05, 0.5)
+    g_ = kes(dongu("muzik_gerilim", TOPLAM - DONGU2 + 0.4), TOPLAM - DONGU2 + 0.4, 0.05)
+    g_[:_n(0.15)] *= np.linspace(0, 1, _n(0.15))
+    muz(g_, DONGU2 - 0.1, 0.35)
+    sfx(gicirti(0.4), DONGU2 + 0.1, 0.5)
     for k, t0 in BASLA.items():
         m.ses(vox(k), t0, 1.0)
     m.yaz(yol)
@@ -2342,25 +2430,61 @@ GUM_T = [0.05, 0.4, 0.75]
 GUM_BIT = 2.0
 
 
+def kare_final(t):
+    if t < HK:
+        return kare(H_T0 + t, hook=True)
+    return kare(t - HK)
+
+
+TOPLAM2 = HK + TOPLAM
+
+
+def miks_final(yol, tam_wav):
+    import wave
+
+    def oku(p_):
+        w = wave.open(p_); x = np.frombuffer(w.readframes(w.getnframes()), np.int16).reshape(-1, 2).astype(np.float32); w.close()
+        return x
+    tam = oku(tam_wav); sr = S.SR
+    kanca = tam[int(H_T0 * sr):int((H_T0 + HK) * sr)].copy()
+    f = int(0.03 * sr); kanca[-f:] *= np.linspace(1, 0, f)[:, None]
+    govde = tam[:int(TOPLAM * sr)].copy()
+    x = np.vstack([kanca, govde])
+    m = Miks2(TOPLAM2 + 0.5)
+    m.put(m.vox, fx("kayit_cizik"), HK - 0.03, 0.5)
+    tmp = yol + ".ek.wav"; m.yaz(tmp)
+    ek = oku(tmp)[:len(x)]
+    if len(ek) < len(x):
+        ek = np.vstack([ek, np.zeros((len(x) - len(ek), 2), np.float32)])
+    x = x + ek * 0.5
+    os.remove(tmp)
+    w = wave.open(yol, "wb"); w.setnchannels(2); w.setsampwidth(2); w.setframerate(sr)
+    w.writeframes(np.clip(x, -32767, 32767).astype(np.int16).tobytes()); w.close()
+
+
 if __name__ == "__main__":
     cmd = sys.argv[1] if len(sys.argv) > 1 else "render"
     d = os.path.join(HERE, "kontrol"); os.makedirs(d, exist_ok=True)
     if cmd == "still":
         for t_ in sys.argv[2:]:
             kare(float(t_)).write_to_png(os.path.join(d, "k_%05.2f.png" % float(t_)))
+    elif cmd == "still2":
+        for t_ in sys.argv[2:]:
+            kare_final(float(t_)).write_to_png(os.path.join(d, "f_%05.2f.png" % float(t_)))
     elif cmd == "plan":
         print({k: round(v, 2) for k, v in BASLA.items()})
-        print({k: round(v, 2) for k, v in _E.items()})
+        print({k: round(v, 2) for k, v in _E.items()}, "TOPLAM2", round(TOPLAM2, 2))
     elif cmd == "render":
         os.makedirs(RENDER, exist_ok=True)
-        ses = os.path.join(RENDER, "ses.wav"); miks(ses)
+        tam = os.path.join(RENDER, "ses_tam.wav"); miks(tam)
+        ses = os.path.join(RENDER, "ses.wav"); miks_final(ses, tam)
         ham = os.path.join(RENDER, "_ham.mp4")
-        M.render(kare, TOPLAM, ham, None, is_say=4)
+        M.render(kare_final, TOPLAM2, ham, None, is_say=4)
         cik = os.path.join(RENDER, "ROBOT_GELIN_B13.mp4")
         o = subprocess.run(["ffmpeg", "-hide_banner", "-i", ses, "-af", "ebur128", "-f", "null", "-"], capture_output=True, text=True).stderr
         olc_I = float([ln for ln in o.splitlines() if ln.strip().startswith("I:")][-1].split()[1])
         kaz = -13.8 - olc_I
         subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", ham, "-i", ses, "-c:v", "copy", "-af", "volume=%.2fdB,alimiter=limit=0.89:level=false" % kaz,
                         "-c:a", "aac", "-b:a", "192k", "-ar", "44100", "-shortest", cik], check=True)
-        os.remove(ham)
+        os.remove(ham); os.remove(tam)
         print(cik)
