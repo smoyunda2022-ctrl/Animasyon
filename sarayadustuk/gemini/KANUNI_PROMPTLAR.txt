@@ -1,0 +1,56 @@
+1520'DE UYANDIK - GEMINI GÖRSEL + VİDEO PROMPTLARI (Kanuni)
+==========================================================
+NASIL KULLANILIR
+1) Gemini'de yeni sohbet aç, attığın 3 Kanuni görselinden ön cepheden olanı (3. görsel) yükle.
+2) İlk mesaj olarak aşağıdaki "KARAKTER KİLİDİ"ni yapıştır. Sonra sahne promptlarını TEK TEK gönder.
+3) Hep aynı sohbette devam et: yüz ve kıyafet sabit kalır. Yüz kayarsa referansı tekrar yükle.
+4) Format: dikey 9:16. Yazı, logo ve filigran istemiyoruz.
+5) Görseli beğenince aynı sohbette altındaki "VİDEO" promptunu gönder (Gemini'de Veo varsa 8 sn'lik video üretir).
+
+------------------------------------------------
+KARAKTER KİLİDİ (ilk mesaj)
+------------------------------------------------
+This is our main character: young Sultan Suleiman in 1520, around 26 years old, slim face, dark short hair, clean-shaven with light stubble, serious dark eyes. He always wears: a large white pleated turban with a white feather plume and a gold brooch with a big ruby, a deep crimson and gold brocade kaftan with floral pattern, a dark brown fur-lined over-robe, layered gold and ruby necklaces, a jeweled belt and a curved dagger. Keep his face, turban and outfit EXACTLY the same in every image I ask for. Photorealistic, cinematic, Ottoman palace 16th century, warm candlelight, film still look, vertical 9:16, no text, no watermark.
+
+------------------------------------------------
+SAHNE 1 - Divan (paşaları dinler)
+------------------------------------------------
+GÖRSEL: Same Sultan sitting on a golden throne at the head of the Ottoman imperial council (Divan) hall, four viziers in tall white turbans and fur kaftans sitting on low cushions in front of him, listening with a stern face, chin resting on his hand, tiled Iznik walls, golden grille window, candlelight, cinematic, vertical 9:16, no text.
+VİDEO: Slow dolly-in toward the Sultan, candle flames flicker, the viziers bow slightly, the Sultan slowly raises his eyes to the camera. Calm, tense atmosphere.
+
+------------------------------------------------
+SAHNE 2 - Telefonu ilk kez görür
+------------------------------------------------
+GÖRSEL: Same Sultan standing in a palace corridor holding a modern black smartphone in his hand, the screen glowing on his face, he looks at it with deep surprise and suspicion, one eyebrow raised, two janissaries in tall white börk hats behind him leaning in to look, cinematic, vertical 9:16, no text.
+VİDEO: The phone screen lights up, the Sultan slightly pulls his head back in surprise, the janissaries lean closer, warm light flickers on faces.
+
+------------------------------------------------
+SAHNE 3 - Sofra (menemeni tadar)
+------------------------------------------------
+GÖRSEL: Same Sultan sitting cross-legged at a low round copper Ottoman dining tray (sini) with many dishes, holding a wooden spoon with menemen (Turkish eggs with tomato and peppers) near his mouth, curious and cautious expression, palace servants standing behind, steam rising from the food, cinematic, vertical 9:16, no text.
+VİDEO: Steam rises from the pan, the Sultan slowly brings the spoon to his mouth, tastes, his eyes widen with pleasant surprise.
+
+------------------------------------------------
+SAHNE 4 - Sinirlenip ayağa kalkar
+------------------------------------------------
+GÖRSEL: Same Sultan standing up from his throne in anger, one hand pointing forward, fur robe swinging, viziers in the foreground bowing deeply in fear, dramatic low angle, dark palace hall with candles, cinematic, vertical 9:16, no text.
+VİDEO: The Sultan rises from the throne, robe swings, candle flames shake, viziers bow down quickly. Dramatic.
+
+------------------------------------------------
+SAHNE 5 - Saray bahçesi yürüyüşü
+------------------------------------------------
+GÖRSEL: Same Sultan walking in the Topkapi palace garden among tulips and cypress trees, hands behind his back, two pages following at a distance, morning golden light, Bosphorus in the background, cinematic, vertical 9:16, no text.
+VİDEO: Camera tracks backwards as the Sultan walks slowly toward it, tulips sway in the wind, birds fly in the distance.
+
+------------------------------------------------
+SAHNE 6 - Gece İstanbul'a bakar
+------------------------------------------------
+GÖRSEL: Same Sultan standing at a stone arched window at night, seen from behind over his shoulder, looking at moonlit Istanbul with mosques and the sea, oil lamps glowing in the city, a candle on the windowsill, quiet thoughtful mood, cinematic, vertical 9:16, no text.
+VİDEO: Slow push over his shoulder, the candle flame flickers, moonlight shimmers on the sea, he slowly turns his head to the side.
+
+------------------------------------------------
+İPUÇLARI
+- Yüz değişirse: "Keep the exact same face as the reference image" ekle ve referansı tekrar yükle.
+- El ve parmak bozuk çıkarsa: "natural hands, five fingers" ekle.
+- Padişahı küçük düşüren, gülünç pozlar isteme. Komediyi bizim çocuklar yapar, Kanuni ağır ve ciddi durur.
+- Videolar sessiz gelir. Ses, müzik ve seslendirmeyi ben eklerim; videoları bana olduğu gibi at.
