@@ -84,7 +84,7 @@ def _plan():
     E["TOPLAM"] = E["DONGU2"] + 0.45
     E["TAKIP"] = E["LINA"] + 0.1
     E["BEGEN"] = E["DOYDUM"] + 0.3
-    E["H_T0"] = B["M18"] + _kel("M18", 1)["start"] - 0.15   # kanca: "nefes... alamıyorum." + düğme kameraya
+    E["H_T0"] = B["M18"] + _kel("M18", 1)["start"] - 0.05   # kanca: "nefes... alamıyorum." + düğme kameraya
     E["HK"] = E["LINA"] - E["H_T0"]
     E["SONKAPI"] = E["DONGU"]
     E["KAFA"] = -99.0
@@ -2203,7 +2203,7 @@ def c_sahne(c, t):
         zoom(c, 1.0 + 0.05 * ramp(t, NEFES - 0.5, PATLA), 540, 1250)
         zd = ease(ramp(t, H_T0 - 0.45, H_T0)) * (1 - ease(ramp(t, H_T0 + 0.05, H_T0 + 0.5)))   # düğmeye dalış
         if zd > 0:
-            zoom(c, 1 + 0.55 * zd, 540, 980 + 1.5 * dugme_y(gobek(t)))
+            zoom(c, 1 + 0.4 * zd, 540, 980 + 1.5 * dugme_y(gobek(t)))
         nf = math.sin((t - NEFES) * 9)
         g = gobek(t)
         dm = st("panik" if t >= BASLA["M18"] + 0.8 else "uzgun", t, _k(t, "M"), "m", bak=(0, -0.1), oval=t >= BASLA["M18"] + 0.8,
@@ -2248,21 +2248,33 @@ def c_sahne(c, t):
         dm = st("gulumse" if rahat > 0 else "uzgun", t, None, "m", bak=(0.7, 0), kizar=0.6,
                 eller={"sol": (-200, 300), "sag": (200, 330)}, el_sol="acik", el_sag="acik")
         mehmet(c, 540, 900, 1.2, dm, t, golge=False)
-        kos = ease(ramp(t, KOS, KOS + 0.45))
+        kos = ease(ramp(t, KOS + 0.3, KOS + 0.75))
         el_ = math.sin(t * 20)
         pat = t >= BASLA["N57"] + _kel("N57", 2)["start"] - 0.05
         if not pat:
             eller = {"sol": (-215, -40 + 25 * el_), "sag": (215, -40 - 25 * el_)}
-        elif kos < 0.01:
+        elif t < KOS - 0.05:
             eller = {"sol": (-90, 300), "sag": (90, 320)}
         else:
-            eller = {"sol": (-200, 120 + 60 * el_), "sag": (200, 120 - 60 * el_)}
+            eller = {"sol": (-200, 120 + 60 * el_), "sag": (125, 185)}            # kaçarken dolmayı kapar
         dn = st("panik" if not pat or kos > 0 else "gulumse_kapali", t, nk, "n", bak=(-0.8, 0) if kos == 0 else (0.9, 0),
                 oval=not pat or kos > 0, eller=eller, el_sol="acik", el_sag="acik", bas_aci=8 * kos)
         ciz(c, "nazife", 860 + 600 * kos, 960, 1.25, dn, t, dy=-18 * abs(math.sin(t * 18)) * (kos > 0), golge=False)
+        kx = 860 + 600 * kos
         if 0 < kos < 1:
             toz_bulut(c, 820 + 400 * kos, 1420, 120, kos, t, 0.4)
         masa(c, 1480)
+        kap = ease(ramp(t, KOS - 0.05, KOS + 0.25))
+        px_ = 560 + (kx + 150 - 560) * kap
+        py_ = 1530 + (1180 - 1530) * kap - 120 * math.sin(math.pi * kap)
+        if kap > 0 and t < KOS + 0.5:
+            parilti(c, 560, 1500, KOS - 0.05, t, 60)
+        if px_ < 1300:
+            if kap > 0:                                                    # tabak kaynananın elinde: masanın önünde ama elle birlikte
+                c.save(); c.translate(px_, py_); c.rotate(-0.15 * kap); c.translate(-px_, -py_)
+            dolma_tabak(c, px_, py_, 0.75, 9)
+            if kap > 0:
+                c.restore()
     elif ad == "DONGU":                                            # kaynana pes etmez: 4 tencereyle geri gelir
         mekan(c, "salon", 300)
         zoom(c, 1.02 + 0.04 * yav, 560, 1000)
@@ -2697,6 +2709,8 @@ def miks(yol):
     sfx(fx("seyirci_ooo"), L("L47"), 0.3)
     # kaçış + skor
     sfx(fx("kacis_adim"), KOS, 0.5)
+    sfx(fx("kasik_tabak"), KOS + 0.02, 0.5)
+    sfx(fx("mendil_whoosh"), KOS, 0.4)
     sfx(fx("crash_zoom"), KOS + 0.1, 0.25)
     sfx(fx("seyirci_kahkaha2"), KOS + 0.15, 0.5)
     sfx(fx("altin_ting"), SKOR1, 0.4)
@@ -2755,6 +2769,24 @@ def miks_final(yol, tam_wav):
     w.writeframes(np.clip(x, -32767, 32767).astype(np.int16).tobytes()); w.close()
 
 
+def _kare_bytes(i):
+    s_ = kare_final(i / FPS); s_.flush()
+    return bytes(M.surf_np(s_))
+
+
+def kare_sirali(kare_fn, toplam, cikti):
+    """Kareler paralel üretilir, tek ffmpeg'e sırayla yazılır (kare kaybı yok)."""
+    from multiprocessing import Pool
+    n = int(round(toplam * FPS))
+    p_ = subprocess.Popen(["ffmpeg", "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "bgra", "-s", f"{W}x{H}", "-r", str(FPS),
+                           "-i", "-", "-c:v", "libx264", "-preset", "medium", "-crf", "17", "-pix_fmt", "yuv420p", cikti],
+                          stdin=subprocess.PIPE)
+    with Pool(4) as pool:
+        for b_ in pool.imap(_kare_bytes, range(n), chunksize=4):
+            p_.stdin.write(b_)
+    p_.stdin.close(); p_.wait()
+
+
 if __name__ == "__main__":
     cmd = sys.argv[1] if len(sys.argv) > 1 else "render"
     d = os.path.join(HERE, "kontrol"); os.makedirs(d, exist_ok=True)
@@ -2772,12 +2804,12 @@ if __name__ == "__main__":
         tam = os.path.join(RENDER, "ses_tam.wav"); miks(tam)
         ses = os.path.join(RENDER, "ses.wav"); miks_final(ses, tam)
         ham = os.path.join(RENDER, "_ham.mp4")
-        M.render(kare_final, TOPLAM2, ham, None, is_say=4)
+        kare_sirali(kare_final, TOPLAM2, ham)
         cik = os.path.join(RENDER, "ROBOT_GELIN_B14.mp4")
         o = subprocess.run(["ffmpeg", "-hide_banner", "-i", ses, "-af", "ebur128", "-f", "null", "-"], capture_output=True, text=True).stderr
         olc_I = float([ln for ln in o.splitlines() if ln.strip().startswith("I:")][-1].split()[1])
         kaz = -13.8 - olc_I
         subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", ham, "-i", ses, "-c:v", "copy", "-af", "volume=%.2fdB,alimiter=limit=0.89:level=false" % kaz,
-                        "-c:a", "aac", "-b:a", "192k", "-ar", "44100", "-shortest", cik], check=True)
+                        "-c:a", "aac", "-b:a", "192k", "-ar", "44100", "-t", "%.3f" % (round(TOPLAM2 * FPS) / FPS), cik], check=True)
         os.remove(ham); os.remove(tam)
         print(cik)
