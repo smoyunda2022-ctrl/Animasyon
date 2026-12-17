@@ -199,7 +199,7 @@ def altyazi(c, T):
                     top = sum(ws) + bos * (len(ws) - 1)
                 x = W / 2 - top / 2
                 pop = min(1, (tl - a0 + 0.05) / 0.12)
-                y = 1250 + 18 * (1 - pop)
+                y = (640 if p["s"] == "S12" else 1250) + 18 * (1 - pop)
                 for k, w, wd in zip(kelimeler, grp, ws):
                     aktif = w["start"] - 0.03 <= tl < w["end"] + 0.05
                     yazi(c, k, x, y, sz, renk=ALTIN if aktif else (1, 1, 1), alfa=pop, kontur=10, hiza="l")
@@ -311,7 +311,13 @@ def miks():
     ses = np.zeros(n, np.float32); bg = np.zeros(n, np.float32)
     for p in PLAN:
         yerlestir(ses, p["ses"], p["ses_t"], 1.0)
-    m = muzik(n)
+    from muzik_sentez import skor
+    T0 = {q["s"]: q["t0"] for q in PLAN}
+    s11 = T0.get("S11", n / SR)
+    isaret = dict(hook_son=PLAN[1]["t0"], s04=T0.get("S04", 99), s07=T0.get("S07", 99), s08=T0.get("S08", 99),
+                  s09=T0.get("S09", s11), s11=s11, s11_son=s11 + 4.4 / next((q["hiz"] for q in PLAN if q["s"] == "S11"), 1),
+                  s12=T0.get("S12", n / SR))
+    m = skor(isaret, n, SR) * 0.42
     # konuşma varken müziği kıs (ducking)
     env = np.convolve(np.abs(ses), np.ones(int(0.2 * SR)) / int(0.2 * SR), "same")
     duck = 1 - 0.45 * np.clip(env / (env.max() * 0.25 + 1e-6), 0, 1)
@@ -341,13 +347,11 @@ def miks():
         if p["s"] == "S10":
             yerlestir(bg, oku(os.path.join(SFX1, "uzak_davul.mp3")), p["t0"] + 0.2, 0.35)
         if p["s"] == "S11":
-            yerlestir(bg, oku(os.path.join(SFX2, "korku_sting.mp3")), p["t1"] - 2.2, 0.35)
-        if p["s"] == "S12":
-            yerlestir(bg, oku(os.path.join(SFX2, "duygusal_keman.mp3")), p["t0"] + 0.3, 0.45)
+            pass
         if p["s"] == "S13":
             yerlestir(bg, oku(os.path.join(SFX1, "davul_vurus.mp3")), p["ses_t"] - 0.1, 0.6)
         if p["s"] == "S06":
-            yerlestir(bg, oku(os.path.join(SFX1, "muz_gizem.mp3")), p["t0"], 0.25)
+            pass
     mix = ses + bg
     fade = np.ones(n, np.float32); L = int(0.5 * SR); fade[-L:] = np.linspace(1, 0, L) if not LOOP else np.linspace(1, 0.6, L)
     return mix * fade
