@@ -70,9 +70,12 @@ def _plan():
     E["BILGI"] = B["E06"] + 1.2                       # "1520'de yoktu!" kartı
     E["GONG"] = son("E06") + 0.12
     B["A05"] = E["GONG"] + 0.3
-    E["DEDE"] = son("A05") + 0.12
-    E["KIRP"] = E["DEDE"] + 1.0                       # dede göz kırpar
-    E["KART_T"] = E["DEDE"] + 1.55
+    E["DEDE"] = son("A05") + 0.12                     # köşedeki yaşlı aşçı çayını yudumlar
+    E["SOK"] = E["DEDE"] + 0.9                        # Emre onu tanır
+    E["FB"] = E["SOK"] + 0.5                          # geri dönüş: dün geceki çaycı dede
+    E["DEDE2"] = E["FB"] + 0.6                        # aynı dede: göz kırpar
+    E["KIRP"] = E["DEDE2"] + 0.3
+    E["KART_T"] = E["DEDE2"] + 1.2
     E["TOPLAM"] = E["KART_T"] + 3.7
     return B, E
 
@@ -198,7 +201,9 @@ def _k(t, harf):
     return k if k and k[0] == harf else None
 
 
-kisi = B1.kisi
+def kisi(c, x, y, s, ad, d, t):
+    d = dict(d); d.setdefault("bacak", ("dur", 0))
+    B1.kisi(c, x, y, s, ad, d, t)
 
 
 # ---------------------------------------------------------------- karakterler: aşçıbaşı + aşçı kılığı
@@ -353,19 +358,22 @@ def kepce(c, x, y, aci, s=1.0):
     c.restore()
 
 
-def kepceli(d, ad="ascibasi", aci=0.25):
-    """Sağ elde kepçe: kepçe çizilir, sonra el üstüne gelsin diye sağ kol yeniden çizilir."""
+def kepceli(d, ad="ascibasi", aci=0.25, yan="sag", olcek=1.0):
+    """Elde kepçe: kepçe çizilir, sonra el üstüne gelsin diye o kol yeniden çizilir."""
     K = M.KARAKTER[ad]
-    sag = d.setdefault("eller", {}).get("sag", (150, 300))
-    d["eller"]["sag"] = sag
-    d["el_sag"] = "yumruk"
+    var = (150, 300) if yan == "sag" else (-150, 300)
+    el = d.setdefault("eller", {}).get(yan, var)
+    d["eller"][yan] = el
+    d["el_" + yan] = "yumruk"
     onceki = d.get("on_ciz")
+    omuz = M.SHOULDER - 8 if yan == "sag" else -M.SHOULDER + 8
+    yon = -1 if yan == "sag" else 1
 
     def ciz(cc):
         if onceki:
             onceki(cc)
-        kepce(cc, sag[0] + 14, sag[1] + 6, aci, 1.0)
-        M._kol(cc, K, M.SHOULDER - 8, 34, sag[0], sag[1], -1, "yumruk")
+        kepce(cc, el[0] + 14 * (1 if yan == "sag" else -1), el[1] + 6, aci, olcek)
+        M._kol(cc, K, omuz, 34, el[0], el[1], yon, "yumruk")
     d["on_ciz"] = ciz
     return d
 
@@ -400,6 +408,103 @@ def sars(c, t, t0, d=0.35, guc=18):
     if 0 <= u < d:
         k = (1 - u / d) ** 2
         c.translate(guc * k * math.sin(u * 90), guc * 0.7 * k * math.cos(u * 77))
+
+
+def ates(c, x, y, w, t, a=1.0, tohum=0):
+    """Titreyen alevler + sıcak parıltı (arka plandaki ocakların üstüne)."""
+    c.save()
+    c.set_operator(cairo.OPERATOR_ADD)
+    g = cairo.RadialGradient(x, y - w * 0.2, 0, x, y - w * 0.2, w * 1.6)
+    p = 0.75 + 0.25 * math.sin(t * 17 + tohum) * math.sin(t * 7.3 + tohum * 2)
+    g.add_color_stop_rgba(0, 1, 0.55, 0.15, 0.35 * a * p); g.add_color_stop_rgba(1, 1, 0.4, 0.1, 0)
+    c.arc(x, y - w * 0.2, w * 1.6, 0, 2 * math.pi); c.set_source(g); c.fill()
+    c.set_operator(cairo.OPERATOR_OVER)
+    n = 5
+    for i in range(n):
+        fx_ = x + (i - (n - 1) / 2) * w / n * 1.1
+        h = w * (0.55 + 0.35 * abs(math.sin(t * (9 + i * 1.7) + tohum + i * 2.1)))
+        sal = w * 0.06 * math.sin(t * 13 + i * 3 + tohum)
+        bw = w / n * 0.75
+        for k, (col, f) in enumerate((((1, 0.45, 0.08), 1.0), ((1, 0.78, 0.2), 0.68), ((1, 0.97, 0.75), 0.36))):
+            hh, bb = h * f, bw * f
+            c.move_to(fx_ - bb, y); c.curve_to(fx_ - bb, y - hh * 0.5, fx_ + sal, y - hh * 0.7, fx_ + sal * 1.5, y - hh)
+            c.curve_to(fx_ + sal, y - hh * 0.6, fx_ + bb, y - hh * 0.45, fx_ + bb, y); c.close_path()
+            c.set_source_rgba(*col, (0.85 - 0.1 * k) * a); c.fill()
+    c.restore()
+
+
+def fokur(c, cx, cy, rx, ry, t, a=1.0, tohum=0, sicrama=True):
+    """Kazan yüzeyinde kabarıp patlayan kabarcıklar, sıçrayan damlalar."""
+    rng = np.random.default_rng(tohum)
+    n = 16
+    for i in range(n):
+        per = rng.uniform(0.5, 0.9); ofs = rng.uniform(0, 1)
+        ph = (t / per + ofs) % 1.0
+        ang = rng.uniform(0, 2 * math.pi); rr = math.sqrt(rng.uniform(0, 0.85))
+        bx_ = cx + rx * rr * math.cos(ang); by_ = cy + ry * rr * math.sin(ang)
+        R = rng.uniform(0.05, 0.11) * rx * (0.6 if rx > 250 else 1.0)
+        if ph < 0.8:                                                           # kabarır
+            r = R * ease(ph / 0.8)
+            elips(c, bx_, by_ - r * 0.5, r, r * 0.8)
+            c.set_source_rgba(1, 0.9, 0.6, 0.35 * a); c.fill_preserve()
+            c.set_source_rgba(1, 1, 0.92, 0.85 * a); c.set_line_width(max(1.5, r * 0.12)); c.stroke()
+            elips(c, bx_ - r * 0.35, by_ - r * 0.85, r * 0.22, r * 0.16); c.set_source_rgba(1, 1, 1, 0.9 * a); c.fill()
+        else:                                                                  # patlar: halka + damlalar
+            q = (ph - 0.8) / 0.2
+            elips(c, bx_, by_, R * (1 + 1.2 * q), R * 0.35 * (1 + 1.2 * q))
+            c.set_source_rgba(1, 0.95, 0.8, 0.7 * (1 - q) * a); c.set_line_width(3); c.stroke()
+            if sicrama:
+                for k in (-1, 0, 1):
+                    dx_ = k * R * 0.9 * q; dy_ = -R * 2.2 * math.sin(math.pi * q)
+                    elips(c, bx_ + dx_, by_ + dy_, R * 0.12, R * 0.16); c.set_source_rgba(1, 0.85, 0.45, 0.9 * (1 - q) * a); c.fill()
+
+
+def tencere(c, x, y, t, s=1.0):
+    """Tezgâhtaki bakır tencere: içinde fokurdayan çorba, üstünde buhar. (x, y) ağız merkezi."""
+    c.save(); c.translate(x, y); c.scale(s, s)
+    elips(c, 0, 0, 130, 34); dol(c, "#7a3a12", 4)                                # ağız (iç)
+    elips(c, 0, 4, 118, 27); c.set_source_rgb(0.86, 0.55, 0.2); c.fill()
+    dalga = 3 * math.sin(t * 9)
+    elips(c, -20, 2 + dalga * 0.3, 70, 12); c.set_source_rgba(1, 0.8, 0.45, 0.45); c.fill()
+    fokur(c, 0, 4, 105, 20, t, 1.0, 21, True)
+    c.move_to(-130, 0); c.curve_to(-140, 90, -110, 150, -70, 160); c.line_to(70, 160)
+    c.curve_to(110, 150, 140, 90, 130, 0); c.curve_to(80, 30, -80, 30, -130, 0); c.close_path()   # gövde
+    g = cairo.LinearGradient(-140, 0, 140, 0)
+    g.add_color_stop_rgb(0, 0.45, 0.2, 0.08); g.add_color_stop_rgb(0.35, 0.92, 0.55, 0.28); g.add_color_stop_rgb(0.55, 0.75, 0.38, 0.16)
+    g.add_color_stop_rgb(1, 0.4, 0.18, 0.07); c.set_source(g); c.fill_preserve(); kont(c, 4)
+    elips(c, -60, 70, 18, 40); c.set_source_rgba(1, 0.9, 0.7, 0.35); c.fill()
+    for sx in (-1, 1):                                                           # kulplar
+        c.arc(sx * 140, 40, 22, 0, 2 * math.pi); c.set_source_rgb(0.1, 0.07, 0.06); c.set_line_width(12); c.stroke()
+        c.arc(sx * 140, 40, 22, 0, 2 * math.pi); c.set_source_rgb(0.75, 0.42, 0.18); c.set_line_width(7); c.stroke()
+    c.move_to(-130, 0); c.curve_to(-80, 30, 80, 30, 130, 0)
+    c.set_source_rgb(0.95, 0.65, 0.35); c.set_line_width(7); c.stroke()
+    c.restore()
+    buhar(c, x, y - 10, t, 5, 0.55, 0.8 * s)
+
+
+# arka planlardaki kazan ve ocakların yerleri (arka plan koordinatı)
+CANLI = {
+    8: dict(ates=[(105, 1215, 90, 1), (966, 1240, 80, 2), (535, 968, 70, 3)],
+            kazan=[(194, 1004, 150, 22, 4), (861, 1070, 155, 22, 5)]),
+    9: dict(ates=[(430, 1262, 100, 6), (682, 1182, 50, 7)],
+            kazan=[(436, 1082, 92, 16, 8), (672, 1072, 64, 12, 9)]),
+    11: dict(ates=[(330, 1700, 260, 10), (760, 1700, 260, 11)],
+             kazan=[(535, 925, 390, 55, 12)]),
+    12: dict(ates=[(578, 1258, 70, 13)], kazan=[]),
+}
+
+
+def canli(c, n, t, a=1.0):
+    """Arka planı canlandır: ocaklarda alev, kazanlarda fokurdama, buhar."""
+    d = CANLI.get(n, {})
+    for (x, y, w, tohum) in d.get("ates", []):
+        ates(c, x, y, w, t, a if n != 12 else 0.45 * a, tohum)
+    for (x, y, rx, ry, tohum) in d.get("kazan", []):
+        if n in (8, 9):                                                         # yandan görülen kazan: ağzında kabarcık + buhar
+            fokur(c, x, y - ry * 0.3, rx * 0.8, ry * 0.6, t, a, tohum, True)
+            buhar(c, x, y - 10, t + tohum, 3, 0.35, rx / 160)
+        else:
+            fokur(c, x, y, rx, ry, t, a, tohum, True)
 
 
 def buhar(c, x, y, t, n=5, a=0.5, s=1.0):
@@ -511,6 +616,7 @@ def sahne_kapi(c, t):
         B1.kamera_kos(c, t, kos)
     uzay(c, z, 540, 1010)
     bg_ciz(c, 9)
+    canli(c, 9, t)
     buhar(c, 470, 1300, t, 5, 0.45, 1.2); buhar(c, 640, 1250, t + 0.5, 4, 0.35, 1.0)
     g = ease(ramp(t, ASCI_GIR, ASCI_GIR + 0.16))
     if g > 0:
@@ -551,7 +657,7 @@ def sahne_uclu(c, t):
     u = t - BASLA["B06"]
     c.save(); uzay(c, 1.12 + 0.02 * u, 540, 1250, dx=-10 * u)
     bg_ciz(c, 8)
-    buhar(c, 140, 1150, t, 4, 0.3); buhar(c, 900, 1150, t + 0.4, 4, 0.3)
+    canli(c, 8, t)
     _uclu(c, t, False)
     c.restore()
     isik(c, 0.8)
@@ -579,7 +685,7 @@ def sahne_kostum(c, t):
     u = t - FIRLAT
     c.save(); uzay(c, 1.06, 540, 1250)
     bg_ciz(c, 8)
-    buhar(c, 140, 1150, t, 4, 0.3); buhar(c, 900, 1150, t + 0.4, 4, 0.3)
+    canli(c, 8, t)
     isaret = ease(ramp(u, 0.0, 0.15)) * (1 - ease(ramp(t, POF + 0.4, POF + 0.7))) + \
         ease(ramp(t, BASLA["A02"] + 1.0, BASLA["A02"] + 1.3)) * 0.8
     _uclu(c, t, kostumlu(t), "gulumse", min(1, isaret))
@@ -632,9 +738,11 @@ def sahne_tezgah(c, t):
     tezgah(c, dx)
     # aşçıbaşı sağda, kazanı karıştırıyor / dinliyor
     b08 = t >= BASLA["B08"]
+    w_ = t * 6.5
+    kar = 0.0 if b08 and t < BASLA["B09"] else 1.0                              # konuşulunca karıştırmayı bırakır
     ad = asci_st(t, "sakin" if not b08 else "saskin", bak=(-0.7, 0), oval=b08,
-                 eller={"sol": (-150, 330), "sag": (150 + 20 * math.sin(t * 5), 300)})
-    kepceli(ad, aci=0.3 + 0.1 * math.sin(t * 5))
+                 eller={"sol": (-175 + 22 * math.cos(w_) * kar, 215 + 10 * math.sin(w_) * kar), "sag": (150, 330)})
+    kepceli(ad, aci=math.pi - 0.1 + 0.12 * math.cos(w_) * kar, yan="sol", olcek=0.72)
     POP["ascibasi"] = (BASLA["B08"] + 0.9,)
     kisi(c, 880, 765, 0.9, "ascibasi", ad, t)
     # Emre ve Burak
@@ -657,6 +765,7 @@ def sahne_tezgah(c, t):
     kisi(c, 200, 775, 0.9, "emre_a", de, t)
     kisi(c, bx, 765, 0.92, "burak_a", db, t)
     tezgah(c, dx, on=True)
+    tencere(c, 742, 1178, t, 0.95)
     c.restore()
     isik(c, 0.75)
 
@@ -752,6 +861,7 @@ def sahne_gong(c, t):
     sars(c, t, GONG, 0.5, 26)
     uzay(c, 1.55, 960, 470)
     bg_ciz(c, 11)
+    canli(c, 11, t)
     v = ease(ramp(u, -0.25, 0.0))                                                  # kepçe sağdan gelip gonga vurur
     geri = ease(ramp(u, 0.0, 0.25))
     kepce(c, 1250 - 200 * v + 60 * geri, 760 - 60 * v, -1.2 + 0.5 * v - 0.3 * geri, 1.0)
@@ -788,7 +898,10 @@ def kum_saati(c, x, y, t, t0):
 def sahne_bagir(c, t):
     u = t - BASLA["A05"]
     c.save(); sars(c, t, BASLA["A05"], 0.3, 10)
-    bg_ciz(c, 11, z=1.25, fy_=900, blur=7)
+    c.save(); uzay(c, 1.25, 540, 900)
+    bg_ciz(c, 11, blur=7)
+    canli(c, 11, t, 0.7)
+    c.restore()
     buhar(c, 540, 900, t, 6, 0.4, 1.4)
     d = ofke(asci_st(t, "kizgin", bak=(0, 0), eller={"sol": (-150, 330), "sag": (170, 120)}), 0.5)
     kepceli(d, aci=0.15)
@@ -806,7 +919,8 @@ def sahne_dede(c, t):
     uu = tc - DEDE
     c.save(); uzay(c, 1.2 + 0.08 * ease(ramp(uu, 0, 1.6)), 800, 900)
     bg_ciz(c, 12)
-    buhar(c, 612, 980, tc, 3, 0.35, 0.6)
+    canli(c, 12, tc)
+    buhar(c, 700, 1010, tc, 3, 0.4, 0.6)
     kirpma = math.sin(math.pi * ramp(tc, KIRP, KIRP + 0.35))
     yudum = math.sin(math.pi * ramp(tc, DEDE + 0.15, DEDE + 0.8))
     d = st("sinsi" if tc > KIRP - 0.1 else "gulumse_kapali", tc, None, "dede_a", bak=(-0.2, 0), goz_kirp=kirpma,
@@ -839,6 +953,50 @@ def sahne_dede(c, t):
     isik(c, 0.6)
 
 
+def sahne_sok(c, t):
+    """Emre köşedeki yaşlı aşçıyı tanır: gözler fırlar, ani yakınlaşma."""
+    u = t - SOK
+    z = 1.0 + 0.25 * ease(ramp(u, 0, 0.12))
+    c.save(); uzay(c, z, 540, 560)
+    tezgah(c, 300, blur=9)
+    d = emre_st(t, "panik", bak=(1, -0.1), oval=True, agiz=0.55, bas_aci=-8 * ease(ramp(u, 0, 0.1)))
+    kisi(c, 520, 820, 1.7, "emre_a", d, t)
+    if u > 0.08:                                                                 # gözlerin etrafında şok çizgileri
+        for k in range(8):
+            a_ = k * math.pi / 4 + 0.2
+            r0, r1 = 230, 300 + 30 * math.sin(t * 30 + k)
+            cx, cy = 520, 820 - 165 * 1.7
+            c.move_to(cx + r0 * math.cos(a_), cy + r0 * math.sin(a_)); c.line_to(cx + r1 * math.cos(a_), cy + r1 * math.sin(a_))
+        c.set_source_rgb(0.1, 0.07, 0.06); c.set_line_width(10); c.set_line_cap(1); c.stroke()
+    c.restore()
+    isik(c, 0.8)
+
+
+def sahne_fb(c, t):
+    """Geri dönüş: 1. bölümdeki çay ocağı, dede çay doldururken."""
+    B1.sahne_cay(c, B1.FLASH + 0.55 + (t - FB) * 0.8)
+
+
+def dede_etiket(c, t):
+    p = ease(ramp(t, DEDE2 + 0.15, DEDE2 + 0.32))
+    if p <= 0:
+        return
+    sc = 1.3 - 0.3 * p
+    c.save(); c.translate(430, 470); c.rotate(-0.05); c.scale(sc, sc)
+    yuv(c, -330, -62, 660, 124, 30); c.set_source_rgba(0.1, 0.05, 0.03, 0.85 * p); c.fill_preserve()
+    c.set_source_rgba(*hx("#e8b83a", p)); c.set_line_width(5); c.stroke()
+    yazi(c, "DÜN GECEKİ DEDE?!", 0, 22, 62, "#ffd23f", 8, p)
+    c.restore()
+    q = ease(ramp(t, DEDE2 + 0.3, DEDE2 + 0.45))                                  # oka
+    if q > 0:
+        c.save()
+        c.move_to(560, 545); c.curve_to(640, 620, 680, 680, 700 + 20 * q, 720 + 40 * q)
+        c.set_source_rgba(1, 0.82, 0.25, q); c.set_line_width(12); c.set_line_cap(1); c.stroke()
+        c.translate(720, 760); c.rotate(0.9)
+        c.move_to(0, 22); c.line_to(-22, -14); c.line_to(22, -14); c.close_path(); c.set_source_rgba(1, 0.82, 0.25, q); c.fill()
+        c.restore()
+
+
 # ================================================================ çekim listesi
 def cekim(t):
     if t < ACIL:
@@ -867,7 +1025,13 @@ def cekim(t):
         return "GONG"
     if t < DEDE:
         return "BAGIR"
-    return "DEDE"
+    if t < SOK:
+        return "DEDE"
+    if t < FB:
+        return "SOK"
+    if t < DEDE2:
+        return "FB"
+    return "DEDE2"
 
 
 def _cekim_bas(t):
@@ -880,7 +1044,8 @@ def _cekim_bas(t):
 _SAHNE = {"KAPI": sahne_kapi, "UCLU": sahne_uclu, "EMRE_K": sahne_emre_kamera, "KOSTUM": sahne_kostum,
           "YUTKUN": sahne_yutkun, "TEZGAH": sahne_tezgah, "A03": lambda c, t: sahne_asci_yakin(c, t, "A03"),
           "A04": lambda c, t: sahne_asci_yakin(c, t, "A04"), "FISIL": sahne_fisil, "GONG": sahne_gong,
-          "BAGIR": sahne_bagir, "DEDE": sahne_dede, "SEC": sahne_dede}
+          "BAGIR": sahne_bagir, "DEDE": sahne_dede, "SEC": sahne_dede, "SOK": lambda c, t: sahne_sok(c, t),
+          "FB": lambda c, t: sahne_fb(c, t), "DEDE2": sahne_dede}
 
 
 # ================================================================ ekran üstü
@@ -947,7 +1112,7 @@ def _kare_ic(t):
     _SAHNE[cekim(t)](c, t)
     c.restore()
     ad = cekim(t)
-    if t >= 0.06 and ad not in ("SEC", "DEDE") and cekim(t - 0.06) != ad:          # çekim geçişi: yatay savrulma (yalnız görüntü)
+    if t >= 0.06 and ad not in ("SEC", "DEDE", "FB", "DEDE2") and cekim(t - 0.06) != ad:          # çekim geçişi: yatay savrulma (yalnız görüntü)
         import cv2
         s.flush()
         t0 = _cekim_bas(t); p = min(1, (t - t0) / 0.06)
@@ -957,6 +1122,14 @@ def _kare_ic(t):
         b = np.roll(b, int((1 if int(t0 * 10) % 2 else -1) * 50 * (1 - p) ** 2), axis=1)
         a[:] = b; s.mark_dirty()
     c = cairo.Context(s)
+    if ad == "FB":
+        gren(s, 18); c = cairo.Context(s)
+        c.rectangle(0, 0, W, H); c.set_source_rgba(0.45, 0.28, 0.08, 0.22); c.fill()
+    for t0 in (FB, DEDE2):                                                        # geri dönüşe giriş/çıkış flaşı
+        if t0 <= t < t0 + 0.12:
+            c.rectangle(0, 0, W, H); c.set_source_rgba(1, 1, 1, 1 - (t - t0) / 0.12); c.fill()
+    if ad == "DEDE2":
+        dede_etiket(c, t)
     if ad != "SEC":
         c_ust(c, t)
         filigran(c)
@@ -1065,8 +1238,12 @@ def miks(yol):
     sfx(gong_ses(), GONG, 1.0)
     sfx(fx("sayac_dolum"), BASLA["A05"] + 0.45, 0.35)
     # dede
-    sfx(fx("sihir_girdap"), DEDE - 0.05, 0.3)
     sfx(fx("cay_hup"), DEDE + 0.4, 0.55)
+    sfx(fx("goz_firla"), SOK, 0.6)
+    sfx(fx("crash_zoom"), SOK - 0.03, 0.45)
+    sfx(fx("sihir_girdap"), FB - 0.05, 0.45)
+    sfx(fx("cay_dok"), FB + 0.1, 0.5)
+    sfx(fx("bas_vurus"), DEDE2 + 0.15, 0.5)
     sfx(fx("goz_kirp"), KIRP + 0.05, 0.6)
     sfx(fx("altin_ting"), KIRP + 0.12, 0.45)
     muz(kes(dongu("muz_gizem", TOPLAM - DEDE), TOPLAM - DEDE, 0.1), DEDE, 0.5)
