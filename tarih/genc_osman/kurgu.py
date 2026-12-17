@@ -10,6 +10,7 @@ from PIL import Image, ImageFilter
 KOK = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(KOK, "..", "..", "robotgelin"))
 from hizala import hizala
+from hizala_dtw import hizala_dtw
 
 W, H, FPS, SR = 1080, 1920, 30, 48000
 SFX1 = os.path.join(KOK, "..", "..", "sarayadustuk", "sfx")
@@ -61,8 +62,7 @@ t = LEAD
 for s, a in SAHNE:
     x = kirp(oku(os.path.join(KOK, "voices", a + ".mp3")))
     d = len(x) / SR
-    hz = hizala(x, SR, METIN[a])
-    kel = [w for w in hz["words"] if w["text"].strip()]
+    kel = hizala_dtw(x, SR, METIN[a])
     t0 = t if not PLAN else t
     t1 = t0 + d + GAP
     if not PLAN:
