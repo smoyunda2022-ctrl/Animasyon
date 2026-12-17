@@ -1,0 +1,69 @@
+ROBOT GELİN - BÖLÜM 14 "OĞLUM ZAYIFLAMIŞ" - SESLENDİRME
+=======================================================
+Her repliği ayrı üret, dosyayı KOD.mp3 olarak adlandır (ör. L46.mp3).
+Hepsini tek zip yap. Toplam 8 replik.
+Karakterler her bölüm aynı duyulsun diye sesleri ve ayarları DEĞİŞTİRME.
+Model: Eleven v4 · Dil: Turkish
+
+
+################################################
+1) MEHMET - OĞUL (2 replik)
+################################################
+Ses       : Arman Yılmazkurt - Upbeat and Casual
+Voice ID  : qUGjOGoUuQBTUqwY8n0e
+Stability      : %40
+Similarity     : %75
+Clone strength : %50
+Language       : Turkish
+
+M17 — [mouth full, pleading, chewing] Anne, doydum valla...
+
+M18 — [strained, breathless, very full] Anne... nefes... alamıyorum.
+
+
+################################################
+2) NAZİFE - KAYNANA (4 replik)
+################################################
+Ses       : Dilek Iyigun - Emotional Story Voice (önceki bölümlerdeki ses)
+Stability      : %25
+Similarity     : %75
+Clone strength : %50
+Language       : Turkish
+
+N54 — [loud, dramatic, worried, entering with pots] Ay oğlum! Oğlum zayıflamış!
+
+N55 — [dismissive, quick, pushing a plate] Tartın bozuk senin! Al oğlum, dolma.
+
+N56 — [insisting, fast, piling food] Börek de ye! Baklava da var! Ye, ye!
+
+N57 — [panicked, backing away, nervous laugh] Yok yok! Ben tokum kızım... ben gideyim!
+
+
+################################################
+3) LİNA - ROBOT GELİN (2 replik)
+################################################
+Ses       : Eda Atlas
+Voice ID  : mBUB5zYuPwfVE6DTcEjf
+Stability      : %90
+Similarity     : %85
+Clone strength : %60
+Language       : Turkish
+Not: Temiz kaydet, robot efektini ben eklerim.
+
+L46 — [flat, robotic, emotionless] Analiz: Mehmet Bey son bir ayda dört kilo aldı.
+
+L47 — [flat, robotic, polite, slightly sly] Nazife Hanım, siz de çok zayıflamışsınız. Acil dolma gerekli.
+
+
+------------------------------------------------
+SIRA (videodaki akış)
+N54 → L46 → N55 → M17 → N56 → M18 → L47 → N57
+
+İPUÇLARI
+- Sayılar yazıyla yazıldı ("dört kilo"), böyle bırak.
+- N54 videonun kancası: telaşlı ve abartılı, kapıdan girer gibi yüksek sesle.
+- N56 hızlı ve ısrarcı, kelimeler birbirine yapışsın.
+- M17 ağzı dolu gibi, M18 ise nefessiz ve zorlanarak.
+- L47'de "zayıflamışsınız"dan sonra kısa bir duraklama olsun; espri orada.
+- N57 paniklemiş, geri geri kaçan bir kaynana; N54'teki özgüvenin tam tersi.
+- [köşeli parantez] okunursa etiketi sil, duyguyu Stability ile ver.
