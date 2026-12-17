@@ -15,8 +15,8 @@ import hizala as HZ  # noqa: E402
 
 VP = os.path.join(HERE, "voices_p")
 SIRA = ["A01", "B06", "E07", "A02", "B07", "B08", "A03", "B09", "A04", "E06", "A05"]
-TEMPO = {"E": 1.12, "B": 1.12, "A": 1.08}
-TP = {}
+TEMPO = {"E": 1.15, "B": 1.15, "A": 1.1}
+TP = {"B06": 1.25}
 AF = "highpass=f=80,acompressor=threshold=-22dB:ratio=2.6:attack=4:release=70"
 AF_A = "highpass=f=70,acompressor=threshold=-22dB:ratio=3:attack=4:release=80,equalizer=f=140:t=q:w=1:g=2.5"
 METIN = {"A01": "Hah! Bolu'dan gelen yeni aşçılar siz misiniz?!",
