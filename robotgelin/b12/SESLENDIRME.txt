@@ -1,0 +1,59 @@
+ROBOT GELİN - BÖLÜM 12 "KOMBİ SAVAŞI" - SESLENDİRME
+===================================================
+Her repliği ayrı üret, dosyayı KOD.mp3 olarak adlandır (ör. L41.mp3).
+Hepsini tek zip yap. Toplam 6 replik.
+Karakterler her bölüm aynı duyulsun diye sesleri ve ayarları DEĞİŞTİRME.
+Model: Eleven v4 · Dil: Turkish
+
+
+################################################
+1) MEHMET - OĞUL (1 replik)
+################################################
+Ses       : Arman Yılmazkurt - Upbeat and Casual
+Voice ID  : qUGjOGoUuQBTUqwY8n0e
+Stability      : %40
+Similarity     : %75
+Clone strength : %50
+Language       : Turkish
+
+M15 — [freezing, shivering, teeth chattering, desperate] Anne... kombiyi kim kapattı?!
+
+
+################################################
+2) NAZİFE - KAYNANA (3 replik)
+################################################
+Ses       : Dilek Iyigun - Emotional Story Voice (önceki bölümlerdeki ses)
+Stability      : %25
+Similarity     : %75
+Clone strength : %50
+Language       : Turkish
+
+N46 — [shocked, outraged, gasping, holding a bill] Bu ne?! Doğalgaz bin iki yüz lira!
+
+N47 — [angry, determined, stubborn] Bitti bu iş!
+
+N48 — [grumbling, cozy, warming her hands, then satisfied] Hıh... biraz daha aç bakalım.
+
+
+################################################
+3) LİNA - ROBOT GELİN (2 replik)
+################################################
+Ses       : Eda Atlas
+Voice ID  : mBUB5zYuPwfVE6DTcEjf
+Stability      : %90
+Similarity     : %85
+Clone strength : %60
+Language       : Turkish
+Not: Temiz kaydet, robot efektini ben eklerim.
+
+L41 — [flat, robotic, emotionless, analytical] Oda sıcaklığı on dört derece. Mehmet Bey'in donma riski yüzde seksen.
+
+L42 — [flat, robotic, calm, polite] Isıtma modu açıldı.
+
+
+------------------------------------------------
+İPUÇLARI
+- Sayılar yazıyla yazıldı ("bin iki yüz", "on dört", "yüzde seksen"), böyle bırak.
+- M15 gerçekten üşüyen biri gibi titrek ve kesik kesik okunsun; olmazsa etikete "stuttering" ekle.
+- N46 bağırarak şok; N48 ise tam tersi, keyifli ve mırıltılı. Bu zıtlık son esprinin özü.
+- [köşeli parantez] okunursa etiketi sil, duyguyu Stability ile ver.
