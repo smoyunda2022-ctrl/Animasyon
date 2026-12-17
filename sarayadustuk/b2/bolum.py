@@ -533,7 +533,7 @@ def kostumlu(t):
 
 # ---- 0) "SİZ SEÇTİNİZ": 1. bölümün kartı, A mühürlenir
 SECENEK1 = (("A", "AŞÇI KILIĞINA GİRSİNLER", "#b3161f"), ("B", "YENİÇERİYE TESLİM OLSUNLAR", "#1d4fa8"))
-SECENEK2 = (("A", "TELEFONDAN TARİFE BAKSINLAR", "#b3161f"), ("B", "DOMATESSİZ MENEMEN YAPSINLAR", "#1d4fa8"))
+SECENEK2 = (("A", "MUTFAKTAN GİZLİCE KAÇSINLAR", "#b3161f"), ("B", "DOMATESSİZ MENEMEN YAPSINLAR", "#1d4fa8"))
 
 
 def kart(s, u, secenek, acilis=False):
@@ -585,7 +585,7 @@ def kart(s, u, secenek, acilis=False):
         yazi(c, h, 180, y + 30, 84, "#3a0a0a", 0)
         bo = 54 if len(metin) <= 20 else (40 if len(metin) <= 26 else 34)
         yazi(c, metin, 270, y + 13, bo, "#ffffff", 8, 1.0, hiza=0)
-        if not acilis and i == 0:                                              # telefon şarjı %3: yanıp söner
+        if False:                                                              # (eski: telefon şarjı rozeti)
             bx_, by_ = 930, y - 88
             yan_ = 0.55 + 0.45 * (int(u * 4) % 2)
             c.save(); c.translate(bx_, by_); c.scale(1.35, 1.35); c.translate(-bx_, -by_)

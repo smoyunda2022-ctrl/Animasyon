@@ -27,4 +27,4 @@ Padişah sahnede yok ve küçük düşürülmüyor.
 ## Revizyon (final)
 - Dede sahnesi çıkarıldı.
 - Son: "Sofraya bir saat!" → kankalar panikle birbirine bakar (kalp atışı, kum saati) → SEN SEÇ kartı (tik-tak).
-- Yeni seçim: A) Telefondan tarife baksınlar (şarj %3)  B) Domatessiz menemen yapsınlar
+- Yeni seçim: A) Mutfaktan gizlice kaçsınlar  B) Domatessiz menemen yapsınlar
