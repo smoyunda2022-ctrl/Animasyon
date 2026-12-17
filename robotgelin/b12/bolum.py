@@ -781,7 +781,7 @@ def _uc(k):
     return BASLA[k] + sure(k)
 
 
-SKOR = [(-9, 1, 12), (SKOR1, 1, 13)]   # (zaman, kaynana, lina)
+SKOR = [(-9, 1, 12), (SKOR1, 2, 12)]   # kaynana kazanır: hem fatura yok hem ısınıyor   # (zaman, kaynana, lina)
 
 
 def skor_durum(t):
@@ -808,7 +808,7 @@ def skor_tabela(c, t, y=395, sabit=False):
     c.restore()
     if pop > 0 and not sabit:
         if kim == "n":
-            yazi(c, "+1", 365 - 40 * (1 - pop), y - 60 - 80 * (1 - pop), 56, "#ff6b6b", 8, pop)
+            yazi(c, "+1", 150, y + 22, 56 * (1 + 0.4 * pop), "#ff6b6b", 8, min(1, pop * 2.5))
         else:
             yazi(c, "+1", 715 + 40 * (1 - pop), y - 60 - 80 * (1 - pop), 56, "#6fe0ff", 8, pop)
 
