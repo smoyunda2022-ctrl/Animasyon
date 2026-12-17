@@ -1,0 +1,79 @@
+GENÇ OSMAN - ZSKY VİDEO PROMPTLARI (tek referans görselle)
+=========================================================
+NASIL KULLANILIR
+- Her videoda AYNI referans görseli yükle (tahttaki padişah görseli).
+- Aşağıdaki promptu olduğu gibi yapıştır. Her video 5-8 sn, dikey 9:16.
+- Dosyaları S01.mp4, S02.mp4... diye adlandır. Sesi kapalı/sessiz olabilir, sesi ben eklerim.
+- Yüz kayarsa promptun sonuna ekle: "keep the exact same face as the reference image".
+- Kan ve şiddet yok; ölüm sahnesi gölge + sönen mumla.
+
+Karakterin kıyafeti (referanstaki gibi): white pleated turban with white feather plume and ruby-gold brooch, crimson and gold brocade kaftan, dark brown fur over-robe, gold and ruby necklaces, jeweled belt with dagger.
+
+------------------------------------------------
+S01 · A01 KANCA ("On yedi yaşında bir padişah...")
+------------------------------------------------
+The young Ottoman sultan from the reference image, extreme close-up of his face in a dark stone room lit by a single candle. He looks straight into the camera, tense and afraid but proud. On the wall behind him, the shadows of many soldiers slowly grow closer. Very slow push-in to his eyes, candle flame trembling. Cinematic, photorealistic, 1620s Ottoman, dark moody lighting, film grain, vertical 9:16, no text.
+
+------------------------------------------------
+S02 · A02 Tahta çıkış (1618)
+------------------------------------------------
+The sultan from the reference image as a younger teenage boy, same face but younger, sitting on a huge golden Ottoman throne that looks too big for him, same white plumed turban and crimson-gold kaftan. Viziers in tall white turbans bow deeply in front of him. Camera slowly rises from the bowing viziers to the young sultan, who lifts his chin proudly. Incense smoke, warm golden candlelight, Topkapi throne room. Cinematic, photorealistic, vertical 9:16, no text.
+
+------------------------------------------------
+S03 · A03 Genç, zeki, hırslı
+------------------------------------------------
+The sultan from the reference image stands at a large wooden table covered with old maps and Ottoman documents at night. He slides his hand across the map, then looks up with a determined, ambitious expression. Slow camera orbit around him, oil lamps flickering, palace study room. Cinematic, photorealistic, vertical 9:16, no text.
+
+------------------------------------------------
+S04 · A04 Hotin Seferi (1621)
+------------------------------------------------
+Wide shot: a huge 17th century Ottoman army camp beside a stone fortress on a river, hundreds of tents, red banners, cannons firing white smoke under a cloudy sky. The sultan from the reference image sits on a white horse on a hill, watching. Slow aerial push forward over the camp, banners waving in the wind, smoke rolling. Epic, cinematic, photorealistic, vertical 9:16, no text.
+
+------------------------------------------------
+S05 · A05 Suçu yeniçerilere atar
+------------------------------------------------
+Inside a war tent lit by a swinging lantern, the sultan from the reference image angrily points at a group of Ottoman janissary officers (tall white felt börk hats with long back flap, thick mustaches, blue and red kaftans). The janissaries keep their heads down, then slowly raise their eyes with cold, hostile anger. Slow push-in, tense atmosphere. Cinematic, photorealistic, vertical 9:16, no text.
+
+------------------------------------------------
+S06 · A06 Hac bahanesi / gizli plan
+------------------------------------------------
+A dark palace corridor at night. The sultan from the reference image whispers secretly to an old advisor. Behind a half-open wooden door in the shadows, a janissary in a white börk hat is secretly listening, his eyes moving. Slow dolly along the corridor, a curtain moves slightly, torch light flickers. Mysterious, cinematic, photorealistic, vertical 9:16, no text.
+
+------------------------------------------------
+S07 · A07 Kazan kaldırdılar
+------------------------------------------------
+Courtyard of the janissary barracks at dusk. A crowd of angry Ottoman janissaries (white börk hats, mustaches, blue and red kaftans) lift and overturn huge copper cooking cauldrons as a sign of rebellion, raising their fists and shouting. Torches, smoke, sparks. Handheld camera moving through the crowd. Intense, cinematic, photorealistic, vertical 9:16, no text.
+
+------------------------------------------------
+S08 · A08 Saraya girerler (Mayıs 1622)
+------------------------------------------------
+A mob of armed janissaries and Ottoman cavalrymen storms through a massive stone palace gate with two towers, carrying torches, chaos and dust everywhere. Palace guards step back in fear. The crowd rushes toward the camera, fast push-in, torches swinging. Dramatic, cinematic, photorealistic, vertical 9:16, no text.
+
+------------------------------------------------
+S09 · A09 Beygir üstünde
+------------------------------------------------
+The young man from the reference image, same face, but WITHOUT his turban and jewels, wearing only a simple torn white shirt, sits on an old thin pack horse. Janissaries lead the horse through a narrow old Istanbul street, crowds of people watch from both sides in silence. He is humiliated but tries to keep his head up. Slow tracking shot beside the horse, grey morning light. Emotional, cinematic, photorealistic, vertical 9:16, no text.
+
+------------------------------------------------
+S10 · A10 Yedikule
+------------------------------------------------
+Exterior of the Yedikule fortress in Istanbul at night: massive stone walls and towers, storm clouds, lightning. A small group with torches leads a prisoner through the fortress gate. Slow push toward the gate, lightning flashes, the heavy gate begins to close. Dark, ominous, cinematic, photorealistic, vertical 9:16, no text.
+
+------------------------------------------------
+S11 · A11 Son direniş (şiddet YOK)
+------------------------------------------------
+Inside a dark stone dungeon cell, only one candle on the floor. We do not see any people directly, only their large shadows on the stone wall: one young man struggling against several men. No blood, no weapons. The shadows struggle, then stop. The candle flame flickers wildly and goes out into darkness. Static camera. Cinematic, photorealistic, vertical 9:16, no text.
+
+------------------------------------------------
+S12 · A12 "İlk kez bir padişah..."
+------------------------------------------------
+The empty golden throne from the reference image in a dark palace hall. A white turban with a white feather plume and ruby brooch lies on the floor in front of the throne. A single beam of light falls from a high window, dust floating in the light. Very slow push toward the fallen turban, the feather moves slightly in a draft. Sad, silent, cinematic, photorealistic, vertical 9:16, no text.
+
+------------------------------------------------
+S13 · A13 Kapanış sorusu
+------------------------------------------------
+The sultan from the reference image, full outfit, stands on a palace terrace at sunset looking at the Istanbul skyline with mosques and the sea, melancholic expression. He slowly turns his head toward the camera. Slow pull-back, wind moves the fur and the feather plume, golden sunset light. Cinematic, photorealistic, vertical 9:16, no text.
+
+------------------------------------------------
+NOT
+- Hepsi üretilemezse öncelik sırası: S01, S07, S08, S09, S11, S12. Gerisini sabit görselle kodla canlandırırım.
