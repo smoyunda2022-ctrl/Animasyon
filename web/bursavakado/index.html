@@ -1,0 +1,448 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Bursa Avakado · Dalından kapına taze avokado</title>
+<meta name="description" content="Bursa'ya taze, yerli avokado. Olgunluğunu sen seç, WhatsApp'tan sipariş ver, aynı gün kapına gelsin.">
+<meta name="theme-color" content="#1f3d2b">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🥑</text></svg>">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,700;9..144,900&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --koyu:#1f3d2b; --yesil:#4f7b2c; --acik:#a8c66c; --krem:#fbf6e9; --kabuk:#2b2a1d;
+  --cekirdek:#8a5a2b; --ic:#e7eb9a; --sari:#f4d35e; --metin:#24301f;
+  --r:22px;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{font-family:Inter,system-ui,sans-serif;color:var(--metin);background:var(--krem);line-height:1.55;-webkit-font-smoothing:antialiased;overflow-x:hidden}
+h1,h2,h3{font-family:Fraunces,Georgia,serif;line-height:1.08;color:var(--koyu)}
+a{color:inherit}
+.kap{width:min(1120px,100% - 40px);margin-inline:auto}
+section{padding:88px 0}
+.etiket{display:inline-block;font-size:.78rem;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:var(--yesil);margin-bottom:14px}
+h2{font-size:clamp(2rem,5.2vw,3.2rem);margin-bottom:16px}
+.alt{max-width:560px;font-size:1.05rem;opacity:.82}
+.btn{display:inline-flex;align-items:center;gap:10px;padding:16px 26px;border-radius:999px;font-weight:700;text-decoration:none;border:0;cursor:pointer;font-size:1rem;transition:transform .2s,box-shadow .2s}
+.btn:active{transform:scale(.97)}
+.btn-wa{background:#25d366;color:#08310f;box-shadow:0 10px 30px -10px #25d36699}
+.btn-wa:hover{transform:translateY(-2px)}
+.btn-ghost{background:transparent;color:var(--koyu);border:2px solid var(--koyu)}
+
+/* NAV */
+nav{position:fixed;inset:0 0 auto 0;z-index:50;transition:background .3s,box-shadow .3s}
+nav.dolu{background:#fbf6e9ee;backdrop-filter:blur(10px);box-shadow:0 1px 0 #1f3d2b14}
+nav .kap{display:flex;align-items:center;justify-content:space-between;height:68px}
+.logo{display:flex;align-items:center;gap:10px;font-family:Fraunces,serif;font-weight:900;font-size:1.3rem;text-decoration:none;color:var(--koyu)}
+.logo svg{width:34px;height:34px}
+.menu{display:flex;gap:26px;font-weight:600;font-size:.95rem}
+.menu a{text-decoration:none;opacity:.8}
+.menu a:hover{opacity:1}
+.nav-wa{padding:10px 18px;font-size:.9rem}
+@media(max-width:820px){.menu{display:none}}
+
+/* HERO */
+.hero{min-height:100svh;display:grid;align-items:center;padding:110px 0 60px;position:relative;overflow:hidden;
+  background:radial-gradient(1200px 600px at 85% 20%,#dfe9b8 0,transparent 60%),radial-gradient(900px 500px at 0% 100%,#f3e3b5 0,transparent 55%),var(--krem)}
+.hero .kap{display:grid;grid-template-columns:1.1fr .9fr;gap:40px;align-items:center}
+.hero h1{font-size:clamp(2.7rem,8vw,5.4rem);font-weight:900;letter-spacing:-.02em}
+.hero h1 em{font-style:italic;color:var(--yesil)}
+.hero p{font-size:1.15rem;margin:22px 0 32px;max-width:480px;opacity:.85}
+.hero .btns{display:flex;gap:12px;flex-wrap:wrap}
+.rozetler{display:flex;gap:22px;margin-top:38px;flex-wrap:wrap;font-size:.9rem;font-weight:600}
+.rozetler span{display:flex;align-items:center;gap:8px}
+.rozetler i{font-style:normal;font-size:1.2rem}
+.avo-sahne{position:relative;aspect-ratio:1;max-width:460px;justify-self:center;width:100%}
+.avo-sahne .daire{position:absolute;inset:6%;border-radius:50%;background:conic-gradient(from 200deg,var(--acik),#cfe08f,var(--sari),var(--acik));animation:don 26s linear infinite;opacity:.55;filter:blur(2px)}
+.avo-sahne svg.buyuk{position:absolute;inset:0;width:100%;height:100%;animation:yuzer 6s ease-in-out infinite;filter:drop-shadow(0 30px 40px #1f3d2b40)}
+.yaprak{position:absolute;width:70px;animation:yuzer 7s ease-in-out infinite reverse}
+@keyframes don{to{transform:rotate(360deg)}}
+@keyframes yuzer{0%,100%{transform:translateY(0) rotate(-3deg)}50%{transform:translateY(-14px) rotate(3deg)}}
+@media(max-width:820px){
+  .hero .kap{grid-template-columns:1fr;text-align:center}
+  .hero p{margin-inline:auto}
+  .hero .btns,.rozetler{justify-content:center}
+  .avo-sahne{max-width:300px;order:-1}
+}
+
+/* ŞERİT */
+.serit{background:var(--koyu);color:var(--ic);overflow:hidden;padding:18px 0;font-family:Fraunces,serif;font-size:1.4rem;font-weight:700;white-space:nowrap}
+.serit div{display:inline-block;animation:kay 30s linear infinite}
+.serit span{margin:0 26px}
+@keyframes kay{to{transform:translateX(-50%)}}
+
+/* OLGUNLUK */
+.olgun{background:#fff}
+.olgun .kap{display:grid;grid-template-columns:1fr 1fr;gap:60px;align-items:center}
+.olgun-kart{background:var(--krem);border-radius:32px;padding:34px;text-align:center}
+.olgun-kart svg{width:min(260px,70%);height:auto;transition:all .4s}
+.olgun-ad{font-family:Fraunces,serif;font-size:2rem;font-weight:900;color:var(--koyu);margin-top:10px}
+.olgun-not{min-height:3.2em;opacity:.8;margin:6px auto 22px;max-width:340px}
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:14px;border-radius:99px;background:linear-gradient(90deg,#7fb03a,#4f7b2c,#3a3a22,#1d1b12);outline:none}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:34px;height:34px;border-radius:50%;background:#fff;border:4px solid var(--koyu);cursor:grab;box-shadow:0 4px 14px #0003}
+input[type=range]::-moz-range-thumb{width:28px;height:28px;border-radius:50%;background:#fff;border:4px solid var(--koyu);cursor:grab}
+.gunler{display:flex;justify-content:space-between;font-size:.8rem;font-weight:600;margin-top:10px;opacity:.7}
+.ipucu{list-style:none;margin-top:26px;display:grid;gap:14px}
+.ipucu li{display:flex;gap:14px;align-items:flex-start;background:var(--krem);padding:16px 18px;border-radius:16px}
+.ipucu b{display:block;color:var(--koyu)}
+.ipucu i{font-style:normal;font-size:1.5rem}
+@media(max-width:820px){.olgun .kap{grid-template-columns:1fr;gap:36px}}
+
+/* ÜRÜNLER */
+.urunler{display:grid;grid-template-columns:repeat(3,1fr);gap:22px;margin-top:44px}
+.urun{background:#fff;border-radius:var(--r);padding:28px;position:relative;overflow:hidden;overflow:clip;transition:transform .3s,box-shadow .3s;border:1px solid #1f3d2b12}
+.urun:hover{transform:translateY(-6px);box-shadow:0 24px 50px -24px #1f3d2b55}
+.urun .ikon{width:84px;height:84px;margin-bottom:18px}
+.urun h3{font-size:1.5rem;margin-bottom:6px}
+.urun p{font-size:.95rem;opacity:.78;min-height:4.6em}
+.fiyat{display:flex;align-items:baseline;gap:6px;margin:18px 0 16px;font-family:Fraunces,serif}
+.fiyat b{font-size:2rem;color:var(--koyu)}
+.fiyat span{font-size:.9rem;opacity:.7;font-family:Inter}
+.adet{display:flex;align-items:center;justify-content:space-between;background:var(--krem);border-radius:999px;padding:6px}
+.adet button{width:42px;height:42px;border-radius:50%;border:0;background:#fff;font-size:1.3rem;font-weight:700;cursor:pointer;color:var(--koyu);box-shadow:0 2px 8px #0001}
+.adet output{font-weight:700;font-size:1.05rem}
+.populer{position:absolute;top:18px;right:-34px;transform:rotate(35deg);background:var(--sari);color:var(--kabuk);font-size:.72rem;font-weight:800;padding:6px 40px;letter-spacing:.08em}
+@media(max-width:900px){.urunler{grid-template-columns:1fr}}
+
+/* SEPET BAR */
+.sepet{position:fixed;left:50%;bottom:16px;transform:translate(-50%,140%);z-index:60;width:min(560px,calc(100% - 24px));background:var(--koyu);color:#fff;border-radius:22px;padding:12px 12px 12px 20px;display:flex;align-items:center;justify-content:space-between;gap:12px;box-shadow:0 20px 50px -10px #0007;transition:transform .45s cubic-bezier(.2,1.2,.4,1)}
+.sepet.acik{transform:translate(-50%,0)}
+.sepet small{display:block;opacity:.7;font-size:.78rem}
+.sepet strong{font-family:Fraunces,serif;font-size:1.35rem}
+.sepet .btn{padding:13px 20px}
+
+/* NASIL */
+.nasil{background:var(--koyu);color:var(--krem)}
+.nasil h2,.nasil h3{color:var(--krem)}
+.nasil .etiket{color:var(--acik)}
+.adimlar{display:grid;grid-template-columns:repeat(3,1fr);gap:22px;margin-top:44px;counter-reset:a}
+.adim{background:#ffffff0d;border:1px solid #ffffff1a;border-radius:var(--r);padding:30px;position:relative}
+.adim::before{counter-increment:a;content:counter(a);font-family:Fraunces,serif;font-weight:900;font-size:4.2rem;color:var(--acik);opacity:.35;position:absolute;top:8px;right:22px}
+.adim i{font-style:normal;font-size:2.2rem;display:block;margin-bottom:14px}
+.adim h3{font-size:1.35rem;margin-bottom:8px}
+.adim p{opacity:.75}
+@media(max-width:820px){.adimlar{grid-template-columns:1fr}}
+
+/* BÖLGE */
+.bolge .kap{display:grid;grid-template-columns:1fr 1fr;gap:50px;align-items:center}
+.ilceler{display:flex;flex-wrap:wrap;gap:10px;margin-top:24px}
+.ilceler span{background:#fff;border:1px solid #1f3d2b1f;padding:10px 16px;border-radius:999px;font-weight:600;font-size:.92rem}
+.ilceler span.ana{background:var(--koyu);color:var(--krem);border-color:var(--koyu)}
+.not{margin-top:18px;font-size:.9rem;opacity:.7}
+.harita{background:#fff;border-radius:32px;padding:20px;aspect-ratio:1.1;display:grid;place-items:center}
+.harita svg{width:100%;height:100%}
+.pin{animation:zipla 2s ease-in-out infinite;transform-origin:center bottom}
+.pin:nth-child(2n){animation-delay:.4s}.pin:nth-child(3n){animation-delay:.8s}
+@keyframes zipla{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
+@media(max-width:820px){.bolge .kap{grid-template-columns:1fr}}
+
+/* TARİF */
+.tarifler{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-top:40px}
+.tarif{border-radius:var(--r);padding:24px;color:var(--kabuk);min-height:190px;display:flex;flex-direction:column;justify-content:space-between;transition:transform .3s}
+.tarif:hover{transform:rotate(-1.5deg) scale(1.02)}
+.tarif i{font-style:normal;font-size:2.4rem}
+.tarif h3{font-size:1.25rem;color:var(--kabuk)}
+.tarif p{font-size:.88rem;opacity:.75}
+@media(max-width:900px){.tarifler{grid-template-columns:1fr 1fr}}
+
+/* SSS */
+.sss{background:#fff}
+.sss-liste{max-width:760px;margin:36px auto 0}
+details{border-bottom:1px solid #1f3d2b1f;padding:20px 4px}
+summary{list-style:none;cursor:pointer;font-weight:700;font-size:1.08rem;display:flex;justify-content:space-between;gap:16px;color:var(--koyu)}
+summary::-webkit-details-marker{display:none}
+summary::after{content:"+";font-size:1.6rem;line-height:1;transition:transform .3s;color:var(--yesil)}
+details[open] summary::after{transform:rotate(45deg)}
+details p{margin-top:10px;opacity:.8}
+
+/* KAPANIŞ */
+.kapanis{text-align:center;background:linear-gradient(160deg,var(--yesil),var(--koyu));color:var(--krem);border-radius:40px;padding:70px 24px;margin:0 20px;position:relative;overflow:hidden}
+.kapanis h2{color:var(--krem);font-size:clamp(2.2rem,6vw,3.8rem)}
+.kapanis p{opacity:.85;margin:12px auto 30px;max-width:480px}
+.kapanis .deko{position:absolute;font-size:7rem;opacity:.12}
+footer{padding:50px 0 120px;text-align:center;font-size:.9rem;opacity:.75}
+footer .logo{justify-content:center;margin-bottom:12px}
+footer a{margin:0 8px}
+
+.gor{opacity:0;transform:translateY(30px);transition:opacity .8s,transform .8s}
+.gor.var{opacity:1;transform:none}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}.gor{opacity:1;transform:none}}
+</style>
+</head>
+<body>
+
+<!-- ======= AYARLAR: numarayı ve fiyatları buradan değiştir ======= -->
+<script>
+const WHATSAPP = "905000000000";   // başında 90, boşluksuz (ör. 905321234567)
+const URUNLER = [
+  {ad:"Hass Avokado",   fiyat:45,  birim:"adet"},
+  {ad:"Fuerte Avokado", fiyat:40,  birim:"adet"},
+  {ad:"Avokado Kutusu (2 kg)", fiyat:320, birim:"kutu"}
+];
+</script>
+
+<nav id="nav">
+  <div class="kap">
+    <a href="#" class="logo" aria-label="Bursa Avakado">
+      <svg viewBox="0 0 64 64"><path d="M32 4c-9 0-14 12-17 24-4 15 3 32 17 32s21-17 17-32C46 16 41 4 32 4z" fill="#2f5a22"/><path d="M32 10c-7 0-11 10-13 20-3 12 3 25 13 25s16-13 13-25C43 20 39 10 32 10z" fill="#e7eb9a"/><circle cx="32" cy="38" r="10" fill="#8a5a2b"/><circle cx="29" cy="35" r="3" fill="#b07a45"/></svg>
+      Bursa Avakado
+    </a>
+    <div class="menu">
+      <a href="#olgunluk">Olgunluk</a><a href="#urunler">Ürünler</a><a href="#nasil">Nasıl?</a><a href="#bolge">Teslimat</a><a href="#sss">SSS</a>
+    </div>
+    <a class="btn btn-wa nav-wa wa-link" href="#">💬 Sipariş</a>
+  </div>
+</nav>
+
+<header class="hero">
+  <div class="kap">
+    <div>
+      <span class="etiket">🥑 Bursa'nın avokadocusu</span>
+      <h1>Dalından <em>kapına,</em> tam kıvamında.</h1>
+      <p>Yerli ve taze avokado, Bursa'nın her köşesine. Bugün mü yiyeceksin, hafta sonu mu? Olgunluğunu sen seç, gerisini bize bırak.</p>
+      <div class="btns">
+        <a class="btn btn-wa wa-link" href="#">💬 WhatsApp'tan Sipariş Ver</a>
+        <a class="btn btn-ghost" href="#urunler">Ürünleri Gör</a>
+      </div>
+      <div class="rozetler">
+        <span><i>🌱</i> Yerli üretim</span>
+        <span><i>🚚</i> Aynı gün teslimat</span>
+        <span><i>✋</i> Elle seçilmiş</span>
+      </div>
+    </div>
+    <div class="avo-sahne" aria-hidden="true">
+      <div class="daire"></div>
+      <svg class="buyuk" viewBox="0 0 400 400">
+        <defs>
+          <radialGradient id="ic" cx="50%" cy="45%" r="60%"><stop offset="0" stop-color="#f6f3b0"/><stop offset=".7" stop-color="#d9e27f"/><stop offset="1" stop-color="#9cc04f"/></radialGradient>
+          <radialGradient id="ck" cx="40%" cy="35%" r="70%"><stop offset="0" stop-color="#c08a52"/><stop offset="1" stop-color="#6e4220"/></radialGradient>
+        </defs>
+        <g transform="rotate(-12 200 200)">
+          <path d="M200 40c-48 0-74 64-90 128-20 80 18 172 90 172s110-92 90-172C274 104 248 40 200 40z" fill="#2b4a1c"/>
+          <path d="M200 58c-38 0-60 56-74 112-17 70 16 150 74 150s91-80 74-150C260 114 238 58 200 58z" fill="url(#ic)"/>
+          <circle cx="200" cy="230" r="56" fill="url(#ck)"/>
+          <ellipse cx="183" cy="210" rx="16" ry="10" fill="#fff" opacity=".35"/>
+        </g>
+      </svg>
+      <svg class="yaprak" style="top:4%;left:4%" viewBox="0 0 60 60"><path d="M5 55C10 20 30 5 55 5 52 32 36 52 5 55z" fill="#4f7b2c"/><path d="M5 55 45 15" stroke="#2f5a22" stroke-width="2"/></svg>
+      <svg class="yaprak" style="bottom:6%;right:2%;width:56px" viewBox="0 0 60 60"><path d="M5 55C10 20 30 5 55 5 52 32 36 52 5 55z" fill="#7fa83f"/><path d="M5 55 45 15" stroke="#4f7b2c" stroke-width="2"/></svg>
+    </div>
+  </div>
+</header>
+
+<div class="serit" aria-hidden="true"><div>
+  <span>🥑 Taze</span><span>✦</span><span>Yerli</span><span>✦</span><span>Kıvamında</span><span>✦</span><span>Bursa'ya özel</span><span>✦</span><span>🥑 Taze</span><span>✦</span><span>Yerli</span><span>✦</span><span>Kıvamında</span><span>✦</span><span>Bursa'ya özel</span><span>✦</span>
+  <span>🥑 Taze</span><span>✦</span><span>Yerli</span><span>✦</span><span>Kıvamında</span><span>✦</span><span>Bursa'ya özel</span><span>✦</span><span>🥑 Taze</span><span>✦</span><span>Yerli</span><span>✦</span><span>Kıvamında</span><span>✦</span><span>Bursa'ya özel</span><span>✦</span>
+</div></div>
+
+<section class="olgun" id="olgunluk">
+  <div class="kap">
+    <div class="olgun-kart gor">
+      <svg id="olgunAvo" viewBox="0 0 200 240">
+        <path id="kabuk" d="M100 10c-26 0-40 34-48 68-11 44 9 152 48 152s59-108 48-152C140 44 126 10 100 10z" fill="#6aa23a"/>
+        <g id="noktalar" fill="#00000022"><circle cx="80" cy="80" r="3"/><circle cx="120" cy="110" r="3"/><circle cx="90" cy="150" r="3"/><circle cx="118" cy="180" r="3"/><circle cx="76" cy="190" r="3"/><circle cx="110" cy="60" r="3"/></g>
+        <ellipse cx="80" cy="70" rx="10" ry="22" fill="#fff" opacity=".18"/>
+        <rect x="95" y="2" width="10" height="16" rx="4" fill="#5b3a1d"/>
+      </svg>
+      <div class="olgun-ad" id="olgunAd">Sert</div>
+      <p class="olgun-not" id="olgunNot">3–5 gün sonra yemek için. Oda sıcaklığında bekletince olgunlaşır.</p>
+      <input type="range" id="olgunSlider" min="0" max="3" step="1" value="0" aria-label="Olgunluk seviyesi">
+      <div class="gunler"><span>Sert</span><span>Yarı olgun</span><span>Olgun</span><span>Tam kıvam</span></div>
+    </div>
+    <div class="gor">
+      <span class="etiket">Olgunluğunu sen seç</span>
+      <h2>Ne zaman yiyeceksen, o kıvamda gelsin.</h2>
+      <p class="alt">Kaydırıcıyla oyna: Siparişte "bugün yiyeceğim" dersen tam kıvamında, "hafta sonu" dersen biraz sert seçip göndeririz.</p>
+      <ul class="ipucu">
+        <li><i>👆</i><div><b>Sapın altına bak</b>Sapı kaldırınca altı yeşilse tam zamanı. Kahverengiyse geçmiş.</div></li>
+        <li><i>🍌</i><div><b>Hızlandırmak mı istiyorsun?</b>Bir muzla aynı kese kâğıdına koy, bir günde yumuşar.</div></li>
+        <li><i>❄️</i><div><b>Olgunlaştı ama yemeyeceksin?</b>Buzdolabına al, 2–3 gün daha dayanır.</div></li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section id="urunler">
+  <div class="kap">
+    <span class="etiket gor">Ürünler</span>
+    <h2 class="gor">Seç, ekle, WhatsApp'tan gönder.</h2>
+    <p class="alt gor">Sepetini oluştur, tek dokunuşla sipariş mesajın hazır. Üyelik yok, form yok.</p>
+    <div class="urunler" id="urunListe"></div>
+  </div>
+</section>
+
+<section class="nasil" id="nasil">
+  <div class="kap">
+    <span class="etiket gor">Nasıl çalışır?</span>
+    <h2 class="gor">Üç adımda avokado.</h2>
+    <div class="adimlar">
+      <div class="adim gor"><i>🛒</i><h3>Seç</h3><p>Çeşidi, adedi ve olgunluğu seç. Ne zaman yiyeceğini söyle yeter.</p></div>
+      <div class="adim gor"><i>💬</i><h3>Mesaj at</h3><p>Sipariş özetin WhatsApp'ta hazır açılır. Adresini yaz, gönder.</p></div>
+      <div class="adim gor"><i>🚚</i><h3>Kapında</h3><p>Bursa içine aynı gün ya da ertesi gün elden teslim. Ödemeyi kapıda yap.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="bolge" id="bolge">
+  <div class="kap">
+    <div class="gor">
+      <span class="etiket">Teslimat bölgeleri</span>
+      <h2>Bursa'nın her köşesine.</h2>
+      <p class="alt">Merkez ilçelere aynı gün, çevre ilçelere ertesi gün teslim ediyoruz.</p>
+      <div class="ilceler">
+        <span class="ana">Nilüfer</span><span class="ana">Osmangazi</span><span class="ana">Yıldırım</span>
+        <span>Mudanya</span><span>Gemlik</span><span>Gürsu</span><span>Kestel</span><span>İnegöl</span><span>Görükle</span>
+      </div>
+      <p class="not">* Teslimat günleri ve ücretleri için WhatsApp'tan yazman yeterli.</p>
+    </div>
+    <div class="harita gor" aria-hidden="true">
+      <svg viewBox="0 0 300 260">
+        <path d="M30 120c10-40 50-70 100-74 40-4 70 10 100 6 30-4 50 14 52 40 3 34-20 52-30 76-12 30-48 44-90 40-40-4-60-26-96-30C40 174 22 150 30 120z" fill="#e7efcf" stroke="#4f7b2c" stroke-width="2" stroke-dasharray="6 6"/>
+        <path d="M40 60c30 6 60-4 90-2" stroke="#9cc0e0" stroke-width="10" fill="none" stroke-linecap="round" opacity=".6"/>
+        <text x="60" y="52" font-family="Inter" font-size="10" fill="#4a6a88" opacity=".8">Marmara</text>
+        <g font-family="Inter" font-weight="700" font-size="10" fill="#1f3d2b">
+          <g class="pin"><text x="104" y="128" text-anchor="middle" font-size="22">🥑</text><text x="104" y="142" text-anchor="middle">Nilüfer</text></g>
+          <g class="pin"><text x="150" y="112" text-anchor="middle" font-size="22">🥑</text><text x="150" y="126" text-anchor="middle">Osmangazi</text></g>
+          <g class="pin"><text x="196" y="132" text-anchor="middle" font-size="22">🥑</text><text x="196" y="146" text-anchor="middle">Yıldırım</text></g>
+          <g class="pin"><text x="92" y="84" text-anchor="middle" font-size="18">🥑</text><text x="92" y="96" text-anchor="middle">Mudanya</text></g>
+          <g class="pin"><text x="232" y="96" text-anchor="middle" font-size="18">🥑</text><text x="232" y="108" text-anchor="middle">Gemlik</text></g>
+          <g class="pin"><text x="236" y="176" text-anchor="middle" font-size="18">🥑</text><text x="236" y="188" text-anchor="middle">Kestel</text></g>
+          <g class="pin"><text x="150" y="196" text-anchor="middle" font-size="18">🥑</text><text x="150" y="208" text-anchor="middle">Gürsu</text></g>
+        </g>
+      </svg>
+    </div>
+  </div>
+</section>
+
+<section style="padding-top:20px">
+  <div class="kap">
+    <span class="etiket gor">Mutfaktan</span>
+    <h2 class="gor">Avokadoyla ne yapılır?</h2>
+    <div class="tarifler">
+      <div class="tarif gor" style="background:#e7eb9a"><i>🍞</i><div><h3>Avokado tost</h3><p>Ekşi maya, ezilmiş avokado, pul biber, limon.</p></div></div>
+      <div class="tarif gor" style="background:#f4d35e"><i>🥣</i><div><h3>Guacamole</h3><p>Domates, soğan, kişniş, misket limonu, tuz.</p></div></div>
+      <div class="tarif gor" style="background:#cfe08f"><i>🥗</i><div><h3>Akdeniz salata</h3><p>Roka, beyaz peynir, ceviz, zeytinyağı.</p></div></div>
+      <div class="tarif gor" style="background:#f3e3b5"><i>🥤</i><div><h3>Smoothie</h3><p>Muz, süt, bal ve yarım avokado. Kremamsı.</p></div></div>
+    </div>
+  </div>
+</section>
+
+<section class="sss" id="sss">
+  <div class="kap">
+    <div style="text-align:center"><span class="etiket gor">Sık sorulanlar</span><h2 class="gor">Aklına takılan var mı?</h2></div>
+    <div class="sss-liste">
+      <details><summary>Ödemeyi nasıl yapıyorum?</summary><p>Kapıda nakit ya da IBAN ile ödeyebilirsin. Detayları WhatsApp'ta konuşuruz.</p></details>
+      <details><summary>Minimum sipariş var mı?</summary><p>Teslimat bölgene göre değişir. Sipariş mesajında birlikte netleştiririz.</p></details>
+      <details><summary>Avokado çürük ya da ezik çıkarsa?</summary><p>Fotoğrafını at, yenisini getirelim ya da ücretini iade edelim. Bu kadar basit.</p></details>
+      <details><summary>Toplu / kafe-restoran siparişi alıyor musunuz?</summary><p>Evet. İşletmeler için haftalık düzenli teslimat yapabiliriz, WhatsApp'tan yaz.</p></details>
+      <details><summary>Avokadoyu nasıl saklamalıyım?</summary><p>Sertken oda sıcaklığında, olgunlaşınca buzdolabında. Kesilmiş yarımın çekirdeğini çıkarma, üstüne limon sür, streçle.</p></details>
+    </div>
+  </div>
+</section>
+
+<section>
+  <div class="kapanis gor">
+    <span class="deko" style="top:-20px;left:-10px">🥑</span><span class="deko" style="bottom:-30px;right:0">🥑</span>
+    <h2>Canın avokado mu çekti?</h2>
+    <p>Bir mesaj uzağındayız. Bugün sipariş ver, taze taze kapına gelsin.</p>
+    <a class="btn btn-wa wa-link" href="#">💬 WhatsApp'tan Yaz</a>
+  </div>
+</section>
+
+<footer>
+  <div class="kap">
+    <a href="#" class="logo"><svg viewBox="0 0 64 64" width="28" height="28"><path d="M32 4c-9 0-14 12-17 24-4 15 3 32 17 32s21-17 17-32C46 16 41 4 32 4z" fill="#2f5a22"/><path d="M32 10c-7 0-11 10-13 20-3 12 3 25 13 25s16-13 13-25C43 20 39 10 32 10z" fill="#e7eb9a"/><circle cx="32" cy="38" r="10" fill="#8a5a2b"/></svg>Bursa Avakado</a>
+    <p>bursavakado.com.tr · Bursa</p>
+    <p style="margin-top:8px"><a class="wa-link" href="#">WhatsApp</a>·<a href="#" id="igLink">Instagram</a></p>
+    <p style="margin-top:14px">© <span id="yil"></span> Bursa Avakado</p>
+  </div>
+</footer>
+
+<div class="sepet" id="sepet" role="status">
+  <div><small id="sepetAdet">0 ürün</small><strong id="sepetTutar">0 ₺</strong></div>
+  <a class="btn btn-wa" id="sepetGonder" href="#">Siparişi Gönder →</a>
+</div>
+
+<script>
+const tl = n => n.toLocaleString("tr-TR") + " ₺";
+const waUrl = msg => "https://wa.me/" + WHATSAPP + "?text=" + encodeURIComponent(msg);
+document.querySelectorAll(".wa-link").forEach(a => {
+  a.href = waUrl("Merhaba Bursa Avakado! 🥑 Sipariş vermek istiyorum.");
+  a.target = "_blank"; a.rel = "noopener";
+});
+document.getElementById("yil").textContent = new Date().getFullYear();
+
+/* nav gölgesi */
+const nav = document.getElementById("nav");
+addEventListener("scroll", () => nav.classList.toggle("dolu", scrollY > 30), {passive:true});
+
+/* olgunluk kaydırıcı */
+const OLG = [
+  {ad:"Sert",       not:"3–5 gün sonra yemek için. Oda sıcaklığında bekletince olgunlaşır.", renk:"#6aa23a", nokta:"#00000022"},
+  {ad:"Yarı olgun", not:"1–2 gün sonra yemek için ideal. Hafta sonu kahvaltısına tam yetişir.", renk:"#3f6b26", nokta:"#00000033"},
+  {ad:"Olgun",      not:"Yarın yemek için. Hafif bastırınca yumuşaklığı hissedilir.", renk:"#2f3d1f", nokta:"#00000044"},
+  {ad:"Tam kıvam",  not:"Bugün ye! Kesince bıçak tereyağı gibi girer, guacamole için birebir.", renk:"#1d1b12", nokta:"#ffffff22"}
+];
+let olgunSecim = 0;
+const sl = document.getElementById("olgunSlider");
+function olgunGuncelle(){
+  olgunSecim = +sl.value; const o = OLG[olgunSecim];
+  document.getElementById("kabuk").setAttribute("fill", o.renk);
+  document.getElementById("noktalar").setAttribute("fill", o.nokta);
+  document.getElementById("olgunAd").textContent = o.ad;
+  document.getElementById("olgunNot").textContent = o.not;
+  const s = document.getElementById("olgunAvo");
+  s.animate([{transform:"scale(.92) rotate(-4deg)"},{transform:"scale(1) rotate(0)"}],{duration:350,easing:"cubic-bezier(.2,1.4,.4,1)"});
+  sepetGuncelle();
+}
+sl.addEventListener("input", olgunGuncelle);
+
+/* ürünler + sepet */
+const ACIKLAMA = [
+  "En sevilen çeşit. Kabuğu olgunlaştıkça koyulaşır, içi kremamsı ve fındık aromalı.",
+  "Parlak yeşil, ince kabuklu. Hafif ve tatlı; salatalarda ve tostlarda harika.",
+  "Ev ve kafe için ekonomik kutu. Karışık olgunlukta, haftaya yayarak tüket."
+];
+const IKON = [
+  '<svg class="ikon" viewBox="0 0 100 100"><path d="M50 6c-14 0-21 18-25 36-6 23 4 52 25 52s31-29 25-52C71 24 64 6 50 6z" fill="#2b2a1d"/><path d="M50 14c-11 0-17 15-20 30-5 19 4 42 20 42s25-23 20-42C67 29 61 14 50 14z" fill="#e7eb9a"/><circle cx="50" cy="58" r="14" fill="#8a5a2b"/></svg>',
+  '<svg class="ikon" viewBox="0 0 100 100"><path d="M50 4c-12 0-19 20-22 38-5 24 5 54 22 54s27-30 22-54C69 24 62 4 50 4z" fill="#4f7b2c"/><path d="M50 12c-9 0-15 17-18 32-4 20 5 44 18 44s22-24 18-44C65 29 59 12 50 12z" fill="#eef0b0"/><circle cx="50" cy="60" r="13" fill="#9a6633"/></svg>',
+  '<svg class="ikon" viewBox="0 0 100 100"><rect x="10" y="40" width="80" height="50" rx="8" fill="#c99a5b"/><rect x="10" y="40" width="80" height="12" rx="6" fill="#a87a3f"/><circle cx="32" cy="38" r="14" fill="#2b4a1c"/><circle cx="54" cy="34" r="15" fill="#4f7b2c"/><circle cx="74" cy="39" r="13" fill="#2b2a1d"/><text x="50" y="76" text-anchor="middle" font-family="Fraunces" font-weight="900" font-size="16" fill="#fbf6e9">2 KG</text></svg>'
+];
+const adet = URUNLER.map(() => 0);
+const liste = document.getElementById("urunListe");
+URUNLER.forEach((u, i) => {
+  const d = document.createElement("div");
+  d.className = "urun gor";
+  d.innerHTML = (i === 0 ? '<span class="populer">EN ÇOK</span>' : "") + IKON[i] +
+    `<h3>${u.ad}</h3><p>${ACIKLAMA[i] || ""}</p>
+     <div class="fiyat"><b>${tl(u.fiyat)}</b><span>/ ${u.birim}</span></div>
+     <div class="adet"><button aria-label="Azalt" data-i="${i}" data-d="-1">−</button><output id="a${i}">0</output><button aria-label="Arttır" data-i="${i}" data-d="1">+</button></div>`;
+  liste.appendChild(d);
+});
+liste.addEventListener("click", e => {
+  const b = e.target.closest("button"); if (!b) return;
+  const i = +b.dataset.i; adet[i] = Math.max(0, adet[i] + +b.dataset.d);
+  document.getElementById("a" + i).textContent = adet[i];
+  if (navigator.vibrate) navigator.vibrate(12);
+  sepetGuncelle();
+});
+function sepetGuncelle(){
+  const top = adet.reduce((s, a, i) => s + a * URUNLER[i].fiyat, 0);
+  const n = adet.reduce((s, a) => s + a, 0);
+  document.getElementById("sepet").classList.toggle("acik", n > 0);
+  document.getElementById("sepetAdet").textContent = n + " ürün · " + OLG[olgunSecim].ad.toLowerCase();
+  document.getElementById("sepetTutar").textContent = tl(top);
+  const satir = URUNLER.map((u, i) => adet[i] ? `• ${adet[i]} ${u.birim} ${u.ad} (${tl(adet[i]*u.fiyat)})` : "").filter(Boolean).join("\n");
+  const msg = `Merhaba Bursa Avakado! 🥑\n\nSiparişim:\n${satir}\n\nOlgunluk: ${OLG[olgunSecim].ad}\nToplam: ${tl(top)}\n\nAdres: `;
+  const g = document.getElementById("sepetGonder"); g.href = waUrl(msg); g.target = "_blank"; g.rel = "noopener";
+}
+
+/* kaydırınca beliren öğeler */
+const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add("var"); io.unobserve(e.target); } }), {threshold:.12});
+document.querySelectorAll(".gor").forEach(el => io.observe(el));
+</script>
+</body>
+</html>
