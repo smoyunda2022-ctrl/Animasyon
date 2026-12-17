@@ -1,13 +1,13 @@
 1520'DE UYANDIK - BÖLÜM 2 "HÜNKÂR'IN MUTFAĞI" - SESLENDİRME
 ==========================================================
 Her repliği ayrı üret, dosyayı KOD.mp3 olarak adlandır (ör. A01.mp3).
-Hepsini tek zip yap. Toplam 11 replik.
+Hepsini tek zip yap. Toplam 12 replik.
 Emre ve Burak 1. bölümle AYNI ses ve ayarlarla üretilsin.
 Model: Eleven v4 · Dil: Turkish
 
 
 ################################################
-1) EMRE - PANİK OLAN (1 replik)
+1) EMRE - PANİK OLAN (2 replik)
 ################################################
 Ses       : Yunus - Charismatic Turkish Male
 Voice ID  : Q5n6GDIjpN0pLOlycRFT
@@ -17,6 +17,8 @@ Clone strength : %50
 Language       : Turkish
 
 E06 — [whispering, panicked, through gritted teeth] Kanka... ikisi de daha Osmanlı'ya gelmemiş!
+
+E07 — [sarcastic, annoyed, to the camera] Aşçı kılığını siz seçtiniz... sağ olun ya!
 
 
 ################################################
