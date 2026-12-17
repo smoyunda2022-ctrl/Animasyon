@@ -70,12 +70,8 @@ def _plan():
     E["BILGI"] = B["E06"] + 1.2                       # "1520'de yoktu!" kartı
     E["GONG"] = son("E06") + 0.12
     B["A05"] = E["GONG"] + 0.3
-    E["DEDE"] = son("A05") + 0.12                     # köşedeki yaşlı aşçı çayını yudumlar
-    E["SOK"] = E["DEDE"] + 0.9                        # Emre onu tanır
-    E["FB"] = E["SOK"] + 0.5                          # geri dönüş: dün geceki çaycı dede
-    E["DEDE2"] = E["FB"] + 0.6                        # aynı dede: göz kırpar
-    E["KIRP"] = E["DEDE2"] + 0.3
-    E["KART_T"] = E["DEDE2"] + 1.2
+    E["PANIK"] = son("A05") + 0.1                     # kankalar birbirine bakar: 1 saat!
+    E["KART_T"] = E["PANIK"] + 1.0
     E["TOPLAM"] = E["KART_T"] + 3.7
     return B, E
 
@@ -537,7 +533,7 @@ def kostumlu(t):
 
 # ---- 0) "SİZ SEÇTİNİZ": 1. bölümün kartı, A mühürlenir
 SECENEK1 = (("A", "AŞÇI KILIĞINA GİRSİNLER", "#b3161f"), ("B", "YENİÇERİYE TESLİM OLSUNLAR", "#1d4fa8"))
-SECENEK2 = (("A", "KENDİ BİLDİKLERİ GİBİ PİŞİRSİNLER", "#b3161f"), ("B", "YAŞLI AŞÇIDAN YARDIM İSTESİNLER", "#1d4fa8"))
+SECENEK2 = (("A", "TELEFONDAN TARİFE BAKSINLAR", "#b3161f"), ("B", "DOMATESSİZ MENEMEN YAPSINLAR", "#1d4fa8"))
 
 
 def kart(s, u, secenek, acilis=False):
@@ -555,7 +551,13 @@ def kart(s, u, secenek, acilis=False):
     c.save(); c.translate(540, 560); c.scale(pop, pop)
     yazi(c, "SEN SEÇ!", 0, 0, 130, "#ffd23f", 16, p)
     c.restore()
-    yazi(c, "Kankalar şimdi ne yapsın?", 540, 680, 52, "#ffffff", 10, p)
+    if acilis:
+        yazi(c, "Kankalar şimdi ne yapsın?", 540, 680, 52, "#ffffff", 10, p)
+    else:                                                                     # aciliyet: kırmızı nabız
+        nb = 1 + 0.06 * max(0, math.sin(u * 2 * math.pi * 2.2)) ** 6
+        c.save(); c.translate(540, 680); c.scale(nb, nb)
+        yazi(c, "Hünkâr'ın sofrasına 1 saat!", 0, 0, 52, "#ff5a4a", 10, p)
+        c.restore()
     for i, (h, metin, renk) in enumerate(secenek):
         q = 1.0 if acilis else ease(ramp(u, 0.45 + 0.25 * i, 0.7 + 0.25 * i))
         if q <= 0:
@@ -583,6 +585,16 @@ def kart(s, u, secenek, acilis=False):
         yazi(c, h, 180, y + 30, 84, "#3a0a0a", 0)
         bo = 54 if len(metin) <= 20 else (40 if len(metin) <= 26 else 34)
         yazi(c, metin, 270, y + 13, bo, "#ffffff", 8, 1.0, hiza=0)
+        if not acilis and i == 0:                                              # telefon şarjı %3: yanıp söner
+            bx_, by_ = 930, y - 88
+            yan_ = 0.55 + 0.45 * (int(u * 4) % 2)
+            c.save(); c.translate(bx_, by_); c.scale(1.35, 1.35); c.translate(-bx_, -by_)
+            yuv(c, bx_ - 52, by_ - 24, 104, 48, 10); c.set_source_rgba(0.1, 0.05, 0.05, 0.95); c.fill_preserve()
+            c.set_source_rgba(1, 1, 1, 1); c.set_line_width(4); c.stroke()
+            c.rectangle(bx_ + 52, by_ - 9, 8, 18); c.set_source_rgb(1, 1, 1); c.fill()
+            c.rectangle(bx_ - 46, by_ - 18, 12, 36); c.set_source_rgba(1, 0.15, 0.1, yan_); c.fill()
+            yazi(c, "%3", bx_ + 10, by_ + 13, 34, "#ff4a3a", 0, yan_)
+            c.restore()
         c.pop_group_to_source(); c.paint_with_alpha(son)
         c.restore()
     if acilis:                                                                # mühür: SİZ SEÇTİNİZ ✓
@@ -906,10 +918,10 @@ def sahne_bagir(c, t):
     d = ofke(asci_st(t, "kizgin", bak=(0, 0), eller={"sol": (-150, 330), "sag": (170, 120)}), 0.5)
     kepceli(d, aci=0.15)
     POP["ascibasi"] = (BASLA["A05"],)
-    kisi(c, 540, 720, 1.8 + 0.05 * u, "ascibasi", d, t)
+    kisi(c, 540, 870, 1.8 + 0.05 * u, "ascibasi", d, t)
     c.restore()
     isik(c, 0.8)
-    kum_saati(c, 540, 330, t, BASLA["A05"] + 0.45)
+    kum_saati(c, 650, 330, t, BASLA["A05"] + 0.45)
 
 
 # ---- 8) köşedeki yaşlı aşçı: 1. bölümün dedesi, göz kırpar
@@ -951,6 +963,25 @@ def sahne_dede(c, t):
     c.restore()
     vinyet(c, 0.5)
     isik(c, 0.6)
+
+
+def sahne_panik(c, t):
+    """'Sofraya bir saat!' sonrası: kankalar birbirine bakar, kalp atışıyla kamera sarsılır."""
+    tc = min(t, KART_T + 0.05)
+    u = tc - PANIK
+    nab = 1 + 0.03 * max(0, math.sin(tc * 2 * math.pi * 2.2)) ** 8
+    c.save(); uzay(c, (1.05 + 0.08 * ease(ramp(u, 0, 0.9))) * nab, 540, 700)
+    c.save(); uzay(c, 1.25, 540, 900); bg_ciz(c, 11, blur=8); canli(c, 11, tc, 0.6); c.restore()
+    de = emre_st(tc, "panik", bak=(1, 0), oval=True, agiz=0.5, bas_aci=6 + 2 * math.sin(tc * 30))
+    db = burak_st(tc, "endise", bak=(-1, 0), bas_aci=-5)
+    kisi(c, 300, 820, 1.5, "emre_a", de, tc)
+    kisi(c, 800, 830, 1.5, "burak_a", db, tc)
+    ter(c, 460, 470 + 70 * ((tc * 1.4) % 1), 1.4, 0)
+    ter(c, 640, 500 + 70 * ((tc * 1.2 + 0.4) % 1), 1.4, 0)
+    c.restore()
+    c.rectangle(0, 0, W, H); c.set_source_rgba(0.6, 0.05, 0.02, 0.18 * (nab - 1) / 0.03); c.fill()
+    isik(c, 0.8)
+    kum_saati(c, 540, 440, tc, PANIK - 0.6)
 
 
 def sahne_sok(c, t):
@@ -1023,15 +1054,9 @@ def cekim(t):
         return "FISIL"
     if t < BASLA["A05"]:
         return "GONG"
-    if t < DEDE:
+    if t < PANIK:
         return "BAGIR"
-    if t < SOK:
-        return "DEDE"
-    if t < FB:
-        return "SOK"
-    if t < DEDE2:
-        return "FB"
-    return "DEDE2"
+    return "PANIK"
 
 
 def _cekim_bas(t):
@@ -1044,8 +1069,7 @@ def _cekim_bas(t):
 _SAHNE = {"KAPI": sahne_kapi, "UCLU": sahne_uclu, "EMRE_K": sahne_emre_kamera, "KOSTUM": sahne_kostum,
           "YUTKUN": sahne_yutkun, "TEZGAH": sahne_tezgah, "A03": lambda c, t: sahne_asci_yakin(c, t, "A03"),
           "A04": lambda c, t: sahne_asci_yakin(c, t, "A04"), "FISIL": sahne_fisil, "GONG": sahne_gong,
-          "BAGIR": sahne_bagir, "DEDE": sahne_dede, "SEC": sahne_dede, "SOK": lambda c, t: sahne_sok(c, t),
-          "FB": lambda c, t: sahne_fb(c, t), "DEDE2": sahne_dede}
+          "BAGIR": sahne_bagir, "PANIK": lambda c, t: sahne_panik(c, t), "SEC": lambda c, t: sahne_panik(c, t)}
 
 
 # ================================================================ ekran üstü
@@ -1112,7 +1136,7 @@ def _kare_ic(t):
     _SAHNE[cekim(t)](c, t)
     c.restore()
     ad = cekim(t)
-    if t >= 0.06 and ad not in ("SEC", "DEDE", "FB", "DEDE2") and cekim(t - 0.06) != ad:          # çekim geçişi: yatay savrulma (yalnız görüntü)
+    if t >= 0.06 and ad != "SEC" and cekim(t - 0.06) != ad:          # çekim geçişi: yatay savrulma (yalnız görüntü)
         import cv2
         s.flush()
         t0 = _cekim_bas(t); p = min(1, (t - t0) / 0.06)
@@ -1122,14 +1146,6 @@ def _kare_ic(t):
         b = np.roll(b, int((1 if int(t0 * 10) % 2 else -1) * 50 * (1 - p) ** 2), axis=1)
         a[:] = b; s.mark_dirty()
     c = cairo.Context(s)
-    if ad == "FB":
-        gren(s, 18); c = cairo.Context(s)
-        c.rectangle(0, 0, W, H); c.set_source_rgba(0.45, 0.28, 0.08, 0.22); c.fill()
-    for t0 in (FB, DEDE2):                                                        # geri dönüşe giriş/çıkış flaşı
-        if t0 <= t < t0 + 0.12:
-            c.rectangle(0, 0, W, H); c.set_source_rgba(1, 1, 1, 1 - (t - t0) / 0.12); c.fill()
-    if ad == "DEDE2":
-        dede_etiket(c, t)
     if ad != "SEC":
         c_ust(c, t)
         filigran(c)
@@ -1139,7 +1155,7 @@ def _kare_ic(t):
 
 def kare(t):
     if t < ACIL:                                                                   # açılış: 1. bölümün kartı, A mühürlenir
-        s = _kare_ic(KART_T + 3.0)                                                 # arkada: bölüm sonundaki dede karesi (döngü)
+        s = _kare_ic(KART_T + 0.05)                                                # arkada: bölüm sonundaki kare (döngü)
         kart(s, t, SECENEK1, acilis=True)
         c = cairo.Context(s)
         q = ease(ramp(t, ACIL - 0.22, ACIL))                                       # karta doğru dalış + beyaz parlama
@@ -1196,6 +1212,14 @@ def citirti(d):
     return x / np.abs(x).max() * 0.6
 
 
+@functools.lru_cache(None)
+def tik(tak=0):
+    tt = np.arange(_n(0.08)) / SR
+    f = 2600 if not tak else 1900
+    x = np.sin(2 * np.pi * f * tt) * np.exp(-tt / 0.012) + S.bp(np.random.default_rng(tak).normal(0, 1, len(tt)), 2000, 7000) * np.exp(-tt / 0.006) * 0.5
+    return x / np.abs(x).max() * 0.9
+
+
 def miks(yol):
     m = B1.Miks2(TOPLAM)
     sfx = lambda x, t0, g=1.0, pan=0.0: m.put(m.sfx, x, t0, g, pan)  # noqa: E731
@@ -1213,8 +1237,8 @@ def miks(yol):
     sfx(fx("crash_zoom"), ASCI_GIR, 0.45)
     sfx(fx("goz_firla"), BASLA["A01"] + 0.05, 0.45)
     # mutfak ortamı
-    sfx(kes(dongu("tencere_fokur", DEDE - ACIL), DEDE - ACIL, 0.3), ACIL, 0.28)
-    sfx(kes(citirti(DEDE - ACIL), DEDE - ACIL, 0.3), ACIL, 0.25)
+    sfx(kes(dongu("tencere_fokur", TOPLAM - ACIL), TOPLAM - ACIL, 0.3), ACIL, 0.28)
+    sfx(kes(citirti(TOPLAM - ACIL), TOPLAM - ACIL, 0.3), ACIL, 0.25)
     sfx(kes(dongu("saray_ortam", TOPLAM - ACIL), TOPLAM - ACIL, 0.3), ACIL, 0.25)
     # komedi
     muz(kes(dongu("muz_mutfak", BASLA["E07"] - BASLA["B06"]), BASLA["E07"] - BASLA["B06"], 0.05), BASLA["B06"], 0.38)
@@ -1238,15 +1262,11 @@ def miks(yol):
     sfx(gong_ses(), GONG, 1.0)
     sfx(fx("sayac_dolum"), BASLA["A05"] + 0.45, 0.35)
     # dede
-    sfx(fx("cay_hup"), DEDE + 0.4, 0.55)
-    sfx(fx("goz_firla"), SOK, 0.6)
-    sfx(fx("crash_zoom"), SOK - 0.03, 0.45)
-    sfx(fx("sihir_girdap"), FB - 0.05, 0.45)
-    sfx(fx("cay_dok"), FB + 0.1, 0.5)
-    sfx(fx("bas_vurus"), DEDE2 + 0.15, 0.5)
-    sfx(fx("goz_kirp"), KIRP + 0.05, 0.6)
-    sfx(fx("altin_ting"), KIRP + 0.12, 0.45)
-    muz(kes(dongu("muz_gizem", TOPLAM - DEDE), TOPLAM - DEDE, 0.1), DEDE, 0.5)
+    sfx(fx("kalp_cirpinti"), PANIK - 0.05, 0.6)
+    sfx(fx("crash_zoom"), PANIK - 0.03, 0.4)
+    muz(kes(dongu("muzik_gerilim", TOPLAM - BASLA["A05"]), TOPLAM - BASLA["A05"], 0.1), BASLA["A05"], 0.45)
+    for k in range(int((TOPLAM - PANIK) * 2)):                                 # tik-tak: süre işliyor
+        sfx(tik(k % 2), PANIK + k * 0.5, 0.45)
     # kart
     sfx(fx("bas_vurus"), KART_T + 0.1, 0.6)
     sfx(fx("kart_gecis"), KART_T + 0.45, 0.4); sfx(fx("kart_gecis"), KART_T + 0.7, 0.4)
