@@ -1,0 +1,37 @@
+BİRAZ TARİHTEN · GENÇ OSMAN · ZSKY VİDEO PROMPTLARI (Gemini görselleriyle)
+Her sahnede ilgili görseli referans ver, aşağıdaki promptu yapıştır.
+
+------------------------------------------------
+S07 · sahne7 görseli · Kazan kaldırma
+------------------------------------------------
+The two Janissaries in front strongly tip the giant copper cauldron over, hot soup pours and splashes across the wet stone floor with thick steam rising. The crowd behind shouts angrily, raising fists and wooden ladles, torch flames flickering in the wind. Slow camera push-in toward the cauldron. Keep the same faces, clothes and scene as the reference image. Cinematic, photorealistic, vertical 9:16, no text.
+
+------------------------------------------------
+S08 · sahne8 görseli · Saraya giriş
+------------------------------------------------
+The angry Janissary crowd rushes forward through the great palace gate toward the camera, torches swinging, fists raised, shouting. The heavy wooden gate door swings wider open, dust and smoke swirl in the air. Fast handheld camera moving backward as the crowd advances. Keep the same faces, clothes and scene as the reference image. Cinematic, photorealistic, intense, vertical 9:16, no blood, no text.
+
+------------------------------------------------
+S09 · sahne9 görseli · Beygir üstünde
+------------------------------------------------
+The horse walks slowly forward through the narrow street, led by the Janissary holding the rope. The young man in the white shirt sits on the horse with his head held high, looking ahead with quiet dignity. Townspeople turn their heads and whisper, some step back. Slow camera tracking backward in front of the horse. Keep the same faces, clothes and scene as the reference image. Cinematic, photorealistic, sad heavy mood, vertical 9:16, no text.
+
+------------------------------------------------
+S10 · sahne10 görseli · Yedikule
+------------------------------------------------
+The group of Janissaries slowly walks the man in the white shirt toward the arched gate of the dark fortress, seen from behind. Fog drifts across the ground, the torch by the gate flickers, storm clouds move over the towers. Slow camera following from behind and slightly rising. Keep the same scene as the reference image. Cinematic, photorealistic, ominous, vertical 9:16, no text.
+
+------------------------------------------------
+S11 · sahne11 görseli · Son direniş (sadece gölge)
+------------------------------------------------
+The soldiers' shadows on the stone wall slowly move closer to the lone shadow, which stands firm and does not step back. The candle flame on the floor trembles more and more, and at the end it goes out, the screen fades to darkness. Only shadows, no people visible. Static camera. Keep the same scene as the reference image. Cinematic, photorealistic, very dark, vertical 9:16, no blood, no text.
+
+------------------------------------------------
+S12 · sahne12 görseli · Boş taht
+------------------------------------------------
+Very slow camera push-in toward the empty golden throne with the white plumed turban resting on the red seat. Dust floats slowly in the beam of light from the window, the light gently fades a little. The white feather on the turban moves softly as if touched by a light breeze. Keep the same scene as the reference image. Cinematic, photorealistic, silent mournful mood, vertical 9:16, no text.
+
+------------------------------------------------
+S13 · sahne13 görseli · Kapanış
+------------------------------------------------
+The young sultan stands still in the palace corridor, slowly raises his eyes and looks directly into the camera with a calm, proud but sad expression, the white feather on his turban moving slightly. Very slow camera push-in to his face. Keep the exact same face, clothes and scene as the reference image. Cinematic, photorealistic, warm soft light, vertical 9:16, no text.
