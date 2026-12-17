@@ -1,0 +1,59 @@
+TARİH KANALI - BÖLÜM 1 "GENÇ OSMAN" - SENARYO + SESLENDİRME
+==========================================================
+Süre hedefi: ~55-60 sn · Dikey 9:16
+Her repliği ayrı üret, dosyayı KOD.mp3 olarak adlandır (ör. A01.mp3).
+Hepsini tek zip yap. Toplam 13 replik.
+Model: Eleven v4 · Dil: Turkish
+
+################################################
+ANLATICI (13 replik)
+################################################
+Ses            : Cavit P. - Energetic, Dynamic, Fast-Paced
+Stability      : %45
+Similarity     : %75
+Style / Clone  : %50
+Language       : Turkish
+Not: Ciddi, belgesel tonu. Hızlı ama acele etmeyen. Duraklamalar (...) gerilim için.
+
+A01 — [low, dramatic, slow, suspenseful] On yedi yaşında bir padişah... kendi askerleri tarafından öldürüldü.
+
+A02 — [calm, documentary narration] Bin altı yüz on sekiz. Osman, henüz on üç yaşındayken Osmanlı tahtına oturdu.
+
+A03 — [confident, admiring] Genç, zeki ve hırslıydı. Devleti baştan değiştirmek istiyordu.
+
+A04 — [serious, building tension] Bin altı yüz yirmi bir. Hotin seferine çıktı... ama ordu, beklediği zaferi getirmedi.
+
+A05 — [cold, determined] Osman suçu yeniçerilere attı... ve onlardan kurtulmanın yolunu aramaya başladı.
+
+A06 — [mysterious, lower voice] Hacca gideceğini söyledi. Ama asıl planın, Anadolu'da yeni bir ordu kurmak olduğu konuşuluyordu.
+
+A07 — [urgent, rising] Bu söz İstanbul'a yayıldı. Yeniçeriler kazan kaldırdı.
+
+A08 — [intense, fast] Mayıs, bin altı yüz yirmi iki. İsyancılar saraya girdi. Osman tahttan indirildi.
+
+A09 — [shocked, heavy] Bir padişah... bir beygirin üstünde, sokaklarda halka gösterildi.
+
+A10 — [dark, slow] Ve Yedikule zindanına götürüldü.
+
+A11 — [grave, quiet] Son ana kadar direndi. Ama o gece... Genç Osman'ın hayatı orada sona erdi.
+
+A12 — [heavy, final, slow] Osmanlı tarihinde ilk kez... bir padişah, kendi askerleri tarafından öldürülmüştü.
+
+A13 — [direct to viewer, engaging] Sizce Genç Osman haklı mıydı? Yorumlara yazın.
+
+------------------------------------------------
+TARİHİ NOTLAR (doğruluk kontrolü)
+- II. Osman (Genç Osman): d. 3 Kasım 1604. Tahta çıkış: 26 Şubat 1618 (13 yaşında).
+- Hotin Seferi: 1621, Lehistan'a karşı. Kesin zafer yok, antlaşmayla bitti; Osman yeniçerileri suçladı.
+- Hac bahanesi: Asıl amacın Anadolu/Suriye/Mısır'dan yeni bir ordu toplamak olduğu söylentisi isyanı tetikledi.
+- İsyan: 18-19 Mayıs 1622. Tahttan indirildi, yerine I. Mustafa yeniden getirildi.
+- Bir beygire bindirilip Orta Camii'ye, oradan Yedikule'ye götürüldü.
+- Ölüm: 20 Mayıs 1622, Yedikule'de boğdurularak. 17 yaşındaydı.
+- Askerleri tarafından öldürülen ilk Osmanlı padişahı.
+- Videoda şiddet GÖSTERİLMEZ: ölüm sahnesi gölge ve sönen mumla anlatılır.
+
+İPUÇLARI
+- Sayılar yazıyla yazıldı, böyle bırak.
+- A01 videonun kancası: fısıltıya yakın, ağır ve gerilimli okunsun. En iyi çıkanı seç.
+- A08 hızlı ve nefes nefese; A11-A12 yavaş ve ağır. Bu tempo farkı önemli.
+- [köşeli parantez] okunursa etiketi sil, duyguyu Stability ile ver.

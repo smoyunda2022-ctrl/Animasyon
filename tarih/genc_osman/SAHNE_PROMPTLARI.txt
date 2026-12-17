@@ -1,0 +1,104 @@
+GENÇ OSMAN - SAHNE PROMPTLARI (görsel + görselden video)
+=======================================================
+NASIL KULLANILIR
+1) Önce "KARAKTER KİLİDİ" ile Genç Osman'ın referans görselini üret (S00). Beğendiğini sakla.
+2) Her sahnede o referans görseli yükle + GÖRSEL promptu ver.
+3) Çıkan görseli videoya çevirirken VİDEO promptunu kullan. Her video 5-8 sn yeterli.
+4) Hepsi dikey 9:16, yazısız. Dosyaları S01, S02... diye adlandır.
+5) Şiddet/kan YOK. Ölüm sahnesi gölge ve mum ile anlatılıyor.
+
+------------------------------------------------
+KARAKTER KİLİDİ (her promptun başına ekle)
+------------------------------------------------
+GENÇ OSMAN: Young Ottoman Sultan Osman II, 17 years old, slim youthful face, very light thin beard and mustache, sharp intelligent dark eyes, proud expression. White large rounded turban with a white feather plume and a gold emerald brooch, emerald-green and gold brocade kaftan with fur collar, gold belt.
+YENİÇERİ: Ottoman janissaries, 17th century, tall white felt börk hats with long flap hanging down the back, thick mustaches, blue and red kaftans, sashes, yatağan swords.
+STİL: Photorealistic, cinematic historical film still, 1620s Ottoman Istanbul, dramatic lighting, film grain, vertical 9:16, no text, no watermark.
+
+------------------------------------------------
+S00 - Referans portre
+------------------------------------------------
+GÖRSEL: [GENÇ OSMAN] front portrait, waist up, standing in a dark palace room with candlelight, looking at camera. [STİL]
+
+------------------------------------------------
+S01 - A01 KANCA: "On yedi yaşında bir padişah..."
+------------------------------------------------
+GÖRSEL: [GENÇ OSMAN] extreme close-up of his face in darkness, half lit by a single candle, eyes looking into camera, tense and afraid but proud, shadows of many soldiers on the stone wall behind him. [STİL]
+VİDEO: Very slow push-in to his eyes, the candle flame trembles, the soldier shadows on the wall slowly move closer. Ominous.
+
+------------------------------------------------
+S02 - A02 Tahta çıkış (1618)
+------------------------------------------------
+GÖRSEL: [GENÇ OSMAN] but younger, 13 years old boy, sitting on a big golden Ottoman throne that looks too large for him, viziers bowing in front of him, Topkapi palace throne room, golden light. [STİL]
+VİDEO: Camera rises slowly from the bowing viziers to the young sultan, incense smoke drifts, he lifts his chin proudly.
+
+------------------------------------------------
+S03 - A03 Genç, zeki, hırslı
+------------------------------------------------
+GÖRSEL: [GENÇ OSMAN] standing at a large wooden table covered with old maps and documents, one hand on the map, determined look, oil lamps, palace study room at night. [STİL]
+VİDEO: Slow orbit around him, lamp light flickers, he slides his hand across the map and looks up with determination.
+
+------------------------------------------------
+S04 - A04 Hotin Seferi (1621)
+------------------------------------------------
+GÖRSEL: Wide shot of a huge Ottoman army camp near a stone fortress by a river (Khotyn fortress), tents, banners, cannons firing smoke, cloudy sky, [GENÇ OSMAN] on a white horse on a hill watching, small in frame. [STİL]
+VİDEO: Slow aerial push over the army camp, cannon smoke rolls, banners wave in the wind, the sultan's horse shifts.
+
+------------------------------------------------
+S05 - A05 Suçu yeniçerilere atar
+------------------------------------------------
+GÖRSEL: [GENÇ OSMAN] inside a campaign tent, angry, pointing at a group of [YENİÇERİ] officers who stand with heads down but with hostile eyes, lantern light. [STİL]
+VİDEO: The sultan's arm points sharply, the janissaries slowly raise their eyes with cold anger, the lantern swings.
+
+------------------------------------------------
+S06 - A06 Hac bahanesi / gizli plan
+------------------------------------------------
+GÖRSEL: [GENÇ OSMAN] whispering to a trusted advisor in a dark palace corridor, behind a half-open door a [YENİÇERİ] secretly listens in the shadows. [STİL]
+VİDEO: Slow dolly along the corridor, the hidden janissary's eyes move in the dark, curtain moves slightly.
+
+------------------------------------------------
+S07 - A07 Kazan kaldırdılar
+------------------------------------------------
+GÖRSEL: Courtyard of the janissary barracks at dusk, a crowd of angry [YENİÇERİ] lifting and overturning huge copper cooking cauldrons (kazan) as a sign of rebellion, torches, smoke. [STİL]
+VİDEO: Cauldrons are lifted and turned over, torches flicker, crowd raises fists, smoke drifts. Handheld feel.
+
+------------------------------------------------
+S08 - A08 Saraya girerler (Mayıs 1622)
+------------------------------------------------
+GÖRSEL: A mob of armed [YENİÇERİ] and sipahis storming through the palace gate (Topkapi Bab-üs Selam), torches, chaos, palace guards stepping back. [STİL]
+VİDEO: Rebels rush toward the camera through the gate, torches swing, fast push-in, dust and smoke.
+
+------------------------------------------------
+S09 - A09 Beygir üstünde
+------------------------------------------------
+GÖRSEL: [GENÇ OSMAN] without his turban, simple torn white shirt, sitting on an old pack horse, led through a narrow Istanbul street by [YENİÇERİ], crowd of people watching from both sides, humiliated but trying to keep his head up. Gray morning light. [STİL]
+VİDEO: Slow tracking shot beside the horse, crowd murmurs and stares, his face trembles but stays proud.
+
+------------------------------------------------
+S10 - A10 Yedikule
+------------------------------------------------
+GÖRSEL: Exterior of Yedikule fortress in Istanbul at night, massive stone towers, storm clouds, a few torches at the gate, a small group with a prisoner entering the gate. [STİL]
+VİDEO: Slow push toward the fortress gate, lightning flashes in the clouds, torches flicker, the gate begins to close.
+
+------------------------------------------------
+S11 - A11 Son direniş (şiddet YOK)
+------------------------------------------------
+GÖRSEL: Inside a dark stone dungeon cell in Yedikule, only a single candle on the floor, on the wall we see the large shadows of [GENÇ OSMAN] struggling against several men. No blood, no weapons visible, only shadows. [STİL]
+VİDEO: The shadows struggle on the wall, then stop; the candle flame flickers wildly and goes out. Darkness.
+
+------------------------------------------------
+S12 - A12 "İlk kez bir padişah..."
+------------------------------------------------
+GÖRSEL: The empty golden Ottoman throne in a dark throne room, a white turban with a feather plume lying on the floor in front of it, a single beam of light from a high window. [STİL]
+VİDEO: Very slow push toward the fallen turban, dust floats in the light beam, the feather moves slightly in a draft.
+
+------------------------------------------------
+S13 - A13 Kapanış sorusu
+------------------------------------------------
+GÖRSEL: [GENÇ OSMAN] portrait from S00 but with a melancholic look, standing in front of the sea at sunset, Istanbul skyline with mosques behind him. [STİL]
+VİDEO: Slow pull-back, wind moves his kaftan and the feather, sun sets behind the city.
+
+------------------------------------------------
+İPUÇLARI
+- Yüz değişirse referans görseli tekrar yükle ve "same face as reference" ekle.
+- El/parmak bozuksa "natural hands, five fingers" ekle.
+- Videoları sessiz at. Ses, müzik, efekt, altyazı, yıl etiketleri (1618, 1621, 1622) ve kurgu bende.
