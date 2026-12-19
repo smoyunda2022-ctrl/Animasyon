@@ -1,0 +1,38 @@
+ROBOT GELİN B16 - ELEVENLABS (Eleven v4 · Turkish) - Köşeli parantezli duygu etiketleri metnin içinde, silme.
+Dosya adı: KOD.mp3 (örn. N62.mp3). Sesleri/ayarları değiştirme. Tempo hızlı, duraklamalar kısa (hedef 23-24 sn).
+
+=== MEHMET · Arman Yılmazkurt (qUGjOGoUuQBTUqwY8n0e) · Stab %40 · Sim %75 · Clone %50 ===
+
+M20
+[confused] [embarrassed] Anne... [awkward pause] bu kazak bebek bedeni.
+
+
+=== NAZİFE · Dilek Iyigun · Stab %25 · Sim %75 · Clone %50 ===
+
+N62
+[loud] [bossy] [outraged] Dur! Makineyi yanlış kullanıyorsun!
+
+N63
+[proud] [stubborn] [scoffs] Etiket mi? Ben otuz yıldır doksanda yıkarım!
+
+N64
+[defensive] [in denial] [fast] Çocuk zayıflamış, kazak değil!
+
+N65
+[grudging] [mumbling] [cornered] ...Bu makine bozuk.
+
+
+=== LİNA · Eda Atlas (mBUB5zYuPwfVE6DTcEjf) · Stab %90 · Sim %85 · Clone %60 · temiz kayıt, robot efektini ben eklerim ===
+
+L51
+[flat] [robotic] [polite] [cheerful] Kırk derece. Hassas program. Etikete uygun.
+
+L52
+[flat] [robotic] [deadpan] [slightly sly] Biliyorum. [short pause] Mehmet'in kazağı da bilir.
+
+L53
+[flat] [robotic] [emotionless] Pamuk, doksanda yüzde otuz küçülür.
+
+
+SIRA: N62 → L51 → N63 → L52 → M20 → N64 → L53 → N65
+Etiketler okunuyorsa kaldır, duyguyu Stability ile ver.
