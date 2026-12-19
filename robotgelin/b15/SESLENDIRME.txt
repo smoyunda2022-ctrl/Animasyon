@@ -1,0 +1,69 @@
+ROBOT GELİN - BÖLÜM 15 "BÖYLE GELİN OLMAZ" - SESLENDİRME
+=======================================================
+Her repliği ayrı üret, dosyayı KOD.mp3 olarak adlandır (ör. L48.mp3).
+Hepsini tek zip yap. Toplam 8 replik.
+Karakterler her bölüm aynı duyulsun diye sesleri ve ayarları DEĞİŞTİRME.
+Model: Eleven v4 · Dil: Turkish
+
+
+################################################
+1) MEHMET - OĞUL (1 replik)
+################################################
+Ses       : Arman Yılmazkurt - Upbeat and Casual
+Voice ID  : qUGjOGoUuQBTUqwY8n0e
+Stability      : %40
+Similarity     : %75
+Clone strength : %50
+Language       : Turkish
+
+M19 — [sleepy, yawning, confused] Anne... saat beş... niye bağırıyorsun?
+
+
+################################################
+2) NAZİFE - KAYNANA (4 replik)
+################################################
+Ses       : Dilek Iyigun - Emotional Story Voice (önceki bölümlerdeki ses)
+Stability      : %25
+Similarity     : %75
+Clone strength : %50
+Language       : Turkish
+
+N58 — [loud, outraged, dramatic, catching someone red-handed] Bu nasıl gelin! Böyle gelin olmaz!
+
+N59 — [suspicious, stubborn, poking an egg] Yumurta çok pişmiştir, biliyorum ben!
+
+N60 — [furious, last attempt, wagging a finger] Sen hiç mi uyumazsın?! Gelin dediğin uyur, bizi bekler!
+
+N61 — [quiet, grudging, defeated, secretly touched] Bu nasıl gelin... böyle gelin olmaz... eline sağlık.
+
+
+################################################
+3) LİNA - ROBOT GELİN (3 replik)
+################################################
+Ses       : Eda Atlas
+Voice ID  : mBUB5zYuPwfVE6DTcEjf
+Stability      : %90
+Similarity     : %85
+Clone strength : %60
+Language       : Turkish
+Not: Temiz kaydet, robot efektini ben eklerim.
+
+L48 — [flat, robotic, polite, cheerful] Günaydın Nazife Hanım. Kahvaltı hazır. Saat dört elli dokuz.
+
+L49 — [flat, robotic, emotionless] Yumurta: altmış dört derece. Sarısı akışkan. Kusursuz.
+
+L50 — [flat, robotic, polite, slightly sly] Beklemek en iyi yaptığım iş. Çay: otuz sekizinci bardak. Soğumasın diye.
+
+
+------------------------------------------------
+SIRA (videodaki akış)
+N58 → L48 → N59 → L49 → M19 → N60 → L50 → N61
+
+İPUÇLARI
+- Sayılar yazıyla yazıldı ("dört elli dokuz", "altmış dört", "otuz sekizinci"), böyle bırak.
+- N58 videonun kancası: sabaha karşı, öfkeli ama bastırılmış sesle bağırır gibi; gelinini suçüstü yakalamış gibi.
+- N59 şüpheci ve inatçı, N60 daha öfkeli ve daha yüksek.
+- L48 neşeli ama duygusuz; L50'de "Soğumasın diye"den önce küçük bir duraklama, espri orada.
+- M19 uykulu, esneyerek.
+- N61'de "gelin..." ve "olmaz..." arasında kısa duraklamalar; son iki kelime ("eline sağlık") isteksizce, neredeyse fısıltıyla.
+- [köşeli parantez] okunursa etiketi sil, duyguyu Stability ile ver.
