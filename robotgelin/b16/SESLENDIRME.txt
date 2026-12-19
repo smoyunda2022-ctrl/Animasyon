@@ -1,0 +1,70 @@
+ROBOT GELİN - BÖLÜM 16 "ÇAMAŞIR KRİZİ" - SESLENDİRME
+=======================================================
+Her repliği ayrı üret, dosyayı KOD.mp3 olarak adlandır (ör. L51.mp3).
+Hepsini tek zip yap. Toplam 8 replik. HEDEF SÜRE: bölüm 23-24 sn, o yüzden replikleri KISA ve TEMPOLU oku.
+Karakterler her bölüm aynı duyulsun diye sesleri ve ayarları DEĞİŞTİRME.
+Model: Eleven v4 · Dil: Turkish
+
+
+################################################
+1) MEHMET - OĞUL (1 replik)
+################################################
+Ses       : Arman Yılmazkurt - Upbeat and Casual
+Voice ID  : qUGjOGoUuQBTUqwY8n0e
+Stability      : %40
+Similarity     : %75
+Clone strength : %50
+Language       : Turkish
+
+M20 — [confused, embarrassed, tight sweater] Anne... bu kazak bebek bedeni.
+
+
+################################################
+2) NAZİFE - KAYNANA (3 replik)
+################################################
+Ses       : Dilek Iyigun - Emotional Story Voice (önceki bölümlerdeki ses)
+Stability      : %25
+Similarity     : %75
+Clone strength : %50
+Language       : Turkish
+
+N62 — [loud, bossy, catching someone red-handed, pointing at the washing machine] Dur! Makineyi yanlış kullanıyorsun!
+
+N63 — [proud, stubborn, waving a hand] Etiket mi? Ben otuz yıldır doksanda yıkarım!
+
+N64 — [defensive, in denial, quickly] Çocuk zayıflamış, kazak değil!
+
+N65 — [grudging, mumbling, cornered] ...Bu makine bozuk.
+
+
+################################################
+3) LİNA - ROBOT GELİN (3 replik)
+################################################
+Ses       : Eda Atlas
+Voice ID  : mBUB5zYuPwfVE6DTcEjf
+Stability      : %90
+Similarity     : %85
+Clone strength : %60
+Language       : Turkish
+Not: Temiz kaydet, robot efektini ben eklerim.
+
+L51 — [flat, robotic, polite, cheerful] Kırk derece. Hassas program. Etikete uygun.
+
+L52 — [flat, robotic, emotionless, slightly sly] Biliyorum. Mehmet'in kazağı da bilir.
+
+L53 — [flat, robotic, emotionless] Pamuk, doksanda yüzde otuz küçülür.
+
+
+------------------------------------------------
+SIRA (videodaki akış)
+N62 → L51 → N63 → L52 → M20 → N64 → L53 → N65
+
+İPUÇLARI
+- N62 videonun kancası: kısa, sert, suçüstü yakalamış gibi.
+- N63 gururlu ve inatçı; "otuz yıldır" vurgulu.
+- L52'de "Biliyorum." ile "Mehmet'in kazağı da bilir." arasında çok kısa duraklama, espri orada.
+- M20 sıkışmış, mahcup, hafif utangaç.
+- N64 hızlı ve savunmacı (B14'e kıvrak bir selam: "oğlum zayıflamış"); N65 isteksiz, neredeyse mırıltı.
+- Sayılar yazıyla yazıldı ("kırk", "otuz", "doksan", "yüzde otuz"), böyle bırak.
+- Tempo: pause'ları kısa tut, replikler arası boşluğu ben kurarım.
+- [köşeli parantez] okunursa etiketi sil, duyguyu Stability ile ver.
