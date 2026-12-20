@@ -53,6 +53,28 @@ def aralik(x, sr):
     return on[0] / 50, (on[-1] + 1) / 50, bos
 
 
+# elle düzeltilen kelime aralıkları (işlenmiş sesin zarfına göre): kelime sırası -> (başlangıç, bitiş)
+OVR = {"N63": {0: (0.43, 0.93), 1: (0.97, 1.17), 2: (1.13, 1.32), 3: (1.38, 1.57), 4: (1.57, 1.85), 5: (1.85, 2.36), 6: (2.4, 2.88)},
+       "N65": {0: (0.02, 0.50), 1: (0.58, 1.70), 2: (1.74, 2.42)}}
+
+
+def duzelt(d, ovr):
+    if not ovr:
+        return d
+    import copy
+    eski = copy.deepcopy(d)
+    ws = [w for w in eski["words"] if w["text"].strip()]
+    for i, (ns, ne) in ovr.items():
+        os_, oe = ws[i]["start"], ws[i]["end"]
+        for ch, ch0 in zip(d["characters"], eski["characters"]):
+            if ch0["text"] != " " and ch0["start"] >= os_ - 1e-6 and ch0["end"] <= oe + 1e-6 and oe > os_:
+                f = (ne - ns) / (oe - os_)
+                ch["start"] = round(ns + (ch0["start"] - os_) * f, 3); ch["end"] = round(ns + (ch0["end"] - os_) * f, 3)
+        j = [n for n, w in enumerate(d["words"]) if w["text"].strip()][i]
+        d["words"][j]["start"] = ns; d["words"][j]["end"] = ne
+    return d
+
+
 if __name__ == "__main__":
     os.makedirs(VP, exist_ok=True)
     bilgi = {}
@@ -61,14 +83,16 @@ if __name__ == "__main__":
         x = S.load(src)
         a, b, bos = aralik(x, S.SR)
         a0, b0 = max(0, a - 0.04), b + 0.08
-        tp = {"N65": 1.05, "M20": 1.08}.get(k, TEMPO.get(k[0], 1.1))
+        tp = {"N63": 1.0, "N65": 1.05, "M20": 1.08}.get(k, TEMPO.get(k[0], 1.1))
         af = AF_KANAL.get(k) or (AF_LINA if k[0] == "L" else AF_INSAN)
+        if k == "N63":                                   # sessiz heceleri yükselt (Etiket mi? kesik duyuluyordu)
+            af = "dynaudnorm=f=120:g=11:p=0.92:m=30," + af
         subprocess.run(["ffmpeg", "-v", "error", "-y", "-ss", f"{a0:.3f}", "-to", f"{b0:.3f}", "-i", src,
                         "-af", f"atempo={tp},{af}", "-ac", "1", "-ar", str(S.SR), os.path.join(VP, k + ".wav")], check=True)
         bos = [((p0 - a0) / tp, (p1 - a0) / tp) for p0, p1 in bos]
         y = S.load(os.path.join(VP, k + ".wav"))
         # iç duraklamaları sıkıştır (sitcom temposu): en fazla MAXB sn kalsın
-        MAXB = {"N65": 0.30, "L52": 0.26, "M20": 0.24}.get(k, 0.16)
+        MAXB = {"N63": 0.28, "N65": 0.30, "L52": 0.26, "M20": 0.24}.get(k, 0.16)
         parca, yeni, kayma, son = [], [], 0.0, 0
         for p0, p1 in bos:
             if p1 - p0 > MAXB:
@@ -79,6 +103,13 @@ if __name__ == "__main__":
                 yeni.append((p0 - kayma, p1 - kayma))
         parca.append(y[son:])
         y = np.concatenate(parca)
+        if k == "N63":                                   # "Etiket mi?" çok kısık kalıyordu: yükselt
+            def kazan(a_, b_, g_):
+                i0, i1 = int(a_ * S.SR), int(b_ * S.SR); n = i1 - i0
+                f = np.minimum(1, np.minimum(np.arange(n) / (0.02 * S.SR), (n - np.arange(n)) / (0.02 * S.SR)))
+                y[i0:i1] = y[i0:i1] * (1 + (g_ - 1) * f)
+            kazan(0.40, 0.95, 1.5); kazan(0.95, 1.22, 4.5)
+            y = np.clip(y, -0.98, 0.98)
         import wave
         if k == "C01":                                   # hizalama için temiz kopya, sonra arıza
             w = wave.open(os.path.join(VP, k + ".temiz.wav"), "wb"); w.setnchannels(1); w.setsampwidth(2); w.setframerate(S.SR)
@@ -104,5 +135,6 @@ if __name__ == "__main__":
     for k in SIRA:
         y = S.load(os.path.join(VP, k + ".wav"))
         d = HZ.hizala(y, S.SR, METIN[k], bilgi[k])
+        d = duzelt(d, OVR.get(k, {}))
         json.dump(d, open(os.path.join(VP, k + ".hiza.json"), "w"), ensure_ascii=False)
         print(k, [(w["text"], w["start"], w["end"]) for w in d["words"] if w["text"].strip()])
