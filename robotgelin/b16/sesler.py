@@ -41,10 +41,10 @@ def cakma_ariza(y, sr):
     return np.clip(y, -1, 1)
 
 
-def aralik(x, sr):
+def aralik(x, sr, rel=0.06):
     hop = sr // 50
     e = np.array([np.sqrt((x[i:i + hop] ** 2).mean()) for i in range(0, len(x) - hop, hop)])
-    on = np.where(e > e.max() * 0.06)[0]
+    on = np.where(e > e.max() * rel)[0]
     bos, prev = [], on[0]
     for i in on[1:]:
         if i - prev > 12:
@@ -53,9 +53,24 @@ def aralik(x, sr):
     return on[0] / 50, (on[-1] + 1) / 50, bos
 
 
-# elle düzeltilen kelime aralıkları (işlenmiş sesin zarfına göre): kelime sırası -> (başlangıç, bitiş)
-OVR = {"N63": {0: (0.43, 0.93), 1: (0.97, 1.17), 2: (1.13, 1.32), 3: (1.38, 1.57), 4: (1.57, 1.85), 5: (1.85, 2.36), 6: (2.4, 2.88)},
-       "N65": {0: (0.02, 0.50), 1: (0.58, 1.70), 2: (1.74, 2.42)}}
+# elle düzeltilen kelime aralıkları, HAM (mp3) saniyesine göre: kelime sırası -> (başlangıç, bitiş)
+# N63: "Etiket mi?" kısık fısıltı; N65: "Bu makine bozuk"tan önce ~1,8 sn iç çekme/nefes var
+OVR_HAM = {"N63": {0: (0.66, 1.10), 1: (1.18, 1.44), 2: (1.86, 2.08), 3: (2.14, 2.52), 4: (2.54, 2.84), 5: (2.90, 3.52), 6: (3.56, 3.82)},
+           "N65": {0: (1.86, 2.18), 1: (2.26, 2.82), 2: (2.84, 3.06)}}
+REL = {"N63": 0.012}
+HM = {}
+
+
+def harita(k, r):
+    """Ham ses saniyesi -> işlenmiş ses saniyesi (kırpma + tempo + kısaltılan duraklamalar)."""
+    a0, tp, kesik = HM[k]
+    p = (r - a0) / tp
+    for m0, m1 in kesik:
+        if p >= m1:
+            p -= (m1 - m0)
+        elif p > m0:
+            p = m0
+    return p
 
 
 def duzelt(d, ovr):
@@ -81,34 +96,31 @@ if __name__ == "__main__":
     for k in SIRA:
         src = os.path.join(HERE, "voices", k + ".mp3")
         x = S.load(src)
-        a, b, bos = aralik(x, S.SR)
+        a, b, bos = aralik(x, S.SR, REL.get(k, 0.06))
         a0, b0 = max(0, a - 0.04), b + 0.08
-        tp = {"N63": 1.0, "N65": 1.05, "M20": 1.08}.get(k, TEMPO.get(k[0], 1.1))
+        tp = {"N65": 1.05, "M20": 1.08}.get(k, TEMPO.get(k[0], 1.1))
         af = AF_KANAL.get(k) or (AF_LINA if k[0] == "L" else AF_INSAN)
-        if k == "N63":                                   # sessiz heceleri yükselt (Etiket mi? kesik duyuluyordu)
-            af = "dynaudnorm=f=120:g=11:p=0.92:m=30," + af
         subprocess.run(["ffmpeg", "-v", "error", "-y", "-ss", f"{a0:.3f}", "-to", f"{b0:.3f}", "-i", src,
                         "-af", f"atempo={tp},{af}", "-ac", "1", "-ar", str(S.SR), os.path.join(VP, k + ".wav")], check=True)
         bos = [((p0 - a0) / tp, (p1 - a0) / tp) for p0, p1 in bos]
         y = S.load(os.path.join(VP, k + ".wav"))
         # iç duraklamaları sıkıştır (sitcom temposu): en fazla MAXB sn kalsın
         MAXB = {"N63": 0.28, "N65": 0.30, "L52": 0.26, "M20": 0.24}.get(k, 0.16)
-        parca, yeni, kayma, son = [], [], 0.0, 0
+        parca, yeni, kayma, son, kesik = [], [], 0.0, 0, []
         for p0, p1 in bos:
             if p1 - p0 > MAXB:
                 m0, m1 = p0 + MAXB / 2, p1 - MAXB / 2
-                parca.append(y[son:int(m0 * S.SR)]); son = int(m1 * S.SR)
+                parca.append(y[son:int(m0 * S.SR)]); son = int(m1 * S.SR); kesik.append((m0, m1))
                 yeni.append((p0 - kayma, p0 - kayma + MAXB)); kayma += m1 - m0
             else:
                 yeni.append((p0 - kayma, p1 - kayma))
         parca.append(y[son:])
         y = np.concatenate(parca)
-        if k == "N63":                                   # "Etiket mi?" çok kısık kalıyordu: yükselt
-            def kazan(a_, b_, g_):
-                i0, i1 = int(a_ * S.SR), int(b_ * S.SR); n = i1 - i0
-                f = np.minimum(1, np.minimum(np.arange(n) / (0.02 * S.SR), (n - np.arange(n)) / (0.02 * S.SR)))
-                y[i0:i1] = y[i0:i1] * (1 + (g_ - 1) * f)
-            kazan(0.40, 0.95, 1.5); kazan(0.95, 1.22, 4.5)
+        HM[k] = (a0, tp, kesik)
+        if k == "N63":                                   # "mi?" fısıltısı: yalnızca o kısmı yükselt
+            i0, i1 = int(harita(k, 1.12) * S.SR), int(harita(k, 1.50) * S.SR); n = i1 - i0
+            f = np.minimum(1, np.minimum(np.arange(n) / (0.02 * S.SR), (n - np.arange(n)) / (0.02 * S.SR)))
+            y[i0:i1] = y[i0:i1] * (1 + 2.0 * f)
             y = np.clip(y, -0.98, 0.98)
         import wave
         if k == "C01":                                   # hizalama için temiz kopya, sonra arıza
@@ -135,6 +147,6 @@ if __name__ == "__main__":
     for k in SIRA:
         y = S.load(os.path.join(VP, k + ".wav"))
         d = HZ.hizala(y, S.SR, METIN[k], bilgi[k])
-        d = duzelt(d, OVR.get(k, {}))
+        d = duzelt(d, {i: (round(harita(k, r0), 3), round(harita(k, r1), 3)) for i, (r0, r1) in OVR_HAM.get(k, {}).items()})
         json.dump(d, open(os.path.join(VP, k + ".hiza.json"), "w"), ensure_ascii=False)
         print(k, [(w["text"], w["start"], w["end"]) for w in d["words"] if w["text"].strip()])

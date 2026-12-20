@@ -67,13 +67,13 @@ def _plan():
     E["MONT"] = son("N63") + 0.06
     B["L52"] = E["MONT"] + 2 * MD + 0.08
     E["TAKIP"] = B["L52"] + _kel("L52", 4)["end"] + 0.35
-    B["M20"] = son("L52") + 0.6
+    B["M20"] = son("L52") + 0.45
     E["MGIR"] = B["M20"] - 0.55
     B["N64"] = son("M20") + 0.2
     B["L53"] = son("N64") + 0.2
     E["KUCUL"] = B["L53"] + _kel("L53", 4)["start"]
     E["SKOR1"] = son("L53") + 0.12
-    B["N65"] = son("L53") + 0.72
+    B["N65"] = son("L53") + 0.6
     E["DONGU"] = son("N65") + 0.17
     E["DONGU2"] = E["DONGU"] + 1.2
     E["TOPLAM"] = E["DONGU2"] + 0.6
@@ -200,6 +200,8 @@ def altyazi(c, t):
         return
     dt = t - BASLA[k]
     ws = kelimeler(k)
+    if dt < min(w[2] for w in ws) - 0.1:                      # nefes/iç çekme sırasında altyazı gösterme
+        return
     pi = LINES[k].index(parca(t, k))
     satir = [w for w in ws if w[0] == pi]
     aktif = None
