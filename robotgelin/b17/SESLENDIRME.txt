@@ -1,0 +1,12 @@
+ROBOT GELİN - BÖLÜM 17 "MAAŞ SORGUSU" (8 replik, hedef 23-24 sn)
+
+N66 (Nazife): Oğlumun maaşı her ay bitiyor! Gelin, sorgudasın!
+L54 (Lina): Hazırım. Hesap defterim yüklü. Buyurun.
+N67 (Nazife): Tek tek say! Bir kuruş bile atlama!
+L55 (Lina): Kira, fatura, market, internet. Toplam yüzde kırk.
+N68 (Nazife): Peki senin harcamaların? O kremler, o terlikler?
+L56 (Lina): Benim harcamam sıfır. Pil yeter. Sizinkini hesaplıyorum: Mehmet size her ay harçlık veriyor.
+N69 (Nazife): O harçlık değil, evlat hakkı!
+L57 (Lina): Harçlık, altın günü, kuaför: yüzde elli beş. Maaşı siz bitiriyorsunuz. Sorgu kapandı.
+
+SIRA: N66 → L54 → N67 → L55 → N68 → L56 → N69 → L57

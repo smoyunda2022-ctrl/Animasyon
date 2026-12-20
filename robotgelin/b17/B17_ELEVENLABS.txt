@@ -1,0 +1,35 @@
+ROBOT GELİN B17 - ELEVENLABS (Eleven v4 · Turkish) - Köşeli parantezli duygu etiketleri metnin içinde, silme.
+Dosya adı: KOD.mp3 (örn. N66.mp3). Sesleri/ayarları değiştirme. Tempo hızlı, duraklamalar kısa (hedef 23-24 sn).
+
+=== NAZİFE · Dilek Iyigun · Stab %25 · Sim %75 · Clone %50 ===
+
+N66
+[loud] [bossy] [suspicious] Oğlumun maaşı her ay bitiyor! [short pause] Gelin, sorgudasın!
+
+N67
+[impatient] [commanding] [fast] Tek tek say! Bir kuruş bile atlama!
+
+N68
+[sarcastic] [accusing] [scoffs] Peki senin harcamaların? O kremler, o terlikler?
+
+N69
+[offended] [defensive] [outraged] O harçlık değil, evlat hakkı!
+
+
+=== LİNA · Eda Atlas (mBUB5zYuPwfVE6DTcEjf) · Stab %90 · Sim %85 · Clone %60 · temiz kayıt, robot efektini ben eklerim ===
+
+L54
+[flat] [robotic] [polite] [cheerful] Hazırım. Hesap defterim yüklü. [short pause] Buyurun.
+
+L55
+[flat] [robotic] [emotionless] Kira, fatura, market, internet. Toplam yüzde kırk.
+
+L56
+[flat] [robotic] [deadpan] [slightly sly] Benim harcamam sıfır. Pil yeter. [short pause] Sizinkini hesaplıyorum: Mehmet size her ay harçlık veriyor.
+
+L57
+[flat] [robotic] [deadpan] [satisfied] Harçlık, altın günü, kuaför: yüzde elli beş. [short pause] Maaşı siz bitiriyorsunuz. [short pause] Sorgu kapandı.
+
+
+SIRA: N66 → L54 → N67 → L55 → N68 → L56 → N69 → L57
+Etiketler okunuyorsa kaldır, duyguyu Stability ile ver.
