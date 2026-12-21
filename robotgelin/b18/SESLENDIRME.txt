@@ -1,0 +1,12 @@
+ROBOT GELİN - BÖLÜM 18 "ALIŞVERİŞ LİSTESİ" (8 replik, hedef 23-26 sn)
+
+N70 (Nazife): Safran, trüf, antrikot?! Gelin, bu ne liste?!
+L58 (Lina): En kaliteli ürünler. Ucuz olan, pahalıya patlar.
+N71 (Nazife): Bu gelin ocağımızı kurutacak! Yazık oğluma!
+L59 (Lina): Toplam, dört bin sekiz yüz lira. Hepsi indirimde.
+N72 (Nazife): Ben ekmeği bile pazarlıkla alırdım!
+L60 (Lina): Geçen ay dediniz: misafire en iyisini al. Kayıtlı.
+N73 (Nazife): Misafir gelirse dedim! Gelen mi var?!
+L61 (Lina): Zil kırk dakikadır çalıyor. Misafir geldi. Menü hazır.
+
+SIRA: N70 → L58 → N71 → L59 → N72 → L60 → N73 → L61
