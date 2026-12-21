@@ -29,7 +29,7 @@ METIN = {"N70": "Safran, trüf, antrikot?! Bu liste değil, düğün menüsü!",
 # ham saniyeye göre konuşma grupları: (başlangıç, bitiş, kelime sayısı) — spektrogram/enerji incelemesinden
 GRUP = {"N70": [(0.24, 0.78, 1), (1.00, 1.28, 1), (1.52, 2.13, 1), (3.02, 3.83, 3), (4.10, 5.02, 2)],
         "L58": [(0.16, 1.95, 5), (2.60, 4.00, 4)],
-        "N71": [(0.19, 2.95, 3), (3.79, 5.55, 4)],
+        "N71": [(0.19, 1.06, 2), (1.42, 2.95, 1), (3.79, 5.55, 4)],      # 1.06-1.42 arası hıçkırık/iç çekme: konuşma değil, altyazı "olacağım" için 1.42'yi bekler
         "L59": [(0.15, 2.08, 3), (2.68, 3.95, 3)],
         "N72": [(0.19, 1.95, 5), (2.55, 3.93, 3)],
         "L60": [(0.16, 1.52, 3), (2.14, 3.53, 4), (4.12, 5.18, 3)],
@@ -167,7 +167,7 @@ if __name__ == "__main__":
         a, b, bos = aralik(x, S.SR, 0.06, TRIM0.get(k, 0.0))
         G = GRUP[k]                                   # duraklamalar yalnızca gruplar ARASINDA kısaltılır; konuşma asla kesilmez
         a = min(a, max(G[0][0] - 0.03, 0.0)); b = max(b, G[-1][1] + 0.05)
-        bos = [(G[j][1] + 0.05, G[j + 1][0] - 0.05) for j in range(len(G) - 1) if G[j + 1][0] - G[j][1] > 0.34]
+        bos = [(G[j][1] + 0.05, G[j + 1][0] - 0.05) for j in range(len(G) - 1) if G[j + 1][0] - G[j][1] > 0.5]
         a0, b0 = max(0, a - 0.04), b + 0.08
         tp = TEMPO[k]
         af = AF_LINA if k[0] == "L" else AF_INSAN
