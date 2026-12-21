@@ -1,34 +1,34 @@
 ROBOT GELİN B18 - ELEVENLABS (Eleven v4 · Turkish) - Köşeli parantezli duygu etiketleri metnin içinde, silme.
-Dosya adı: KOD.mp3 (örn. N70.mp3). Sesleri/ayarları değiştirme. Tempo hızlı, duraklamalar kısa (hedef 23-26 sn).
+Dosya adı: KOD.mp3 (örn. N70.mp3). Sesleri/ayarları değiştirme. Tempo hızlı, duraklamalar kısa (hedef 24-26 sn).
 
 === NAZİFE · Dilek Iyigun · Stab %25 · Sim %75 · Clone %50 ===
 
 N70
-[loud] [shocked] [outraged] Safran, trüf, antrikot?! [short pause] Gelin, bu ne liste?!
+[loud] [shocked] [outraged] Safran, trüf, antrikot?! [short pause] Bu liste değil, düğün menüsü!
 
 N71
-[dramatic] [wailing] [fast] Bu gelin ocağımızı kurutacak! [short pause] Yazık oğluma!
+[dramatic] [wailing] [fast] Ağlayan ben olacağım! [short pause] Bu gelin ocağımızı kurutacak!
 
 N72
-[offended] [proud] [fast] Ben ekmeği bile pazarlıkla alırdım!
+[offended] [proud] [fast] Ben ekmeği bile pazarlıkla alırım! [short pause] Fırıncı ağlayarak verir!
 
 N73
-[panicked] [defensive] [fast] Misafir gelirse dedim! [short pause] Gelen mi var?!
+[panicked] [defensive] [fast] O sözü misafir yanında söyledim! [short pause] Burada misafir mi var?!
 
 
 === LİNA · Eda Atlas (mBUB5zYuPwfVE6DTcEjf) · Stab %90 · Sim %85 · Clone %60 · temiz kayıt, robot efektini ben eklerim ===
 
 L58
-[flat] [robotic] [calm] [matter-of-fact] En kaliteli ürünler. [short pause] Ucuz olan, pahalıya patlar.
+[flat] [robotic] [calm] [matter-of-fact] Pahalı alan bir kez ağlar, [short pause] ucuz alan her yemekte.
 
 L59
-[flat] [robotic] [deadpan] [proud] Toplam, dört bin sekiz yüz lira. [short pause] Hepsi indirimde.
+[flat] [robotic] [deadpan] [proud] Ocak indüksiyonlu, kurumaz. [short pause] Cüzdan ayrı mesele.
 
 L60
-[flat] [robotic] [deadpan] [slightly sly] Geçen ay dediniz: [short pause] misafire en iyisini al. [short pause] Kayıtlı.
+[flat] [robotic] [deadpan] [slightly sly] Geçen ay dediniz: [short pause] misafire en iyisini al. [short pause] Ses kaydı elimde.
 
 L61
-[flat] [robotic] [deadpan] [satisfied] Zil kırk dakikadır çalıyor. [short pause] Misafir geldi. [short pause] Menü hazır.
+[flat] [robotic] [deadpan] [satisfied] Zil kırk dakikadır çalıyor. [short pause] Misafir geldi. [short pause] Düğün menüsü hazır.
 
 
 SIRA: N70 → L58 → N71 → L59 → N72 → L60 → N73 → L61
