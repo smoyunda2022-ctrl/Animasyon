@@ -29,7 +29,7 @@ METIN = {"N70": "Safran, trüf, antrikot?! Bu liste değil, düğün menüsü!",
 # ham saniyeye göre konuşma grupları: (başlangıç, bitiş, kelime sayısı) — spektrogram/enerji incelemesinden
 GRUP = {"N70": [(0.24, 0.78, 1), (1.00, 1.28, 1), (1.52, 2.13, 1), (3.02, 3.83, 3), (4.10, 5.02, 2)],
         "L58": [(0.16, 1.95, 5), (2.60, 4.00, 4)],
-        "N71": [(0.19, 1.06, 2), (1.42, 2.95, 1), (3.79, 5.55, 4)],      # 1.06-1.42 arası hıçkırık/iç çekme: konuşma değil, altyazı "olacağım" için 1.42'yi bekler
+        "N71": [(1.42, 2.95, 3), (3.79, 5.55, 4)],      # 0.19-1.42 arası ağlama/hıçkırık sesi (konuşma değil): ses korunur, altyazı konuşma başlayınca (1.42) gelir
         "L59": [(0.15, 2.08, 3), (2.68, 3.95, 3)],
         "N72": [(0.19, 1.95, 5), (2.55, 3.93, 3)],
         "L60": [(0.16, 1.52, 3), (2.14, 3.53, 4), (4.12, 5.18, 3)],

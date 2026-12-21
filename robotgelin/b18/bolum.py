@@ -2326,15 +2326,15 @@ def kanca18(c, t):
 def liste_kagit(c, x, y, s, t, ac=1.0, rot=0.0):
     """Uzun alışveriş listesi; kalemler konuşmayla belirir."""
     c.save(); c.translate(x, y); c.rotate(rot); c.scale(s, s)
-    c.rectangle(-210, -250, 420, 500); dol(c, "#fff8dc", 5)
+    c.rectangle(-225, -250, 450, 500); dol(c, "#fff8dc", 5)
     for i in range(7):
         c.move_to(-180, -150 + i * 56); c.line_to(180, -150 + i * 56); c.set_source_rgba(0.55, 0.65, 0.85, 0.5); c.set_line_width(3); c.stroke()
     yazi(c, "ALIŞVERİŞ LİSTESİ", 0, -205, 34, "#7a1d1d", 0, 1.0)
     for i, (ad_, fi, k_) in enumerate((("SAFRAN", "₺1.200", 0), ("TRÜF", "₺1.400", 1), ("ANTRİKOT", "₺2.200", 2))):
         p = ease(ramp(t, W0("N70", k_), W0("N70", k_) + 0.15)) * ac
         if p > 0:
-            yazi(c, ad_, -175, -128 + i * 56 + 0, 38, "#1e293b", 0, p, hiza=0)
-            yazi(c, fi, 175, -128 + i * 56, 38, "#b91c1c", 0, p, hiza=1)
+            yazi(c, ad_, -185, -130 + i * 56, 30, "#1e293b", 0, p, hiza=0)
+            yazi(c, fi, 190, -130 + i * 56, 30, "#b91c1c", 0, p, hiza=1)
     for i in range(3, 7):
         yuv(c, -175, -156 + i * 56 + 14, 120 + (i * 37) % 80, 10, 5); c.set_source_rgba(0.3, 0.35, 0.5, 0.35 * ac); c.fill()
     c.restore()
@@ -2495,7 +2495,7 @@ def c_sahne(c, t):
         zoom(c, 1.0 + 0.04 * ease(ramp(t, 0.1, 2.4)), 540, 1100)
         _nazife(c, t, "saskin", 260, 1190, 1.15, bak=(0.9, 0.1), eller={"sol": (-98, 240), "sag": (120, 150)}, el_sag="acik")
         _lina(c, t, "gulumse", 900, 1190, 1.0, bak=(-0.9, 0.1))
-        liste_kagit(c, 640, 960, 1.0, t)
+        liste_kagit(c, 640, 1030, 0.95, t)
         vinyet(c, 0.35)
         etiket_kisi(c, t, "KAYNANA", 260, 1130, "#e3162f")
         etiket_kisi(c, t, "ROBOT GELİN", 900, 1130, "#0891b2")
