@@ -1,0 +1,12 @@
+ROBOT GELİN - BÖLÜM 19 "FAL BAKIYOR" (8 replik, hedef 23-26 sn)
+
+N74 (Nazife): Kahvemi içtim, fala bak! Aşk, para, uzun ömür çıksın!
+L62 (Lina): Telve taranıyor. Aşk yok. Para yok. Tencere var.
+N75 (Nazife): Falda tencere mi çıkar?! Kuş yok mu?
+L63 (Lina): Komşunun tenceresi. Yirmi iki yıldır sizde.
+N76 (Nazife): O armağandı! Yalan söylüyorsun, fincan bozuk!
+L64 (Lina): Armağan değil, ödünç. Komşu defterine yazmış.
+N77 (Nazife): Yeter! Geçmişi bırak, geleceği söyle!
+L65 (Lina): Gelecek net: Zil çalıyor. Komşu faiziyle tencereyi istiyor.
+
+SIRA: N74 → L62 → N75 → L63 → N76 → L64 → N77 → L65

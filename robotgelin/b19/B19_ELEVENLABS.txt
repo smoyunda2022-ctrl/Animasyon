@@ -1,0 +1,35 @@
+ROBOT GELİN B19 - ELEVENLABS (Eleven v4 · Turkish) - Köşeli parantezli duygu etiketleri metnin içinde, silme.
+Dosya adı: KOD.mp3 (örn. N74.mp3). Sesleri/ayarları değiştirme. Tempo hızlı, duraklamalar kısa (hedef 24-26 sn).
+
+=== NAZİFE · Dilek Iyigun · Stab %25 · Sim %75 · Clone %50 ===
+
+N74
+[hopeful] [excited] [fast] Kahvemi içtim, fala bak! [short pause] Aşk, para, uzun ömür çıksın!
+
+N75
+[shocked] [offended] [fast] Falda tencere mi çıkar?! [short pause] Kuş yok mu?
+
+N76
+[defensive] [outraged] [fast] O armağandı! [short pause] Yalan söylüyorsun, fincan bozuk!
+
+N77
+[furious] [loud] [fast] Yeter! [short pause] Geçmişi bırak, geleceği söyle!
+
+
+=== LİNA · Eda Atlas (mBUB5zYuPwfVE6DTcEjf) · Stab %90 · Sim %85 · Clone %60 · temiz kayıt, robot efektini ben eklerim ===
+
+L62
+[flat] [robotic] [calm] [matter-of-fact] Telve taranıyor. [short pause] Aşk yok. Para yok. Tencere var.
+
+L63
+[flat] [robotic] [deadpan] [matter-of-fact] Komşunun tenceresi. [short pause] Yirmi iki yıldır sizde.
+
+L64
+[flat] [robotic] [deadpan] [slightly sly] Armağan değil, ödünç. [short pause] Komşu defterine yazmış.
+
+L65
+[flat] [robotic] [deadpan] [satisfied] Gelecek net: [short pause] zil çalıyor. [short pause] Komşu faiziyle tencereyi istiyor.
+
+
+SIRA: N74 → L62 → N75 → L63 → N76 → L64 → N77 → L65
+Etiketler okunuyorsa kaldır, duyguyu Stability ile ver.
