@@ -26,7 +26,7 @@ METIN = {"N86": "Vallahi bu gelin benim oğlumu hiç hak etmiyor!",
          "N88": "Sen benim oğluma layık değilsin!",
          "L76": "Anneciğim, robot gelin alacak bütçeniz varsa oğlunuza daha iyisini alabilirsiniz.",
          "N89": "Ay kız, sen beni iflas ettirmeye mi çalışıyorsun?!"}
-GRUP = {"N86": [(0.22, 2.66, 8)],
+GRUP = {"N86": [(0.22, 3.02, 8)],
         "L74": [(0.12, 2.55, 5)],
         "N87": [(0.10, 2.41, 6)],
         "L75": [(0.16, 0.84, 2), (1.25, 2.88, 4), (3.00, 4.28, 3)],

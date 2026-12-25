@@ -744,7 +744,7 @@ def gum_ses():
 def kelime_gum(c, t):
     c.save()
     c.select_font_face("DejaVu Sans", 0, 1)
-    boy = 74; c.set_font_size(boy)
+    boy = 100; c.set_font_size(boy)
     bosl = 34
     satirlar = {0: [], 1: [], 2: []}
     for (k, sat, renk), t0 in zip(GUM_KEL, GUM_T):
@@ -754,14 +754,15 @@ def kelime_gum(c, t):
             continue
         gen = sum(e for *_, e in kel) + bosl * (len(kel) - 1)
         olc = min(1.0, 940 / gen)
-        c.save(); c.translate(W / 2, GUM_Y + sat * 90); c.scale(olc, olc); c.translate(-W / 2, -(GUM_Y + sat * 90))
+        c.save(); c.translate(W / 2, GUM_Y + sat * 118); c.scale(olc, olc); c.translate(-W / 2, -(GUM_Y + sat * 118))
         x = W / 2 - gen / 2
-        y = GUM_Y + sat * 90
+        y = GUM_Y + sat * 118
         for k, renk, t0, e in kel:
             if t >= t0:
                 p = ease(ramp(t, t0, t0 + 0.06))
                 sc = 1.35 - 0.35 * p
-                c.save(); c.translate(x + e / 2, y - boy * 0.35)
+                q_ = ramp(t, t0, t0 + 0.13); dy_ = -((1 - q_) ** 2) * 820 + (-26 * math.sin(math.pi * ramp(t, t0 + 0.13, t0 + 0.27)) if t > t0 + 0.13 else 0)
+                c.save(); c.translate(x + e / 2, y - boy * 0.35 + dy_)
                 c.scale(sc, sc); c.translate(-e / 2, boy * 0.35)
                 c.move_to(0, 0); c.text_path(k)
                 c.set_source_rgba(0, 0, 0, min(1, p * 2)); c.set_line_width(14); c.set_line_join(1); c.stroke_preserve()
@@ -2885,6 +2886,12 @@ def tv_kapan(s, t):
     return out
 
 
+GUM_Y = 390
+GUM_KEL = [("BU", 0, "#ffffff"), ("GELİN", 0, "#6fe0ff"), ("BENİM", 1, "#ffffff"), ("OĞLUMU", 1, "#ffffff"), ("HAK", 2, "#ffe14a"), ("ETMİYOR!", 2, "#ff3b3b")]
+GUM_T = [W0("N86", i) - 0.02 for i in (1, 2, 3, 4, 6, 7)]
+GUM_BIT = W1("N86", 7) + 0.45
+
+
 def kare(t, hook=False, altsiz=False, gum_t=None):
     s = M.yuzey()
     c = cairo.Context(s)
@@ -2905,6 +2912,12 @@ def kare(t, hook=False, altsiz=False, gum_t=None):
         b = np.roll(b, int((1 if int(t0 * 10) % 2 else -1) * 90 * (1 - p) ** 2), axis=1)
         a[:] = b; s.mark_dirty()
         c = cairo.Context(s)
+    if t < GUM_BIT:
+        a_ = 1 - ramp(t, GUM_BIT - 0.25, GUM_BIT)
+        c.push_group(); kelime_gum(c, t); c.pop_group_to_source(); c.paint_with_alpha(a_)
+        if any(g <= t < g + 0.08 for g in GUM_T):
+            g = max(g for g in GUM_T if g <= t)
+            c.rectangle(0, 0, W, H); c.set_source_rgba(1, 1, 1, 0.14 * (1 - (t - g) / 0.08)); c.fill()
     if not altsiz:
         altyazi(c, t)
     return s
@@ -3049,6 +3062,8 @@ def miks(yol):
     muz(kes(dongu("muzik_sitcom", TOPLAM), TOPLAM, 0.4), 0.0, 0.08)
     sfx(kes(dongu("mutfak_amb", TOPLAM), TOPLAM, 0.4), 0.0, 0.06)
     sfx(fx("sus_vurus"), BASLA["N86"] + 0.02, 0.18)
+    for g_ in GUM_T:
+        sfx(gum_ses(), g_ - 0.005, 0.5)
     for a_, g_ in _sahneler()[1:]:
         sfx(fx("mendil_whoosh"), g_ - 0.1, 0.10)
     sfx(fx("seyirci_ooo"), W1("L74", 4), 0.22)
