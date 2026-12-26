@@ -31,7 +31,7 @@ LINES = {
     "M21": ["Anne,", "şimdi bunun", "sırası mı?"],
     "N95": ["Cevap ver!", "Ben mi,", "Lina mı?"],
     "M22": ["Anne,", "ikinizi de", "seviyorum işte!"],
-    "L81": ["Lie detected.", "Annenizi benden", "daha çok", "seviyorsunuz."],
+    "L81": ["Yalan algılandı.", "Annenizi benden", "daha çok", "seviyorsunuz."],
     "M23": ["Lina,", "sen her şeye", "karışma lütfen!"],
     "N96": ["Duydun mu?", "Oğlum beni", "daha çok", "seviyor!"],
     "L82": ["Tabii anneciğim.", "Mehmet'in annesinden", "izin almadan", "nefes aldığı", "bile görülmedi."],
