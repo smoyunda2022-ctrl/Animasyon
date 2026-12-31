@@ -2573,7 +2573,7 @@ def isik_dizisi(c, t):
 
 
 def takvim_duvar(c, t):
-    c.save(); c.translate(540, 780); c.rotate(0.015 * math.sin(t * 1.3)); c.translate(-540, -780)
+    c.save(); c.translate(545, 850); c.scale(0.55, 0.55); c.rotate(0.015 * math.sin(t * 1.3)); c.translate(-540, -790)
     c.rectangle(392, 640, 296, 300); dol(c, "#fbfbf6", 6)
     c.rectangle(392, 640, 296, 60); c.set_source_rgb(*hx("#e3162f")[:3]); c.fill_preserve(); kont(c, 6)
     yazi(c, "ARALIK 2026", 540, 685, 34, "#ffffff", 0)
@@ -2962,7 +2962,7 @@ def tv_kapan(s, t):
     return out
 
 
-GUM_Y = 390
+GUM_Y = 470
 GUM_KEL = [("YENİ", 0, "#ffffff"), ("YILA", 0, "#ffe14a"), ("KÜS", 1, "#ff3b3b"), ("GİRMEYELİM!", 1, "#6fe0ff")]
 GUM_T = [0.12, 0.45, 0.85, 1.30]
 GUM_BIT = 3.2
